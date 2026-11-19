@@ -128,6 +128,74 @@ function handleChat(req, res) {
   });
 }
 
+// ---- 语音转文字：POST /api/asr ----
+// 浏览器送来的是一段 multipart（录音文件 + model），这里不拆，原样透传给上游。
+// baseURL 和 Key 走自定义 header，因为 body 已经被 multipart 占满了。
+function handleAsr(req, res) {
+  const chunks = [];
+  let size = 0;
+  let aborted = false;
+
+  req.on('data', (c) => {
+    if (aborted) return;
+    size += c.length;
+    if (size > 12 * 1024 * 1024) {
+      aborted = true;
+      sendJson(res, 413, { error: '录音太大（超过 12MB），说短一点' });
+      req.destroy();
+      return;
+    }
+    chunks.push(c);
+  });
+
+  req.on('end', () => {
+    if (aborted) return;
+
+    const base = String(req.headers['x-po-base'] || '').trim().replace(/\/+$/, '');
+    if (!/^https?:\/\//i.test(base)) return sendJson(res, 400, { error: 'baseURL 必须是 http(s) 开头的地址' });
+
+    let url;
+    try { url = new URL(base + '/audio/transcriptions'); } catch (e) { return sendJson(res, 400, { error: 'baseURL 格式不正确' }); }
+
+    const body = Buffer.concat(chunks);
+    if (!body.length) return sendJson(res, 400, { error: '没收到录音' });
+
+    const headers = {
+      'Content-Type': req.headers['content-type'] || 'application/octet-stream',
+      'Accept': 'application/json',
+      'Accept-Encoding': 'identity',
+      'Content-Length': body.length,
+      'User-Agent': 'prompt-first-aid/1.0'
+    };
+    const key = req.headers['x-po-key'];
+    if (key) headers['Authorization'] = 'Bearer ' + key;
+
+    const mod = url.protocol === 'https:' ? https : http;
+    const upstream = mod.request({
+      hostname: url.hostname,
+      port: url.port || (url.protocol === 'https:' ? 443 : 80),
+      path: url.pathname + url.search,
+      method: 'POST',
+      headers
+    }, (up) => {
+      res.writeHead(up.statusCode || 502, {
+        'Content-Type': up.headers['content-type'] || 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store'
+      });
+      up.pipe(res);
+      up.on('error', () => { try { res.end(); } catch (e) { /* ignore */ } });
+    });
+
+    upstream.on('error', (err) => {
+      log('asr proxy error: ' + err.message);
+      if (!res.headersSent) sendJson(res, 502, { error: '连不上语音服务：' + err.message });
+      else { try { res.end(); } catch (e) { /* ignore */ } }
+    });
+    upstream.setTimeout(60000, () => upstream.destroy(new Error('识别超时')));
+    upstream.end(body);
+  });
+}
+
 const server = http.createServer((req, res) => {
   let pathname;
   try {
@@ -141,6 +209,11 @@ const server = http.createServer((req, res) => {
   if (pathname === '/api/chat') {
     if (req.method !== 'POST') return sendJson(res, 405, { error: '只支持 POST' });
     return handleChat(req, res);
+  }
+
+  if (pathname === '/api/asr') {
+    if (req.method !== 'POST') return sendJson(res, 405, { error: '只支持 POST' });
+    return handleAsr(req, res);
   }
 
   // 页面心跳：只要还有窗口开着，服务就留着；全关掉 10 分钟没人来，自己退出
