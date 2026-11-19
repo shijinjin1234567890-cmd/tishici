@@ -1,0 +1,2083 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>提示词急救站</title>
+<link rel="icon" href="/favicon.ico">
+<style>
+  :root{
+    --bg:#f6f6f7; --card:#ffffff; --card2:#fbfbfc; --text:#18181b; --dim:#71717a;
+    --line:#e6e6e9; --accent:#6d5efc; --accent-soft:#efedff; --accent-line:#d9d4ff;
+    --ok:#0f9d58; --warn:#d97706; --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d0d0f; --card:#17171a; --card2:#1d1d21; --text:#f0f0f2; --dim:#9a9aa3;
+      --line:#2a2a30; --accent:#8b7dff; --accent-soft:#242040; --accent-line:#3a3468;
+      --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 28px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    font-size:15px; line-height:1.6; -webkit-font-smoothing:antialiased;
+  }
+  button{font-family:inherit;font-size:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  input,textarea,select{font-family:inherit;font-size:inherit;color:inherit}
+
+  /* top bar */
+  .bar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);
+       backdrop-filter:saturate(180%) blur(12px);border-bottom:1px solid var(--line)}
+  .bar-in{max-width:860px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:10px}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:650;letter-spacing:-.01em;white-space:nowrap;flex:none}
+  .brand svg{color:var(--accent)}
+  .tag{font-size:11px;font-weight:600;padding:2px 7px;border-radius:6px;background:var(--accent-soft);
+       color:var(--accent);border:1px solid var(--accent-line);letter-spacing:.02em}
+  .spacer{flex:1}
+  .pill{display:flex;align-items:center;gap:6px;font-size:13px;padding:6px 11px;border-radius:999px;
+        border:1px solid var(--line);background:var(--card);color:var(--dim);max-width:230px}
+  .pill:hover{border-color:var(--accent-line);color:var(--text)}
+  .pill b{color:var(--text);font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none}
+  .dot.off{background:var(--warn)}
+  .link{font-size:13px;color:var(--dim);text-decoration:none;padding:6px 8px;border-radius:8px}
+  .link:hover{color:var(--text);background:var(--card)}
+  .link{white-space:nowrap}
+  @media(max-width:620px){
+    .bar-in{padding:10px 12px;gap:5px}
+    .brand{font-size:13px;gap:6px}
+    .brand svg{width:17px;height:17px}
+    .brand .tag{display:none}
+    .pill{max-width:98px;font-size:11px;padding:5px 7px}
+    .link{font-size:11px;padding:5px 3px}
+    main{padding:26px 14px 100px}
+  }
+
+  main{max-width:860px;margin:0 auto;padding:36px 20px 120px}
+  .hero h1{font-size:26px;line-height:1.35;margin:0 0 8px;letter-spacing:-.02em;font-weight:680}
+  .hero p{margin:0;color:var(--dim);font-size:14px}
+  .step{margin-top:34px}
+  .slabel{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:600;color:var(--dim);margin-bottom:12px;letter-spacing:.01em}
+  .num{width:20px;height:20px;border-radius:6px;background:var(--accent);color:#fff;font-size:11px;
+       display:grid;place-items:center;font-weight:700;flex:none}
+
+  /* scenes */
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  @media(max-width:720px){.grid{grid-template-columns:repeat(2,1fr)}}
+  .scene{text-align:left;padding:13px 13px 12px;border-radius:12px;border:1px solid var(--line);
+         background:var(--card);transition:.14s;display:flex;flex-direction:column;gap:7px;position:relative}
+  .scene:hover{border-color:var(--accent-line);transform:translateY(-1px);box-shadow:var(--shadow)}
+  .scene[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);box-shadow:none}
+  .scene svg{color:var(--dim)}
+  .scene[aria-pressed="true"] svg{color:var(--accent)}
+  .scene .t{font-weight:600;font-size:13.5px;letter-spacing:-.01em}
+  .scene .h{font-size:11.5px;color:var(--dim);line-height:1.45}
+
+  /* editor */
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+  textarea#draft,textarea#gDraft{width:100%;min-height:128px;max-height:340px;resize:vertical;border:none;outline:none;
+                 background:transparent;padding:16px;line-height:1.7}
+  textarea#draft::placeholder,textarea#gDraft::placeholder,input::placeholder{color:color-mix(in srgb,var(--dim) 78%,transparent)}
+  .extra{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:0 14px}
+  .extra svg{color:var(--dim);flex:none}
+  .extra input{flex:1;border:none;outline:none;background:transparent;padding:13px 0}
+  .actions{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:7px;padding:10px 18px;border-radius:10px;font-weight:600;font-size:14px;
+       transition:.14s;border:1px solid transparent}
+  .primary{background:var(--accent);color:#fff;box-shadow:0 1px 2px rgba(109,94,252,.3)}
+  .primary:hover{filter:brightness(1.06)}
+  .primary:disabled{opacity:.5;cursor:not-allowed;filter:none}
+  .ghost{border-color:var(--line);background:var(--card);color:var(--dim);padding:9px 14px;font-weight:550}
+  .ghost:hover{color:var(--text);border-color:var(--accent-line)}
+  .tiny{font-size:12.5px;color:var(--dim)}
+  .kbd{font-size:11px;padding:1px 5px;border:1px solid var(--line);border-radius:4px;color:var(--dim);background:var(--card2)}
+
+  /* result */
+  .result{margin-top:26px;animation:up .3s ease both}
+  @keyframes up{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .rhead{display:flex;align-items:center;gap:9px;padding:11px 15px;border-bottom:1px solid var(--line);
+         background:var(--card2);font-size:12.5px;color:var(--dim)}
+  .rhead .badge{font-size:11px;font-weight:600;color:var(--accent);background:var(--accent-soft);
+                border:1px solid var(--accent-line);padding:2px 7px;border-radius:5px}
+  .rbody{padding:16px}
+  #out{white-space:pre-wrap;word-break:break-word;font-size:14.5px;line-height:1.78;min-height:44px}
+  #out .caret{display:inline-block;width:7px;height:15px;background:var(--accent);vertical-align:-2px;
+              animation:blink 1s steps(2) infinite;border-radius:1px}
+  @keyframes blink{50%{opacity:0}}
+  .rfoot{display:flex;gap:8px;padding:11px 15px;border-top:1px solid var(--line);background:var(--card2);flex-wrap:wrap}
+  details.why{border-top:1px solid var(--line)}
+  details.why summary{cursor:pointer;padding:11px 15px;font-size:12.5px;color:var(--dim);list-style:none;
+                      display:flex;align-items:center;gap:6px;user-select:none}
+  details.why summary::-webkit-details-marker{display:none}
+  details.why summary:hover{color:var(--text)}
+  details.why summary svg{transition:.2s}
+  details.why[open] summary svg{transform:rotate(90deg)}
+  .whylist{padding:0 15px 14px;margin:0;list-style:none;display:flex;flex-direction:column;gap:7px}
+  .whylist li{font-size:13px;color:var(--dim);padding-left:16px;position:relative;line-height:1.6}
+  .whylist li:before{content:"";position:absolute;left:3px;top:9px;width:4px;height:4px;border-radius:50%;background:var(--accent)}
+
+  .refine{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}
+  .chip{font-size:12.5px;padding:6px 11px;border-radius:999px;border:1px solid var(--line);
+        background:var(--card);color:var(--dim)}
+  .chip:hover{border-color:var(--accent-line);color:var(--text)}
+  .refinebox{display:flex;gap:8px;margin-top:10px}
+  .refinebox input{flex:1;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);outline:none}
+  .refinebox input:focus{border-color:var(--accent)}
+  .iconbtn{width:38px;height:38px;border-radius:10px;background:var(--accent);color:#fff;display:grid;place-items:center;flex:none}
+  .iconbtn:disabled{opacity:.5}
+
+  /* modal */
+  .mask{position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:50;display:none;align-items:center;
+        justify-content:center;padding:20px;backdrop-filter:blur(2px)}
+  .mask.on{display:flex}
+  .modal{background:var(--card);border-radius:16px;max-width:460px;width:100%;box-shadow:0 24px 60px rgba(0,0,0,.28);
+         border:1px solid var(--line);max-height:90vh;overflow:auto}
+  .mhead{padding:18px 20px 0}
+  .mhead h3{margin:0 0 5px;font-size:17px;letter-spacing:-.01em}
+  .mhead p{margin:0;color:var(--dim);font-size:13px;line-height:1.6}
+  .mbody{padding:16px 20px 20px;display:flex;flex-direction:column;gap:13px}
+  .field{display:flex;flex-direction:column;gap:6px}
+  .field label{font-size:12.5px;font-weight:600;color:var(--dim)}
+  .field input,.field select{width:100%;padding:10px 12px;border-radius:9px;border:1px solid var(--line);
+                             background:var(--card2);outline:none}
+  .field input:focus,.field select:focus{border-color:var(--accent)}
+  .hint{font-size:11.5px;color:var(--dim);line-height:1.55}
+  .hint a{color:var(--accent);text-decoration:none}
+  .hint a:hover{text-decoration:underline}
+  .note{font-size:12px;line-height:1.65;padding:9px 11px;border-radius:8px;border:1px solid transparent}
+  .note.free{background:rgba(16,185,129,.09);border-color:rgba(16,185,129,.26);color:#0f766e}
+  .note.paid{background:rgba(217,119,6,.09);border-color:rgba(217,119,6,.26);color:#92400e}
+  @media (prefers-color-scheme:dark){
+    .note.free{background:rgba(16,185,129,.13);border-color:rgba(16,185,129,.3);color:#6ee7b7}
+    .note.paid{background:rgba(217,119,6,.15);border-color:rgba(217,119,6,.32);color:#fbbf24}
+  }
+  details.kb{border:1px solid var(--line);border-radius:9px;background:var(--card2);overflow:hidden}
+  details.kb summary{cursor:pointer;padding:10px 12px;font-size:12.5px;font-weight:600;color:var(--dim);list-style:none}
+  details.kb summary::-webkit-details-marker{display:none}
+  details.kb summary:hover{color:var(--text)}
+  details.kb .kbbody{padding:0 12px 11px;font-size:12.5px;color:var(--dim);line-height:1.7}
+  details.kb .kbbody p{margin:0 0 7px}
+  details.kb .kbbody p:last-child{margin:0}
+  details.kb b{color:var(--text)}
+  .mfoot{display:flex;gap:9px;justify-content:flex-end;padding-top:4px}
+
+  /* drawer */
+  .drawer{position:fixed;top:0;right:0;bottom:0;width:340px;max-width:86vw;background:var(--card);z-index:60;
+          border-left:1px solid var(--line);transform:translateX(100%);transition:.24s;display:flex;flex-direction:column}
+  .drawer.on{transform:none}
+  .dhead{display:flex;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line);font-weight:600}
+  .dlist{overflow:auto;padding:10px}
+  .hitem{padding:10px 11px;border-radius:9px;cursor:pointer;border:1px solid transparent}
+  .hitem:hover{background:var(--card2);border-color:var(--line)}
+  .hitem .hh{font-size:12px;color:var(--dim);display:flex;gap:8px;margin-bottom:3px}
+  .hitem .hp{font-size:13px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;
+             -webkit-box-orient:vertical;line-height:1.5}
+  .empty{padding:30px 16px;text-align:center;color:var(--dim);font-size:13px}
+
+  .toast{position:fixed;left:50%;bottom:34px;transform:translate(-50%,20px);background:#18181b;color:#fff;
+         padding:10px 18px;border-radius:10px;font-size:13.5px;opacity:0;transition:.22s;z-index:90;pointer-events:none;
+         box-shadow:0 8px 26px rgba(0,0,0,.25);max-width:80vw;text-align:center}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  .err{color:#dc2626;font-size:13px;padding:12px 15px;background:rgba(220,38,38,.07);
+       border-top:1px solid rgba(220,38,38,.2);white-space:pre-wrap}
+  .err .fix{margin-top:11px;display:inline-flex;align-items:center;padding:7px 13px;border-radius:8px;
+       border:1px solid rgba(220,38,38,.35);background:var(--card);color:#c02b2b;
+       font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}
+  .err .fix:hover{background:#dc2626;color:#fff;border-color:#dc2626}
+  /* ---- clarify (先问后做) ---- */
+  .clarify{margin-top:22px;animation:up .28s ease both}
+  .cintro{display:flex;gap:9px;align-items:flex-start;padding:14px 16px 4px;color:var(--dim);font-size:13px;line-height:1.65}
+  .cintro b{color:var(--text)}
+  .cbody{padding:2px 16px 6px}
+  .ghead{display:flex;align-items:center;gap:9px;margin:14px 16px 9px;font-size:12.5px;color:var(--dim)}
+  .gtag{font-size:11px;font-weight:700;color:var(--accent);background:var(--accent-soft);
+        padding:2px 9px;border-radius:6px;flex:none}
+  .gtag.alt{color:#b45309;background:rgba(217,119,6,.13)}
+  .gtxt{margin-left:2px}
+  .qgrid{display:grid;gap:10px;padding:0 16px}
+  @media(min-width:920px){.qgrid.two{grid-template-columns:1fr 1fr}}
+  .q{border:1px solid var(--line);border-radius:12px;padding:12px 13px;background:var(--card2);transition:.15s}
+  .q:hover{border-color:var(--accent-line)}
+  .qt{font-weight:600;font-size:14px;display:flex;align-items:baseline;gap:8px}
+  .qnum{flex:none;display:inline-flex;width:19px;height:19px;border-radius:6px;background:var(--accent-soft);
+        color:var(--accent);font-size:11.5px;font-weight:700;align-items:center;justify-content:center;
+        transform:translateY(-1px)}
+  .qwhy{color:var(--dim);font-size:12.5px;margin:5px 0 10px;padding-left:27px}
+  .opts{display:flex;flex-wrap:wrap;gap:7px;padding-left:27px}
+  .opt{font-size:13px;padding:7px 12px;border-radius:9px;border:1px solid var(--line);
+       background:var(--card);color:var(--dim);transition:.14s;text-align:left}
+  .opt:hover{border-color:var(--accent-line);color:var(--text)}
+  .opt[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+  .opt.none{border-style:dashed;color:color-mix(in srgb,var(--dim) 80%,transparent)}
+  .opt.none[aria-pressed="true"]{border-style:solid}
+  .qnone{padding:7px 0 0 27px}
+  .nlink{font-size:12.5px;color:var(--dim);text-decoration:underline;text-underline-offset:3px}
+  .nlink:hover{color:var(--text)}
+  .nlink[aria-pressed="true"]{color:var(--accent);font-weight:600}
+  .qother{padding:8px 0 0 27px}
+  .qother input{width:100%;padding:8px 11px;border-radius:9px;border:1px dashed var(--line);
+                background:var(--card);outline:none;font-size:13px}
+  .qother input:focus{border-style:solid;border-color:var(--accent)}
+  .qother input::placeholder{font-size:12.5px}
+  .cfoot{display:flex;align-items:center;gap:10px;padding:13px 16px;border-top:1px solid var(--line);
+         background:var(--card2);flex-wrap:wrap}
+  .cskip{font-size:12.5px;color:var(--dim);text-decoration:underline;text-underline-offset:3px}
+  .cskip:hover{color:var(--text)}
+  .chint{font-size:12.5px;color:var(--dim);margin-left:auto}
+  .rhead .picked{font-size:12px;color:var(--dim);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+  .rhead .picked:hover{color:var(--accent)}
+
+  /* ---- mode switch ---- */
+  .modes{display:inline-flex;gap:3px;padding:4px;border-radius:12px;background:var(--card2);
+         border:1px solid var(--line);margin-top:20px;flex-wrap:wrap}
+  .modes button{padding:7px 15px;border-radius:9px;font-size:13px;font-weight:600;color:var(--dim);
+                transition:.14s;white-space:nowrap}
+  .modes button:hover{color:var(--text)}
+  .modes button[aria-pressed="true"]{background:var(--accent);color:#fff;box-shadow:0 1px 3px rgba(109,94,252,.35)}
+  @media(max-width:620px){
+    .modes{width:100%;justify-content:space-between}
+    .modes button{flex:1;padding:7px 6px;font-size:12.5px;text-align:center}
+  }
+
+  /* ---- generation options ---- */
+  .genopts{margin-top:13px;display:flex;flex-direction:column;gap:8px}
+  .gline{display:flex;align-items:flex-start;gap:10px}
+  .glabel{flex:none;width:32px;font-size:12.5px;color:var(--dim);padding-top:7px}
+  .gchips{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+  .gchip{font-size:12.5px;padding:6px 11px;border-radius:9px;border:1px solid var(--line);
+         background:var(--card);color:var(--dim);transition:.14s}
+  .gchip:hover{border-color:var(--accent-line);color:var(--text)}
+  .gchip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:650}
+  .gsyntax{margin-top:12px;font-size:11.5px;line-height:1.6;color:var(--dim);
+           padding:9px 11px;border-radius:9px;background:var(--card2);border:1px solid var(--line)}
+  .gsyntax b{color:var(--text);font-weight:600}
+  @media(max-width:620px){
+    .gline{flex-wrap:wrap}
+  }
+
+  /* ---- generation result ---- */
+  .pblock{border:1px solid var(--line);border-radius:11px;background:var(--card2);overflow:hidden;margin-bottom:14px}
+  .phead{display:flex;align-items:center;gap:8px;padding:9px 12px;font-size:12px;color:var(--dim);
+         border-bottom:1px solid var(--line)}
+  .phead .link{padding:2px 5px;font-size:12px}
+  .pblock textarea{width:100%;display:block;border:none;outline:none;background:transparent;
+                   padding:11px 12px;font-size:13.5px;line-height:1.72;min-height:72px;resize:vertical}
+  .guse{font-size:12px;line-height:1.65;color:var(--dim);padding:11px 12px;border-radius:10px;
+        background:var(--card2);border:1px solid var(--line)}
+  .guse .guseT{font-size:11px;letter-spacing:.05em;margin-bottom:4px;color:var(--dim)}
+  .guse b{color:var(--text);font-weight:600}
+  .guseEnd{margin-top:7px;padding-top:7px;border-top:1px dashed var(--line)}
+</style>
+</head>
+<body>
+<script src="/guard.js"></script>
+
+<div class="bar">
+  <div class="bar-in">
+    <div class="brand">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M13 2 4.5 13.5H11l-1 8.5L19.5 10H13z"/>
+      </svg>
+      提示词急救站
+    </div>
+    <div class="spacer"></div>
+    <button class="pill" id="modelBtn" title="点这里配置模型">
+      <span class="dot off" id="dot"></span><b id="modelName">未配置模型</b>
+    </button>
+    <button class="link" id="histBtn">历史</button>
+    <a class="link" href="/arena" title="同一句话，三个模型各写一版，并排比谁写得好">竞技台</a>
+    <a class="link" href="/brainstorm" title="没想法的时候来这儿，用 7 个镜头把可能性炸开">脑洞</a>
+  </div>
+</div>
+
+<main>
+  <div class="hero">
+    <h1 id="heroT">不会写提示词？说人话就行。</h1>
+    <p id="heroP">选一个场景，把你原本要发给 AI 的那句话粘进来，这里帮你改成 AI 真正听得懂的版本。</p>
+  </div>
+
+  <div class="modes" id="modes" role="group" aria-label="选择要做什么">
+    <button data-mode="text" aria-pressed="true">写提示词</button>
+    <button data-mode="image" aria-pressed="false">画图提示词</button>
+    <button data-mode="video" aria-pressed="false">视频提示词</button>
+  </div>
+
+  <div id="flowText">
+  <section class="step">
+    <div class="slabel"><span class="num">1</span>你要 AI 帮你做什么</div>
+    <div class="grid" id="scenes"></div>
+  </section>
+
+  <section class="step">
+    <div class="slabel"><span class="num">2</span>把你现在想问的，原样粘进来</div>
+    <div class="panel">
+      <textarea id="draft" placeholder="选一个上面的场景，这里会给出对应的例子……"></textarea>
+      <div class="extra">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+        <input id="extra" placeholder="有额外要求就写这：给谁看、要多长、什么风格（可留空）">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="go">开始优化</button>
+      <span class="tiny">或按 <span class="kbd">Ctrl</span> + <span class="kbd">Enter</span></span>
+    </div>
+  </section>
+  </div>
+
+  <div id="flowGen" hidden>
+    <section class="step">
+      <div class="slabel"><span class="num">1</span><span id="gLabel">你想要什么画面</span></div>
+      <div class="panel">
+        <textarea id="gDraft" placeholder="比如：一个大学生在图书馆熬夜赶论文，桌上堆满咖啡杯，窗外的天刚亮"></textarea>
+        <div class="extra">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+          <input id="gExtra" placeholder="补充一句：给谁看、用在哪、要什么情绪（可留空）">
+        </div>
+      </div>
+      <div class="genopts">
+        <div class="gline"><span class="glabel">平台</span><div class="gchips" id="gPlatform"></div></div>
+        <div class="gline"><span class="glabel">风格</span><div class="gchips" id="gStyle"></div></div>
+        <div class="gline"><span class="glabel">比例</span><div class="gchips" id="gRatio"></div></div>
+        <div class="gline" id="gShotRow" hidden><span class="glabel">镜头</span><div class="gchips" id="gShot"></div></div>
+      </div>
+      <div class="gsyntax" id="gSyntax"></div>
+      <div class="actions">
+        <button class="btn primary" id="gGo">写提示词</button>
+        <span class="tiny">写好后自己复制去用，这里不替你出图</span>
+      </div>
+    </section>
+
+    <section id="genResult" hidden></section>
+  </div>
+
+  <section id="resultWrap" hidden></section>
+</main>
+
+<!-- model config -->
+<div class="mask" id="modelMask">
+  <div class="modal">
+    <div class="mhead">
+      <h3>先接一个模型</h3>
+      <p>Key 只存在你自己电脑的浏览器里，不上传任何服务器。<b>不想花钱就选第一项，它是长期免费的。</b></p>
+    </div>
+    <div class="mbody">
+      <details class="kb">
+        <summary>API Key 是什么？到底要不要花钱？</summary>
+        <div class="kbbody">
+          <p>Key 就是一串密码，用来告诉 AI 服务商「这次请求是我发的」，顺便记账。</p>
+          <p>它<b>不是会员费</b>，是<b>按用量算钱</b>：你问一次，扣一点点，通常一次几分钱甚至更少。</p>
+          <p>但也不用非花钱不可：智谱的 GLM-4-Flash 这一档长期免费，注册就送 2000 万 tokens，写作业、练提示词完全够用。</p>
+        </div>
+      </details>
+      <div class="field">
+        <label>选服务商</label>
+        <select id="prov"></select>
+      </div>
+      <div id="provNote" class="note free"></div>
+      <div class="field">
+        <label>API Key</label>
+        <input id="key" type="password" placeholder="sk-..." autocomplete="off">
+        <div class="hint" id="keyHint"></div>
+      </div>
+      <div class="field">
+        <label>模型名</label>
+        <input id="mdl" placeholder="deepseek-chat">
+        <div class="hint">一般不用改。填错了会报「model not found」。</div>
+      </div>
+      <div class="field" id="baseField" hidden>
+        <label>接口地址</label>
+        <input id="base" placeholder="https://api.example.com/v1">
+        <div class="hint">任何 OpenAI 兼容接口都行，填到 /v1 为止。</div>
+      </div>
+      <div class="hint" id="detected" hidden></div>
+      <button class="link" id="mImport" style="align-self:flex-start;text-decoration:underline;text-underline-offset:3px">换过地址？一键把旧版存的 Key 和历史搬过来</button>
+      <div class="mfoot">
+        <button class="btn ghost" id="mTest">测试连接</button>
+        <span class="spacer" style="flex:1"></span>
+        <button class="btn ghost" id="mCancel">取消</button>
+        <button class="btn primary" id="mSave">保存</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- history -->
+<div class="mask" id="drawerMask" style="background:transparent;backdrop-filter:none"></div>
+<div class="drawer" id="drawer">
+  <div class="dhead">最近生成<span class="spacer"></span><button class="link" id="dClose">关闭</button></div>
+  <div class="dlist" id="dlist"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var LS_MODEL = 'po:simple:model';
+  var LS_HIST = 'po:simple:history';
+
+  /* ---------- 从旧地址（3999）把配置搬过来 ---------- */
+  // 浏览器存储是按「地址」隔离的，换端口等于换了个新房子，
+  // 所以老房子那边留了一个 /handoff 页面，把 Key 和历史塞进地址栏带过来。
+  var OLD_APP = 'http://127.0.0.1:3999';
+  var IMPORT_KEYS = [LS_MODEL, LS_HIST, 'po:simple:gen', 'po:simple:mode', 'po:noask'];
+
+  function b64decode(s) {
+    var b = s.replace(/-/g, '+').replace(/_/g, '/');
+    while (b.length % 4) b += '=';
+    return decodeURIComponent(escape(atob(b)));
+  }
+
+  (function takeHandoff() {
+    var m = /[#&]cfg=([A-Za-z0-9_\-]+)/.exec(location.hash || '');
+    if (!m) return;
+    try {
+      var data = JSON.parse(b64decode(m[1]));
+      IMPORT_KEYS.forEach(function (k) {
+        if (data && typeof data[k] === 'string' && data[k]) {
+          try { localStorage.setItem(k, data[k]); } catch (e) { /* ignore */ }
+        }
+      });
+      window.__imported = true;
+    } catch (e) { /* 坏链接就当没发生 */ }
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
+  })();
+
+
+  var ICONS = {
+    bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.4.3.5.7.5 1.1v.5h6v-.5c0-.4.1-.8.5-1.1A6 6 0 0 0 12 3z"/>',
+    file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+    code: '<path d="M8 6 3 12l5 6M16 6l5 6-5 6"/>',
+    pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18z"/>',
+    chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    case: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/>',
+    cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/>'
+  };
+
+  var SCENES = [
+    { id: 'study', icon: 'bulb', t: '学懂一个概念', h: '看不懂的定义、公式、原理',
+      ph: '比如：什么是马尔可夫链？老师讲的我一点没懂。',
+      focus: '要求先用一句大白话给出直觉，再配一个生活化类比，然后才展开严谨解释，最后给一个自测小问题；避免堆术语。' },
+    { id: 'write', icon: 'file', t: '写作业 / 论文', h: '课程论文、读书报告、实验报告',
+      ph: '比如：帮我写一篇关于短视频对大学生注意力影响的课程论文，3000 字。',
+      focus: '明确学科背景、字数、引用规范、章节结构。强调只提供框架、论证思路和素材方向，正文由用户自己写，规避学术不端。' },
+    { id: 'code', icon: 'code', t: '写代码 / 查 Bug', h: '报错、看不懂的代码、要加功能',
+      ph: '比如：这段 Python 一直报 KeyError，帮我看看哪里错了（代码和报错贴在下面）。',
+      focus: '要求先一句话定位原因，再给可直接复制的完整修改后代码，然后解释改动的关键行，最后说明边界情况和容易再犯的坑。' },
+    { id: 'polish', icon: 'pen', t: '润色 / 改写', h: '语句不通、太长、太像机器写的',
+      ph: '把你要润色的那段文字粘进来。',
+      focus: '严格保留原意和事实，不新增信息；给出改写版本，并简短说明主要改了哪里、为什么更顺。' },
+    { id: 'translate', icon: 'globe', t: '翻译', h: '中英互译、术语要准',
+      ph: '把要翻译的内容粘进来，注明方向（中译英 / 英译中）。',
+      focus: '明确领域与专业术语的处理方式、语体（学术 / 正式 / 口语）、是否需要保留原文格式与专有名词原文。' },
+    { id: 'slides', icon: 'chart', t: '做 PPT / 汇报', h: '课堂汇报、答辩、小组作业',
+      ph: '比如：帮我做一个 5 分钟的课堂汇报，主题是大学生睡眠质量调查。',
+      focus: '按页拆解，每页给标题、要点（不超过 4 条）、配图建议，并附上讲稿；控制总信息量匹配汇报时长。' },
+    { id: 'job', icon: 'case', t: '简历 / 面试', h: '实习投递、自我介绍、面试准备',
+      ph: '比如：帮我改这段简历里的经历描述，我投的是产品经理实习。',
+      focus: '用 STAR 结构，把描述改成可量化的成果，突出与目标岗位的匹配点，去掉空话套话。' },
+    { id: 'plan', icon: 'cal', t: '做计划 / 其它', h: '复习计划、活动策划、随便问问',
+      ph: '说说你想让 AI 帮你做什么。',
+      focus: '把目标拆成可执行步骤，每一步标注时间、产出物和判断完成的标准，避免空泛建议。' }
+  ];
+
+  // 每个服务商都标明「要不要花钱」，第一项是长期免费的
+  var PROVIDERS = [
+    { id: 'zhipu', name: '智谱 GLM-4-Flash —— 0 元，长期免费', base: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4-flash', url: 'https://bigmodel.cn/usercenter/proj-mgmt/apikeys', free: true,
+      note: '这一档永久免费，注册还送 2000 万 tokens，不用充钱。注册 → 实名 → 创建 API Key，复制过来即可。' },
+    { id: 'deepseek', name: 'DeepSeek —— 效果更好，要充值', base: 'https://api.deepseek.com/v1', model: 'deepseek-chat', url: 'https://platform.deepseek.com/api_keys', free: false,
+      note: '需要先充值，最低约 10 元，按用量扣。优化提示词这种用法，10 元够你用很久（一次几分钱）。' },
+    { id: 'dashscope', name: '阿里通义千问 —— 新用户有免费额度', base: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus', url: 'https://bailian.console.aliyun.com/', free: true,
+      note: '开通百炼后每个模型送 100 万 tokens 试用，90 天有效，够试很久。' },
+    { id: 'siliconflow', name: '硅基流动 —— 新用户送额度', base: 'https://api.siliconflow.cn/v1', model: 'Qwen/Qwen3-8B', url: 'https://cloud.siliconflow.cn/account/ak', free: true,
+      note: '注册实名送 2000 万 tokens，一个 Key 能调 50 多个模型。' },
+    { id: 'moonshot', name: '月之暗面 Kimi —— 新用户送 15 元', base: 'https://api.moonshot.cn/v1', model: 'kimi-k2-turbo-preview', url: 'https://platform.moonshot.cn/console/api-keys', free: true,
+      note: '新账号有 15 元额度，长文档处理比较强。' },
+    { id: 'volc', name: '火山方舟 —— 每天 200 万 tokens 免费', base: 'https://ark.cn-beijing.volces.com/api/v3', model: '', url: 'https://console.volcengine.com/ark', free: true,
+      note: '额度最大，但坑多：必须在控制台「开通模型」，且模型名要填接入点 ID（ep-xxxx 开头），不是模型名。' },
+    { id: 'openai', name: 'OpenAI —— 要充美元且需外网', base: 'https://api.openai.com/v1', model: 'gpt-4o-mini', url: 'https://platform.openai.com/api-keys', free: false,
+      note: '需要国外手机号和信用卡，国内用起来比较麻烦。' },
+    { id: 'custom', name: '其它（任何 OpenAI 兼容接口）', base: '', model: '', url: '', free: true,
+      note: '学校或实验室自建的接口、中转站等，填地址 + Key + 模型名即可。' }
+  ];
+
+  var BASE_MAP = {
+    deepseek: 'https://api.deepseek.com/v1',
+    zhipu: 'https://open.bigmodel.cn/api/paas/v4',
+    openai: 'https://api.openai.com/v1',
+    siliconflow: 'https://api.siliconflow.cn/v1',
+    moonshot: 'https://api.moonshot.cn/v1',
+    dashscope: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    volc: 'https://ark.cn-beijing.volces.com/api/v3'
+  };
+
+  // 兜底问题库：模型没问好时用它，保证「先问后做」不会失效
+  // 格式 [问题, 为什么问, [5 个选项]]
+  var PRESET_Q = {
+    study: [
+      ['你现在的底子在哪儿？', '决定要不要先铺垫，还是直接上硬核', ['基本零基础，别用术语', '学过但没真懂', '大概懂，想打通细节', '能背定义，但不会用', '学过一阵，忘得差不多了']],
+      ['学它是为了什么？', '考试、作业、还是好奇，讲法差别很大', ['应付考试', '做作业或项目', '论文里要用到', '面试会被问到', '纯好奇，想真搞懂']],
+      ['你最想先拿到哪种帮助？', '不同人卡在完全不同的地方', ['一句话听懂它是什么', '一个生活化的类比', '完整的推导过程', '几道典型例题', '它能解决什么实际问题']]
+    ],
+    write: [
+      ['这篇要写多长？', '字数直接决定结构粗细', ['1500 字以内', '3000 字左右', '5000 字左右', '8000 字以上', '按课程常规来']],
+      ['你现在卡在哪一步？', '有题没思路和要改初稿，给的帮助完全不同', ['还没选题', '有题但没思路', '有提纲要扩写', '有初稿要改', '只想要素材和文献方向']],
+      ['需要引用文献吗？', '决定要不要给检索方向和著录格式', ['要，按学校格式', '提一下就行', '不需要', '只要中文文献', '要能查到的出处']]
+    ],
+    code: [
+      ['用的什么语言 / 环境？', '跨版本差异很大，猜错整段代码白给', ['Python', 'JavaScript / TypeScript', 'Java', 'C / C++', '其它或不确定']],
+      ['卡在哪一步？', '定位方式完全不一样', ['跑不起来，报错', '能跑但结果不对', '想加个功能', '看不懂别人的代码', '想从头写，不知怎么起手']],
+      ['代码能给我看多少？', '能贴全文才能给可直接用的改法', ['能，全文在下面', '只能贴关键片段', '只能贴报错信息', '不方便贴，我口述', '代码很长，我给目录结构']]
+    ],
+    polish: [
+      ['这段文字用在哪？', '场景决定用词分寸', ['课程作业 / 论文', '社团或公众号推送', '邮件或申请材料', '简历或自荐信', '朋友圈 / 社交媒体']],
+      ['想改成什么感觉？', '这是润色的主方向', ['更口语、自然', '更正式、书面', '更简短、有力', '更有文采', '更符合学术规范']],
+      ['长度有要求吗？', '避免改完超出字数被退', ['压到原来的 2/3', '长度保持不变', '可以变长', '必须更短', '按平台限制来']]
+    ],
+    translate: [
+      ['翻译方向？', '中译英和英译中，处理策略不同', ['中译英', '英译中', '中日 / 中韩', '中译其它语种', '两个方向都要']],
+      ['这份译文用在哪？', '学术和口语的句式完全不同', ['学术论文 / 作业', '邮件或申请材料', '产品 / 界面文案', '日常阅读', '对外正式发布']],
+      ['术语怎么处理？', '决定要不要保留英文原词', ['保留英文原词', '按学科标准译法', '附中英对照', '用通俗说法解释', '跟原文术语表统一']]
+    ],
+    slides: [
+      ['讲多久？', '时长和页数直接挂钩，猜错就得重做', ['3-5 分钟', '8-10 分钟', '15 分钟左右', '20 分钟以上', '还没定']],
+      ['大概多少页？', '决定每页信息密度', ['8-10 页', '15 页左右', '20 页以上', '按 1 页 1 分钟算', '还没定']],
+      ['讲给谁听？', '听众决定要解释到什么程度', ['同班同学和老师', '答辩评委', '社团 / 招新场合', '企业或客户', '跨专业的人']]
+    ],
+    job: [
+      ['投什么岗？', '岗位决定要突出的能力', ['产品 / 运营', '技术研发', '设计', '市场 / 销售', '还没定，先通用版']],
+      ['这份材料用在哪？', '简历一栏和自我介绍写法不同', ['简历里的一栏', '面试自我介绍', '求职邮件', '网申开放题', '作品集说明']],
+      ['最想突出什么？', '决定详写哪部分', ['项目成果', '数据指标', '学习能力', '实习经历', '和岗位的匹配点']]
+    ],
+    plan: [
+      ['时间跨度多长？', '决定拆到天还是拆到周', ['一周内', '一个月', '一学期', '三个月左右', '到某个截止日期']],
+      ['每天能投入多久？', '不现实的计划一定执行不了', ['1 小时以内', '2-3 小时', '半天以上', '只有周末有空', '时间不固定']],
+      ['想要多细？', '细到每天 vs 只给框架，用途不同', ['细到每天做什么', '按周给安排', '只给整体框架', '给几种方案让我选', '先给优先级排序']]
+    ],
+    _: [
+      ['这个给谁看 / 谁用？', '受众决定措辞和详细程度', ['老师', '同学或朋友', '领导或客户', '公开发布', '就我自己用']],
+      ['大概要多长？', '控制输出篇幅', ['几百字', '一千字左右', '两千字以上', '越短越好', '越长越细越好']],
+      ['想让它帮你做到哪一步？', '很多人其实只是没想清楚要什么', ['直接给能用的成品', '先给思路和方案', '给框架我自己填', '帮我改我写好的', '先告诉我要注意什么']]
+    ]
+  };
+
+  // 后 4 问所有场景共用：专治「不知道自己想要什么」
+  var COMMON_Q = [
+    ['想要什么风格？', '风格是最容易「看起来不对」的地方', ['平实，别修饰', '专业、书面', '轻松，像聊天', '有意思、有记忆点', '活泼但别油腻']],
+    ['要做到多深？', '决定要不要解释背景、能不能上术语', ['外行也能看懂', '大学生水平刚好', '同行水平就行', '专业到能直接用', '先讲人话再补细节']],
+    ['结构上怎么给你？', '直接要成品和先要方案，差别很大', ['直接给成品', '先给 2-3 个方案挑', '给框架我自己填', '列要点我自己写', '边做边问我']],
+    ['有没有必须包含 / 绝对不要的？', '一条禁忌能省掉一半返工', ['别太长，一眼看完', '必须给例子', '不要套话和形容词', '要标数据或出处', '没有特别要求']]
+  ];
+  var state = {
+    scene: SCENES[0],
+    model: null,
+    clarify: { draft: '', questions: [], answers: [] },
+    askEnabled: true,
+    legacy: null,
+    busy: false,
+    lastPrompt: '',
+    lastMessages: null,
+    history: [],
+    mode: 'text',
+    gen: {
+      platform: 0, style: 0, iRatio: 0, vRatio: 0, shot: 0,
+      cn: '', en: '', neg: '', lang: 'cn', busy: false, tweak: ''
+    }
+  };
+
+  /* ---------- utils ---------- */
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(t._tm);
+    t._tm = setTimeout(function () { t.classList.remove('on'); }, 2200);
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+  function clipboard(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function (res, rej) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); res(); } catch (e) { rej(e); }
+      document.body.removeChild(ta);
+    });
+  }
+
+  /* ---------- scenes ---------- */
+  function renderScenes() {
+    $('scenes').innerHTML = SCENES.map(function (s) {
+      return '<button class="scene" data-id="' + s.id + '" aria-pressed="' +
+        (s.id === state.scene.id) + '">' +
+        '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
+        ICONS[s.icon] + '</svg>' +
+        '<span class="t">' + s.t + '</span><span class="h">' + s.h + '</span></button>';
+    }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('.scene'), function (el) {
+      el.addEventListener('click', function () {
+        var s = SCENES.filter(function (x) { return x.id === el.dataset.id; })[0];
+        if (!s) return;
+        state.scene = s;
+        Array.prototype.forEach.call(document.querySelectorAll('.scene'), function (o) {
+          o.setAttribute('aria-pressed', String(o === el));
+        });
+        $('draft').placeholder = s.ph;
+      });
+    });
+  }
+
+  /* ---------- model config ---------- */
+  // The full version stores everything in IndexedDB (db: PromptOptimizerDB, store: storage,
+  // record {key:'models', value:'<json>'}). Same origin => we can read it directly and
+  // reuse the API key the user already configured there.
+  function idbGet(dbName, store, key) {
+    return new Promise(function (resolve) {
+      var settled = false;
+      function fin(v) { if (!settled) { settled = true; resolve(v); } }
+      if (!window.indexedDB || !indexedDB.databases) return fin(null);
+      // never open() blindly: that would create an empty db and break the full version
+      indexedDB.databases().then(function (list) {
+        var hit = (list || []).some(function (d) { return d.name === dbName; });
+        if (!hit) return fin(null);
+        var req;
+        try { req = indexedDB.open(dbName); } catch (e) { return fin(null); }
+        req.onerror = function () { fin(null); };
+        req.onsuccess = function () {
+          var db = req.result;
+          try {
+            if (!db.objectStoreNames.contains(store)) { db.close(); return fin(null); }
+            var g = db.transaction(store, 'readonly').objectStore(store).get(key);
+            g.onsuccess = function () {
+              var r = g.result;
+              try { db.close(); } catch (e) { /* ignore */ }
+              fin(r ? r.value : null);
+            };
+            g.onerror = function () { try { db.close(); } catch (e) { /* ignore */ } fin(null); };
+          } catch (e) {
+            try { db.close(); } catch (_) { /* ignore */ }
+            fin(null);
+          }
+        };
+      }).catch(function () { fin(null); });
+      setTimeout(function () { fin(null); }, 2500);
+    });
+  }
+
+  function pickModel(rawJson) {
+    if (!rawJson) return null;
+    var parsed;
+    try { parsed = typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson; } catch (e) { return null; }
+    var arr = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.models) ? parsed.models : []);
+    var fallback = null;
+    for (var i = 0; i < arr.length; i++) {
+      var m = arr[i];
+      if (!m || m.enabled === false) continue;
+      var cc = m.connectionConfig || {};
+      if (!cc.apiKey) continue;
+      var base = cc.baseURL || BASE_MAP[m.providerId] || '';
+      if (!base) continue;
+      var cand = {
+        baseURL: String(base).replace(/\/+$/, ''),
+        apiKey: cc.apiKey,
+        model: m.modelId || (m.modelMeta && m.modelMeta.id) || m.id,
+        label: m.name || m.modelId || '完整版已配置',
+        fromFull: true
+      };
+      if (!cand.model) continue;
+      // prefer one that is actually enabled
+      if (m.enabled === true) return cand;
+      if (!fallback) fallback = cand;
+    }
+    return fallback;
+  }
+
+  function readOwn() {
+    try {
+      var ov = JSON.parse(localStorage.getItem(LS_MODEL) || 'null');
+      if (ov && ov.apiKey && ov.baseURL && ov.model) return ov;
+    } catch (e) { /* ignore */ }
+    return null;
+  }
+
+  function discoverFromFull() {
+    return idbGet('PromptOptimizerDB', 'storage', 'models').then(function (v) {
+      var got = pickModel(v);
+      if (got) return got;
+      return pickModel(localStorage.getItem('models'));
+    });
+  }
+
+  function paintModelPill() {
+    var m = state.model;
+    $('modelName').textContent = m ? (m.label || m.model) : '未配置模型';
+    $('dot').className = 'dot' + (m ? '' : ' off');
+    $('modelBtn').title = m ? ('当前：' + m.model + '（点击更换）') : '点这里配置模型';
+  }
+
+  function loadModel() {
+    var own = readOwn();
+    if (own) { state.model = own; paintModelPill(); return Promise.resolve(); }
+    return discoverFromFull().then(function (m) {
+      state.legacy = m;
+      state.model = m;
+      paintModelPill();
+    });
+  }
+
+  function showErr(msg) {
+    var eb = $('errbox');
+    if (!eb) return;
+    var needKey = /401|403|令牌|验证不正确|invalid.*key|unauthor/i.test(msg);
+    eb.innerHTML = '<div class="err">' + esc(msg) +
+      (needKey ? '<br><button class="fix" id="errFixKey">重新填 Key</button>' : '') +
+      '</div>';
+    var b = $('errFixKey');
+    if (b) b.addEventListener('click', function () {
+      openModelModal();
+      setTimeout(function () { $('key').focus(); }, 60);
+    });
+  }
+
+  function openModelModal() {
+    var sel = $('prov');
+    sel.innerHTML = PROVIDERS.map(function (p) {
+      return '<option value="' + p.id + '">' + p.name + '</option>';
+    }).join('');
+    var preferred = (state.model && state.model.provider) || 'zhipu';
+    sel.value = preferred;
+    if (!sel.value) sel.value = 'zhipu';
+    syncProviderFields();
+    $('key').value = '';
+    $('key').placeholder = 'sk-...';
+    var legacy = state.legacy;
+    if (legacy) {
+      $('detected').hidden = false;
+      $('detected').innerHTML = '已检测到你在完整版里配过模型：<b>' + esc(legacy.label) +
+        '</b>，直接点保存就能用，不用重新填 Key。';
+    } else {
+      $('detected').hidden = true;
+    }
+    $('modelMask').classList.add('on');
+    setTimeout(function () { $('key').focus(); }, 60);
+  }
+
+  function syncProviderFields() {
+    var p = PROVIDERS.filter(function (x) { return x.id === $('prov').value; })[0];
+    if (!p) return;
+    $('baseField').hidden = p.id !== 'custom';
+    if (p.id !== 'custom') $('base').value = p.base;
+    $('mdl').value = p.model;
+    $('mdl').placeholder = p.model || 'model-name';
+    $('keyHint').innerHTML = p.url
+      ? (p.id === 'zhipu'
+        ? '去 <a href="' + p.url + '" target="_blank" rel="noopener">智谱控制台</a> 点「新建 API Key」，' +
+          '建完<b>当场复制</b>。完整 Key 形如 <code>ID.密钥</code>（中间有个英文点号），' +
+          '只在创建那一刻显示一次；列表页那列是打码值，粘那个一定失败。'
+        : '去 <a href="' + p.url + '" target="_blank" rel="noopener">' + p.url + '</a> 注册后创建 Key')
+      : '填服务商给的接口地址和模型名';
+    var note = $('provNote');
+    if (note) {
+      note.className = 'note ' + (p.free ? 'free' : 'paid');
+      note.textContent = p.note || '';
+    }
+  }
+
+  /* ---------- key hygiene ---------- */
+  function cleanKey(v) {
+    return String(v || '').replace(/[\s\u200b-\u200f\ufeff]+/g, '');
+  }
+
+  // 智谱等平台列表里显示的是打码值，形如 5418...oNNE —— 粘这个一定 401
+  function looksMasked(k) {
+    return /\.{2,}|…/.test(k);
+  }
+
+  function readForm() {
+    var p = PROVIDERS.filter(function (x) { return x.id === $('prov').value; })[0];
+    return {
+      p: p,
+      key: cleanKey($('key').value),
+      base: $('base').value.trim().replace(/\/+$/, '') || (p && p.base) || '',
+      model: $('mdl').value.trim()
+    };
+  }
+
+  function testConnection() {
+    var f = readForm();
+    if (!f.key) return toast('先填 API Key');
+    if (looksMasked(f.key)) return toast('这串是打码后的显示值，不是完整 Key，重新建一个再复制');
+    if (!f.model) return toast('先填模型名');
+    if (!f.base) return toast('先填接口地址');
+
+    var btn = $('mTest');
+    var old = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '测试中…';
+
+    fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        baseURL: f.base,
+        apiKey: f.key,
+        model: f.model,
+        messages: [{ role: 'user', content: 'ping' }],
+        stream: false,
+        max_tokens: 4,
+        temperature: 0
+      })
+    }).then(function (res) {
+      return res.text().then(function (t) {
+        if (!res.ok) throw new Error(upstreamMsg(res.status, t, { provider: f.p && f.p.id, baseURL: f.base }));
+        var said = '';
+        try {
+          var j = JSON.parse(t);
+          said = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
+        } catch (e) { /* ignore */ }
+        var k = $('keyHint');
+        if (k) {
+          k.innerHTML = '<b style="color:#0a7d4f">✓ 连接正常，可以点保存了</b>' +
+            (said ? '<br>模型回了：' + esc(String(said).slice(0, 40)) : '');
+        }
+        toast('连接正常');
+      });
+    }).catch(function (e) {
+      var k = $('keyHint');
+      if (k) k.innerHTML = '<b style="color:#c02b2b">✗ 失败了</b><br>' + esc(e.message).replace(/\n/g, '<br>');
+      toast('连接失败，看 Key 下面那行说明');
+    }).then(function () {
+      btn.disabled = false;
+      btn.textContent = old;
+    });
+  }
+
+  function saveModel() {
+    var f = readForm();
+    var p = f.p, key = f.key, base = f.base, model = f.model;
+    var legacy = state.legacy;
+
+    if (!key && legacy) {
+      // keep existing, just close
+      state.model = legacy;
+      $('modelMask').classList.remove('on');
+      paintModelPill();
+      toast('已沿用完整版里的模型');
+      return;
+    }
+    if (!key) return toast('请先填 API Key');
+    if (looksMasked(key)) {
+      toast('这串中间有「...」，是打码后的样子，不是完整 Key');
+      $('key').focus();
+      return;
+    }
+    if (!model) return toast('请填模型名');
+    if (!base) return toast('请填接口地址');
+
+    state.model = { baseURL: base, apiKey: key, model: model, label: p.name.split('—')[0].trim(), provider: p.id };
+    try { localStorage.setItem(LS_MODEL, JSON.stringify(state.model)); } catch (e) { /* ignore */ }
+    $('modelMask').classList.remove('on');
+    paintModelPill();
+    toast('模型已保存');
+  }
+
+  /* ---------- prompt building ---------- */
+  function systemPrompt() {
+    var s = state.scene;
+    return [
+      '你是一位顶尖的提示词工程师，服务对象是刚开始用 AI 的大学生。',
+      '你的唯一任务：把用户口语化、模糊的草稿，改写成 AI 能准确执行的高质量提示词。',
+      '',
+      '当前场景：' + s.t,
+      '本场景的优化重点：' + s.focus,
+      '',
+      '硬性规则：',
+      '1. 输出的是「可以直接粘给 AI 使用」的成品提示词，不是建议、不是解释、不是模板说明。',
+      '2. 使用中文输出（除非用户明确要求英文或其他语言）。',
+      '3. 如果用户消息里有【已确认信息】，每一条都必须原样写进成品提示词，一个字都不许改，也不许推翻。',
+      '4. 用户没提供、【已确认信息】里也没有的具体事实（页数、字数、时长、人名、机构、数据、日期），一律写成 {{双花括号}} 占位，绝对不要自己编一个填进去。',
+      '5. 保留用户原话里的关键信息和措辞，不要替换成空泛套话。',
+      '6. 禁止出现「作为一个 AI」「希望对你有所帮助」「以下是」「当然可以」这类废话。',
+      '7. 成品提示词控制在 200～500 字；【已确认信息】多就写长一些，绝不许为了简短把确认过的要求删掉。',
+      '',
+      '严格按以下格式输出，格式之外不要有任何文字：',
+      '<<<PROMPT>>>',
+      '（这里放成品提示词）',
+      '<<<CHANGES>>>',
+      '- （这处改动解决了什么问题，一句人话，最多 4 条，每条 30 字内）'
+    ].join('\n');
+  }
+
+  /* ---------- clarify：先问后做 ---------- */
+  var NONE_OPT = '都行，你按常规来';
+  var Q_TOTAL = 7;
+
+  // 每题凑满 5 个选项，缺的位置用「弃权型」选项补，绝不为了凑数编造内容
+  var PAD_OPTS = ['按常规来', '你帮我定', '参考同类常见做法', '两种都行'];
+
+  function padOptions(opts) {
+    var out = opts.slice(0, 5);
+    var i = 0;
+    while (out.length < 5 && i < PAD_OPTS.length) {
+      if (out.indexOf(PAD_OPTS[i]) < 0) out.push(PAD_OPTS[i]);
+      i++;
+    }
+    return out;
+  }
+
+  function presetQuestions() {
+    var src = (PRESET_Q[state.scene.id] || PRESET_Q._).concat(COMMON_Q);
+    return src.map(function (x) {
+      return { q: x[0], why: x[1], options: padOptions(x[2]) };
+    }).slice(0, Q_TOTAL);
+  }
+
+  function parseQs(text) {
+    var s = String(text || '');
+    var a = s.indexOf('{'), b = s.lastIndexOf('}');
+    if (a < 0 || b <= a) return null;
+    var j;
+    try { j = JSON.parse(s.slice(a, b + 1)); } catch (e) { return null; }
+    if (!j || !Array.isArray(j.questions)) return null;
+    var out = [];
+    j.questions.forEach(function (x) {
+      if (!x || !x.q || !Array.isArray(x.options)) return;
+      var opts = x.options.filter(function (o) { return o && String(o).trim(); })
+        .map(function (o) { return String(o).trim().slice(0, 20); });
+      if (opts.length < 2) return;
+      out.push({
+        q: String(x.q).trim().slice(0, 44),
+        why: String(x.why || '').trim().slice(0, 44),
+        options: padOptions(opts)
+      });
+    });
+    return out.length ? out.slice(0, Q_TOTAL) : null;
+  }
+
+  // 模型问得不够 7 个时，用兜底题库里没被覆盖的补上
+  function fillQuestions(qs) {
+    var out = (qs || []).slice(0, Q_TOTAL);
+    if (out.length >= Q_TOTAL) return out;
+    var presets = presetQuestions();
+    var used = out.map(function (x) { return x.q; });
+    for (var i = 0; i < presets.length && out.length < Q_TOTAL; i++) {
+      if (used.indexOf(presets[i].q) < 0) out.push(presets[i]);
+    }
+    return out;
+  }
+
+  function questionSystemPrompt() {
+    return [
+      '你是需求澄清助手。用 AI 的人往往有两个毛病：说不清楚，和根本没想清楚要什么。',
+      '你的任务：问 7 个问题，逼他把「说不清」和「没想到」的部分补上，让最后的提示词真正贴合他。',
+      '',
+      '7 个问题必须分别覆盖这 7 个维度，一题一个，不许合并、不许重复：',
+      '① 目标：最终要拿到什么、拿去干什么',
+      '② 受众：给谁看、谁会用',
+      '③ 规模：篇幅 / 页数 / 时长 / 条数',
+      '④ 风格：语气调性、视觉或文字感觉',
+      '⑤ 深度：专业程度、要不要解释背景',
+      '⑥ 结构：直接给成品，还是先给方案、框架、要点',
+      '⑦ 边界：必须包含什么、绝对不要什么',
+      '',
+      '规则：',
+      '1. 每题必须给 5 个选项，选项互斥、具体、能直接抄进提示词，每个不超过 14 个字。',
+      '2. 选项要「有信息量」：让他看到自己没想到的可能性，不要写「好 / 一般 / 差」这种废话。',
+      '3. 草稿里已经说过的维度，选项里要包含「按我草稿里写的来」，但仍然要问。',
+      '4. 禁止开放式提问，不要让他写长句——他会自己补充，那是另一个入口。',
+      '5. 每题配一句 why，说明这个选择会影响什么，不超过 20 字。',
+      '6. 用中文，像同学之间说话。',
+      '',
+      '只输出 JSON，不要代码块，不要任何解释：',
+      '{"questions":[{"q":"问题","why":"为什么问","options":["选项1","选项2","选项3","选项4","选项5"]}]}'
+    ].join('\n');
+  }
+
+  function fetchQuestions(draft, extra) {
+    var user = '场景：' + state.scene.t + '（' + state.scene.h + '）\n用户草稿：' + draft +
+      (extra && extra.trim() ? '\n用户补充：' + extra.trim() : '');
+    return fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        baseURL: state.model.baseURL,
+        apiKey: state.model.apiKey,
+        model: state.model.model,
+        messages: [
+          { role: 'system', content: questionSystemPrompt() },
+          { role: 'user', content: user }
+        ],
+        stream: false,
+        temperature: 0.5,
+        max_tokens: 1600
+      })
+    }).then(function (res) {
+      return res.text().then(function (t) {
+        if (!res.ok) throw new Error(upstreamMsg(res.status, t, state.model));
+        var j = JSON.parse(t);
+        var c = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+        var qs = parseQs(c);
+        if (!qs) throw new Error('bad json');
+        return fillQuestions(qs);
+      });
+    }).catch(function () {
+      return presetQuestions();   // 问不出来就用兜底题库，绝不挡住主流程
+    });
+  }
+
+  function renderClarify(questions, answers) {
+    var w = $('resultWrap');
+    w.hidden = false;
+    var prev = {};
+    (answers || []).forEach(function (x) { if (x && x.q) prev[x.q] = x.a; });
+    var picked = {};
+    questions.forEach(function (q, i) {
+      if (prev[q.q]) picked[i] = prev[q.q];
+    });
+
+    function qHtml(q, i) {
+      var sel = picked[i] || '';
+      var opts = q.options.slice(0, 5);
+      return '<div class="q" data-i="' + i + '">' +
+        '<div class="qt"><span class="qnum">' + (i + 1) + '</span><span>' + esc(q.q) + '</span></div>' +
+        (q.why ? '<div class="qwhy">' + esc(q.why) + '</div>' : '') +
+        '<div class="opts">' +
+          opts.map(function (o) {
+            return '<button type="button" class="opt" data-v="' + esc(o) +
+              '" aria-pressed="' + (o === sel) + '">' + esc(o) + '</button>';
+          }).join('') +
+        '</div>' +
+        '<div class="qother"><input type="text" placeholder="没有合适的？在这儿自己写一句…" value="' +
+          (sel && opts.indexOf(sel) < 0 && sel !== NONE_OPT ? esc(sel) : '') + '"></div>' +
+        '<div class="qnone"><button type="button" class="nlink" data-v="' + esc(NONE_OPT) +
+          '" aria-pressed="' + (sel === NONE_OPT) + '">都不确定？那就按常规来</button></div>' +
+      '</div>';
+    }
+
+    var head = questions.slice(0, 3).map(function (q, i) { return qHtml(q, i); }).join('');
+    var tail = questions.slice(3).map(function (q, i) { return qHtml(q, i + 3); }).join('');
+
+    w.innerHTML =
+      '<div class="panel clarify">' +
+        '<div class="cintro">' +
+          '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:2px;color:var(--accent)">' +
+          '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>' +
+          '<div>问你 <b>7</b> 件事，不用全答。<b>但答得越多，出来的东西越像你要的</b>——不答的部分，AI 只能替你猜。</div>' +
+        '</div>' +
+        '<div class="ghead"><span class="gtag">先定方向</span><span class="gtxt">前 3 个决定大致方向</span></div>' +
+        '<div class="qgrid two">' + head + '</div>' +
+        '<div class="ghead"><span class="gtag alt">再补细节</span><span class="gtxt">这 4 个专治「不知道自己想要什么」</span>' +
+          '<button class="cskip" id="gToggle" style="margin-left:auto">收起</button></div>' +
+        '<div class="qgrid two" id="qtail">' + tail + '</div>' +
+        '<div class="cfoot">' +
+          '<button class="btn primary" id="cGo" style="padding:9px 16px">按这些生成</button>' +
+          '<button class="btn ghost" id="cSkip">跳过，直接生成</button>' +
+          '<span class="chint" id="cSum"></span>' +
+          '<button class="cskip" id="cNoAsk">以后都别问了</button>' +
+        '</div>' +
+      '</div>';
+
+    function refresh() {
+      var n = Object.keys(picked).length;
+      $('cSum').textContent = '已选 ' + n + '/' + questions.length +
+        (n ? '' : ' · 不选也能生成');
+    }
+
+    Array.prototype.forEach.call(w.querySelectorAll('.q'), function (box) {
+      var i = +box.dataset.i;
+      var input = box.querySelector('.qother input');
+      Array.prototype.forEach.call(box.querySelectorAll('.opt, .nlink'), function (b) {
+        b.addEventListener('click', function () {
+          var v = b.dataset.v;
+          if (picked[i] === v) delete picked[i];           // 再点一次取消
+          else picked[i] = v;
+          Array.prototype.forEach.call(box.querySelectorAll('.opt, .nlink'), function (o) {
+            o.setAttribute('aria-pressed', String(o.dataset.v === picked[i]));
+          });
+          if (picked[i] && picked[i] !== NONE_OPT) input.value = '';
+          refresh();
+        });
+      });
+      input.addEventListener('input', function () {
+        if (input.value.trim()) picked[i] = input.value.trim();
+        else delete picked[i];
+        Array.prototype.forEach.call(box.querySelectorAll('.opt, .nlink'), function (o) {
+          o.setAttribute('aria-pressed', String(o.dataset.v === picked[i]));
+        });
+        refresh();
+      });
+    });
+
+    if ($('gToggle')) {
+      $('gToggle').addEventListener('click', function () {
+        var t = $('qtail');
+        var hide = !t.hidden;
+        t.hidden = hide;
+        this.textContent = hide ? '展开' : '收起';
+      });
+    }
+
+    refresh();
+
+    function commit(thenGo) {
+      var list = [];
+      questions.forEach(function (q, i) {
+        if (picked[i]) list.push({ q: q.q, a: picked[i] });
+      });
+      state.clarify = { draft: $('draft').value.trim(), questions: questions, answers: list };
+      if (thenGo) run(false);
+    }
+
+    $('cGo').addEventListener('click', function () { commit(true); });
+    $('cSkip').addEventListener('click', function () {
+      state.clarify = { draft: $('draft').value.trim(), questions: questions, answers: [] };
+      run(false);
+    });
+    $('cNoAsk').addEventListener('click', function () {
+      state.askEnabled = false;
+      try { localStorage.setItem('po:noask', '1'); } catch (e) { /* ignore */ }
+      toast('好，以后直接生成，可在设置里改回来');
+      commit(true);
+    });
+  }
+
+  function askThenShow(draft) {
+    var w = $('resultWrap');
+    w.hidden = false;
+    w.innerHTML =
+      '<div class="panel clarify"><div class="cintro">' +
+        '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="flex:none;margin-top:2px;color:var(--accent)"><circle cx="12" cy="12" r="9" stroke-dasharray="42" stroke-dashoffset="14"><animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="1s" repeatCount="indefinite"/></circle></svg>' +
+        '<div>正在想还需要跟你确认什么…</div></div><div class="cbody"></div></div>';
+
+    var extra = $('extra').value;
+    $('go').disabled = true;
+    $('go').textContent = '想问题中…';
+    fetchQuestions(draft, extra).then(function (qs) {
+      state.clarify.draft = draft;
+      state.clarify.questions = qs;
+      state.clarify.answers = [];
+      renderClarify(qs, []);
+    }).then(function () {
+      $('go').disabled = false;
+      $('go').textContent = '开始优化';
+    });
+  }
+
+  function constraintsText() {
+    var a = (state.clarify && state.clarify.answers) || [];
+    return a.filter(function (x) { return x && x.a; })
+      .map(function (x) { return '- ' + x.q + ' → ' + x.a; }).join('\n');
+  }
+
+  function buildMessages(draft, extra) {
+    var user = '我的草稿：\n' + draft;
+    if (extra && extra.trim()) user += '\n\n补充要求：' + extra.trim();
+    var ct = constraintsText();
+    if (ct) {
+      user += '\n\n【已确认信息】（用户刚点选确认的，必须原样落进提示词，不许改写、不许推翻）\n' + ct;
+    }
+    return [
+      { role: 'system', content: systemPrompt() },
+      { role: 'user', content: user }
+    ];
+  }
+
+  /* ---------- streaming call ---------- */
+  function upstreamMsg(status, t, ctx) {
+    var msg = t;
+    try {
+      var j = JSON.parse(t);
+      if (j && j.error) msg = typeof j.error === 'string' ? j.error : (j.error.message || JSON.stringify(j.error));
+      else if (j && j.message) msg = j.message;
+      else if (j && j.detail) msg = j.detail;
+    } catch (e) { /* keep raw text */ }
+    msg = String(msg).slice(0, 240);
+
+    var mine = ctx || state.model || {};
+    var tip = '';
+    if (status === 401 || status === 403) {
+      var isZhipu = mine.provider === 'zhipu' || /bigmodel/i.test(mine.baseURL || '');
+      tip = isZhipu
+        ? '\n\n智谱的 Key 是「API Key ID + . + secret」一长串，只在创建的那一刻显示一次。列表里「API key」那列是打码的（像 5418...oNNE），复制到的都是残值，用不了。要去点右上「新建 API Key」，建完当场复制，再粘回来。'
+        : '\n\n提示：Key 填错了或已失效，点「重新填 Key」换一个。';
+    } else if (status === 404) tip = '\n\n提示：模型名或接口地址不对，检查「模型名」是否和服商给的一致。';
+    else if (status === 402 || status === 429) tip = '\n\n提示：额度用完了或请求太频繁，等一会儿再试，或换个服商。';
+    else if (status >= 500) tip = '\n\n提示：对方服务器临时故障，稍等再试。';
+    return '模型返回 ' + status + '：' + msg + tip;
+  }
+
+  function chat(messages, onDelta) {
+    return fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        baseURL: state.model.baseURL,
+        apiKey: state.model.apiKey,
+        model: state.model.model,
+        messages: messages,
+        stream: true,
+        temperature: 0.6
+      })
+    }).then(function (res) {
+      if (!res.ok) {
+        return res.text().then(function (t) {
+          throw new Error(upstreamMsg(res.status, t));
+        });
+      }
+      var reader = res.body.getReader();
+      var decoder = new TextDecoder();
+      var buf = '';
+      var full = '';
+      function pump() {
+        return reader.read().then(function (r) {
+          if (r.done) return full;
+          buf += decoder.decode(r.value, { stream: true });
+          var lines = buf.split('\n');
+          buf = lines.pop();
+          for (var i = 0; i < lines.length; i++) {
+            var line = lines[i].trim();
+            if (!line || line.indexOf('data:') !== 0) continue;
+            var payload = line.slice(5).trim();
+            if (payload === '[DONE]') continue;
+            try {
+              var j = JSON.parse(payload);
+              var d = j.choices && j.choices[0] && j.choices[0].delta;
+              var c = d && (d.content || '');
+              if (c) { full += c; onDelta(full); }
+            } catch (e) { /* skip malformed chunk */ }
+          }
+          return pump();
+        });
+      }
+      return pump();
+    });
+  }
+
+  /* ---------- split output ---------- */
+  function splitOutput(text) {
+    var p = text;
+    var changes = '';
+    var iPrompt = text.indexOf('<<<PROMPT>>>');
+    if (iPrompt >= 0) p = text.slice(iPrompt + 12);
+    var iCh = p.indexOf('<<<CHANGES>>>');
+    if (iCh >= 0) { changes = p.slice(iCh + 13); p = p.slice(0, iCh); }
+    p = p.replace(/^\s*\n/, '').replace(/\s+$/, '');
+    var list = changes.split('\n').map(function (l) {
+      return l.replace(/^\s*[-*•\d.、]+\s*/, '').trim();
+    }).filter(Boolean).slice(0, 5);
+    return { prompt: p, changes: list };
+  }
+
+  /* ---------- result rendering ---------- */
+  function showResultShell(sceneTitle) {
+    var w = $('resultWrap');
+    w.hidden = false;
+    var ans = (state.clarify && state.clarify.answers) || [];
+    var pickedHtml = ans.length
+      ? '<span class="picked" id="pickedInfo" title="' +
+        esc(ans.map(function (x) { return x.q + '：' + x.a; }).join('\n')) + '">按你的 ' +
+        ans.length + ' 个选择 · 改</span>'
+      : '';
+    w.innerHTML =
+      '<div class="panel result">' +
+        '<div class="rhead"><span class="badge">' + esc(sceneTitle) + '</span>' +
+        pickedHtml +
+        '<span id="rstat">生成中…</span><span class="spacer" style="flex:1"></span>' +
+        '<span id="rcount"></span></div>' +
+        '<div class="rbody"><div id="out"></div></div>' +
+        '<div id="errbox"></div>' +
+        '<details class="why" id="why" hidden><summary>' +
+          '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>' +
+          '它到底改了什么</summary><ul class="whylist" id="whylist"></ul></details>' +
+        '<div class="rfoot">' +
+          '<button class="btn primary" id="copyBtn" style="padding:8px 15px">' +
+            '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>' +
+            '复制提示词</button>' +
+          '<button class="btn ghost" id="retryBtn">换一个版本</button>' +
+          '<button class="btn ghost" id="saveBtn">存起来</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="refine">' +
+        '<span class="tiny" style="width:100%">不满意？直接说，接着改：</span>' +
+        '<button class="chip" data-r="再具体一些，把要求写细一点">再具体点</button>' +
+        '<button class="chip" data-r="太长了，精简到一半">更短</button>' +
+        '<button class="chip" data-r="加一个输出示例，让我知道出来长什么样">加例子</button>' +
+        '<button class="chip" data-r="语气太生硬了，改得像同学之间说话">口语一点</button>' +
+        '<button class="chip" data-r="改成可以直接发给 AI 的英文版本">英文版</button>' +
+      '</div>' +
+      '<div class="refinebox"><input id="refineInput" placeholder="或者自己说，比如：重点放在文献综述那部分">' +
+        '<button class="iconbtn" id="refineBtn" title="发送">' +
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>';
+
+    if ($('pickedInfo')) {
+      $('pickedInfo').addEventListener('click', function () {
+        if (state.busy) return;
+        renderClarify(state.clarify.questions, state.clarify.answers);
+        window.scrollTo({ top: Math.max(0, $('resultWrap').offsetTop - 20), behavior: 'smooth' });
+      });
+    }
+    $('copyBtn').addEventListener('click', function () {      if (!state.lastPrompt) return;
+      clipboard(state.lastPrompt).then(function () { toast('已复制，去粘给 AI 吧'); },
+        function () { toast('复制失败，请手动选中文字'); });
+    });
+    $('retryBtn').addEventListener('click', function () { run(true); });
+    $('saveBtn').addEventListener('click', function () { saveHistory(true); });
+    $('refineBtn').addEventListener('click', function () { refine($('refineInput').value); });
+    $('refineInput').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); refine($('refineInput').value); }
+    });
+    Array.prototype.forEach.call(w.querySelectorAll('.chip'), function (c) {
+      c.addEventListener('click', function () { refine(c.dataset.r); });
+    });
+  }
+
+  function paint(full, done) {
+    var out = $('out');
+    if (!out) return;
+    var parts = splitOutput(full);
+    var text = parts.prompt || '';
+    if (!text && !done) {
+      out.innerHTML = '<span class="caret"></span>';
+      return;
+    }
+    out.textContent = text;
+    if (!done) out.insertAdjacentHTML('beforeend', '<span class="caret"></span>');
+    $('rcount').textContent = text.length ? text.length + ' 字' : '';
+    if (done) {
+      state.lastPrompt = text;
+      $('rstat').textContent = '已生成';
+      if (parts.changes.length) {
+        $('why').hidden = false;
+        $('whylist').innerHTML = parts.changes.map(function (c) {
+          return '<li>' + esc(c) + '</li>';
+        }).join('');
+      }
+    }
+  }
+
+  /* ---------- main flow ---------- */
+  function startFlow() {
+    if (state.busy) return;
+    if (!state.model) { openModelModal(); return toast('先接一个模型'); }
+    var draft = $('draft').value.trim();
+    if (!draft) { $('draft').focus(); return toast('先把你的草稿粘进来'); }
+
+    var c = state.clarify || { draft: '', questions: [], answers: [] };
+    if (!state.askEnabled) return run(false);
+    if (c.draft === draft && c.questions.length) return run(false);   // 这份草稿已经问过，直接生成
+    askThenShow(draft);
+  }
+
+  function run(isRetry) {
+    if (state.busy) return;
+    if (!state.model) { openModelModal(); return toast('先接一个模型'); }
+    var draft = $('draft').value.trim();
+    if (!draft) { $('draft').focus(); return toast('先把你的草稿粘进来'); }
+
+    var msgs = buildMessages(draft, $('extra').value);
+    // "换一个版本" nudges the model toward a different phrasing
+    if (isRetry && state.lastMessages) msgs = state.lastMessages;
+    if (isRetry) {
+      msgs = msgs.concat([
+        { role: 'assistant', content: '<<<PROMPT>>>\n' + (state.lastPrompt || '') },
+        { role: 'user', content: '这一版不太合适，请换一个思路重写，要求和上面完全一样：仍然只输出规定格式。' }
+      ]);
+    }
+
+    state.busy = true;
+    $('go').disabled = true;
+    $('go').textContent = '生成中…';
+    if (!isRetry || !$('out')) showResultShell(state.scene.t);
+    else { $('rstat').textContent = '生成中…'; $('errbox').innerHTML = ''; $('out').innerHTML = '<span class="caret"></span>'; }
+
+    state.lastMessages = msgs;
+    paint('', false);
+
+    chat(msgs, function (full) { paint(full, false); })
+      .then(function (full) {
+        if (!full.trim()) throw new Error('模型没有返回内容，可能是 Key 没权限或模型名写错了');
+        paint(full, true);
+        saveHistory();
+      })
+      .catch(function (e) {
+        showErr(e.message);
+        if ($('rstat')) $('rstat').textContent = '出错了';
+        if ($('out')) $('out').textContent = '';
+      })
+      .then(function () {
+        state.busy = false;
+        $('go').disabled = false;
+        $('go').textContent = '开始优化';
+      });
+  }
+
+  function refine(text) {
+    if (state.busy) return;
+    text = (text || '').trim();
+    if (!text) return toast('说说哪里不满意');
+    if (!state.lastPrompt) return toast('先点上面的「开始优化」');
+    if (!state.model) return openModelModal();
+
+    var msgs = (state.lastMessages || []).concat([
+      { role: 'assistant', content: '<<<PROMPT>>>\n' + state.lastPrompt },
+      { role: 'user', content: '在上一版的基础上调整：' + text + '\n仍然严格按原格式输出 <<<PROMPT>>> 和 <<<CHANGES>>>。' }
+    ]);
+
+    state.busy = true;
+    $('rstat').textContent = '修改中…';
+    $('errbox').innerHTML = '';
+    paint('', false);
+    chat(msgs, function (full) { paint(full, false); })
+      .then(function (full) {
+        paint(full, true);
+        state.lastMessages = msgs;
+        saveHistory();
+        $('refineInput').value = '';
+      })
+      .catch(function (e) {
+        $('errbox').innerHTML = '<div class="err">' + esc(e.message) + '</div>';
+        $('rstat').textContent = '出错了';
+      })
+      .then(function () { state.busy = false; });
+  }
+
+  /* ---------- history ---------- */
+  function saveHistory(manual) {
+    if (!state.lastPrompt) return;
+    var h = state.history;
+    var exists = h.length && h[0].prompt === state.lastPrompt;
+    if (!exists) {
+      h.unshift({
+        ts: Date.now(),
+        scene: state.scene.t,
+        prompt: state.lastPrompt,
+        draft: $('draft').value.trim()
+      });
+      h = h.slice(0, 30);
+      state.history = h;
+      try { localStorage.setItem(LS_HIST, JSON.stringify(h)); } catch (e) { /* ignore */ }
+    }
+    if (manual) toast('已存到「历史」里');
+  }
+
+  function loadHistory() {
+    try {
+      var h = JSON.parse(localStorage.getItem(LS_HIST) || '[]');
+      state.history = Array.isArray(h) ? h : [];
+    } catch (e) { state.history = []; }
+  }
+
+  function renderDrawer() {
+    var box = $('dlist');
+    if (!state.history.length) {
+      box.innerHTML = '<div class="empty">还没有记录。生成第一版就会出现在这里。</div>';
+      return;
+    }
+    box.innerHTML = state.history.map(function (it, i) {
+      var d = new Date(it.ts);
+      var t = (d.getMonth() + 1) + '/' + d.getDate() + ' ' +
+        String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      return '<div class="hitem" data-i="' + i + '"><div class="hh"><span>' + esc(it.scene) +
+        '</span><span>' + t + '</span></div><div class="hp">' + esc(it.prompt.slice(0, 90)) + '</div></div>';
+    }).join('');
+    Array.prototype.forEach.call(box.querySelectorAll('.hitem'), function (el) {
+      el.addEventListener('click', function () {
+        var it = state.history[Number(el.dataset.i)];
+        if (!it) return;
+        showResultShell(it.scene);
+        state.lastPrompt = it.prompt;
+        $('out').textContent = it.prompt;
+        $('rstat').textContent = '历史记录';
+        $('rcount').textContent = it.prompt.length + ' 字';
+        if (it.draft) $('draft').value = it.draft;
+        $('drawer').classList.remove('on');
+        $('drawerMask').classList.remove('on');
+        window.scrollTo({ top: $('resultWrap').offsetTop - 70, behavior: 'smooth' });
+      });
+    });
+  }
+
+  /* ================= 画图 / 视频 提示词 ================= */
+  var LS_GEN = 'po:simple:gen';
+
+  var GEN_STYLES = [
+    { t: '写实摄影', p: '写实摄影风格，自然光，真实细节，像手机随手拍的质感' },
+    { t: '电影感', p: '电影质感，浅景深，胶片色调，有氛围和故事感' },
+    { t: '动漫插画', p: '日系动漫插画风格，线条干净，色彩明快' },
+    { t: '3D 渲染', p: '3D 渲染风格，圆润质感，柔和布光，像潮玩盲盒' },
+    { t: '水彩手绘', p: '水彩手绘风格，纸纹感，颜色自然晕染' },
+    { t: '极简扁平', p: '极简扁平插画风格，大面积留白，色块清晰' }
+  ];
+
+  var GEN_SHOTS = [
+    '镜头不动，只有画面里的东西在动',
+    '镜头缓慢推近',
+    '镜头缓慢拉远',
+    '镜头绕主体环绕一圈',
+    '镜头跟着主体一起移动',
+    '手持拍摄，轻微晃动',
+    '延时快进，光影快速流动'
+  ];
+
+  var GEN_IMG_RATIOS = ['1:1', '4:3', '3:4', '16:9', '9:16', '21:9'];
+  var GEN_VID_RATIOS = ['16:9', '9:16', '1:1'];
+
+  var GEN_PLATFORMS = {
+    img: [
+      {
+        t: '通用', lang: 'cn',
+        rule: '按「主体、细节、环境、光线、构图、风格、画质」的顺序堆短语，用逗号分隔。',
+        use: '豆包、通义万相、混元这类中文画图模型都能直接用，粘进输入框就行。'
+      },
+      {
+        t: 'Midjourney', lang: 'en',
+        rule: '必须写英文。英文逗号分隔短语，越靠前权重越高。只写画面内容，不要自己加参数。',
+        tail: '--ar {ar} --v 6',
+        use: '粘到 /imagine 后面直接发。末尾参数已按你选的比例拼好，不满意可以自己改。'
+      },
+      {
+        t: 'Stable Diffusion', lang: 'en',
+        rule: '必须写英文。正向按重要性从高到低排，逗号分隔，主体可以加括号权重。负面词不要写进正文。',
+        neg: 'lowres, blurry, bad anatomy, extra fingers, watermark, text, logo, jpeg artifacts',
+        use: '正向粘进 Positive Prompt，下面那段粘进 Negative Prompt。SD1.5 / SDXL / ComfyUI 都适用。'
+      },
+      {
+        t: '即梦 · 豆包', lang: 'cn',
+        rule: '写中文自然短句，别堆英文单词，别写参数。先把画面说清楚：有什么、什么样、什么光。',
+        use: '粘到即梦或豆包的图片描述框。它们对中文长句的理解比标签堆砌更好。'
+      }
+    ],
+    vid: [
+      {
+        t: '通用', lang: 'cn',
+        rule: '用短句写清四件事：画面里有什么、什么在动、环境与光线、镜头怎么动。逗号分隔。',
+        use: '国内几家视频模型（可灵、即梦、Vidu、智谱）都吃这套写法，直接粘。'
+      },
+      {
+        t: '可灵', lang: 'cn',
+        rule: '用中文短句，先写主体动作，再写环境和光线，最后写镜头运动。不要写参数，不要写分镜编号。',
+        use: '粘到可灵的提示词框。可灵对「主体 + 动作 + 镜头」三段式最稳。'
+      },
+      {
+        t: '即梦', lang: 'cn',
+        rule: '用中文自然语言，一句话说清一个动作，不要一口气塞太多动作进去。',
+        use: '粘到即梦的视频描述框。动作多了会糊，一条只写一个主要动作。'
+      },
+      {
+        t: 'Runway · Sora', lang: 'en',
+        rule: '必须写英文。用完整短句，像给摄影师写一段拍摄说明：主体在做什么、环境、光线、镜头怎么动。不要标签堆砌。',
+        use: '粘到 Runway / Sora / Pika 的输入框。这三个对英文句子的理解明显好于关键词。'
+      }
+    ]
+  };
+
+  var HERO_COPY = {
+    text: ['不会写提示词？说人话就行。', '选一个场景，把你原本要发给 AI 的那句话粘进来，这里帮你改成 AI 真正听得懂的版本。'],
+    image: ['把脑子里的画面，写成模型听得懂的话。', '说一下你想要什么画面就行。这里给你一条画图提示词，比例、风格、平台语法都配好了，复制走就能用。'],
+    video: ['视频不乱动，关键在「怎么动」写清楚。', '说清主体在做什么、镜头怎么走、光从哪来。这里给你一条能直接粘进可灵、即梦、Sora 的提示词。']
+  };
+
+  function platList() {
+    return state.mode === 'video' ? GEN_PLATFORMS.vid : GEN_PLATFORMS.img;
+  }
+
+  function plat() {
+    var l = platList();
+    var i = state.mode === 'video' ? state.gen.pVid : state.gen.pImg;
+    if (!(i >= 0 && i < l.length)) i = 0;
+    return l[i];
+  }
+
+  function curRatio() {
+    var l = state.mode === 'video' ? GEN_VID_RATIOS : GEN_IMG_RATIOS;
+    var i = state.mode === 'video' ? state.gen.vRatio : state.gen.iRatio;
+    return l[i] || l[0];
+  }
+
+  function loadGen() {
+    try {
+      var v = JSON.parse(localStorage.getItem(LS_GEN) || 'null');
+      if (v && typeof v === 'object') {
+        ['style', 'iRatio', 'vRatio', 'shot'].forEach(function (k) {
+          if (typeof v[k] === 'number' && v[k] >= 0) state.gen[k] = v[k];
+        });
+        if (typeof v.pImg === 'number') state.gen.pImg = v.pImg;
+        if (typeof v.pVid === 'number') state.gen.pVid = v.pVid;
+      }
+    } catch (e) { /* ignore */ }
+    if (state.gen.style >= GEN_STYLES.length) state.gen.style = 0;
+    if (state.gen.iRatio >= GEN_IMG_RATIOS.length) state.gen.iRatio = 0;
+    if (state.gen.vRatio >= GEN_VID_RATIOS.length) state.gen.vRatio = 0;
+    if (state.gen.shot >= GEN_SHOTS.length) state.gen.shot = 0;
+    if (state.gen.pImg >= GEN_PLATFORMS.img.length) state.gen.pImg = 0;
+    if (state.gen.pVid >= GEN_PLATFORMS.vid.length) state.gen.pVid = 0;
+  }
+
+  function saveGen() {
+    try {
+      localStorage.setItem(LS_GEN, JSON.stringify({
+        pImg: state.gen.pImg, pVid: state.gen.pVid,
+        style: state.gen.style, iRatio: state.gen.iRatio,
+        vRatio: state.gen.vRatio, shot: state.gen.shot
+      }));
+    } catch (e) { /* ignore */ }
+  }
+
+  function gchip(t, i, on) {
+    return '<button class="gchip" data-i="' + i + '" aria-pressed="' + on + '">' + esc(t) + '</button>';
+  }
+
+  function renderGenChips() {
+    var video = state.mode === 'video';
+    var list = platList();
+    var pi = video ? state.gen.pVid : state.gen.pImg;
+    $('gPlatform').innerHTML = list.map(function (p, i) {
+      return gchip(p.t, i, pi === i);
+    }).join('');
+    $('gStyle').innerHTML = GEN_STYLES.map(function (s, i) {
+      return gchip(s.t, i, state.gen.style === i);
+    }).join('');
+    var ratios = video ? GEN_VID_RATIOS : GEN_IMG_RATIOS;
+    var ri = video ? state.gen.vRatio : state.gen.iRatio;
+    $('gRatio').innerHTML = ratios.map(function (r, i) {
+      return gchip(r, i, ri === i);
+    }).join('');
+    $('gShot').innerHTML = GEN_SHOTS.map(function (s, i) {
+      return gchip(s, i, state.gen.shot === i);
+    }).join('');
+    renderSyntax();
+  }
+
+  function renderSyntax() {
+    var p = plat();
+    var ar = curRatio();
+    var tail = p.tail ? p.tail.replace('{ar}', ar) : '';
+    var extra = [];
+    if (tail) extra.push('末尾自动拼上 <b>' + esc(tail) + '</b>');
+    if (p.neg) extra.push('另外会单独给一段负面词');
+    $('gSyntax').innerHTML =
+      '<b>' + esc(p.t) + '</b>　' + (p.lang === 'en' ? '英文' : '中文') + '　比例 ' + esc(ar) +
+      '　—　' + esc(p.use) +
+      (extra.length ? '<br>' + extra.join('；') + '。' : '');
+  }
+
+  function setMode(m) {
+    if (m !== 'image' && m !== 'video') m = 'text';
+    state.mode = m;
+    Array.prototype.forEach.call($('modes').querySelectorAll('button'), function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.mode === m));
+    });
+    $('flowText').hidden = m !== 'text';
+    $('flowGen').hidden = m === 'text';
+    $('resultWrap').hidden = (m !== 'text') || !$('resultWrap').innerHTML;
+    $('genResult').hidden = (m === 'text') || !$('genResult').innerHTML;
+    var h = HERO_COPY[m] || HERO_COPY.text;
+    $('heroT').textContent = h[0];
+    $('heroP').textContent = h[1];
+    if (m === 'video') {
+      $('gLabel').textContent = '你想让什么动起来，镜头怎么走';
+      $('gDraft').placeholder = '比如：雨天的公交站，一个女生撑着透明伞抬头看天，雨滴打在伞面上';
+      $('gExtra').placeholder = '补充一句：给谁看、用在哪、要什么情绪（可留空）';
+      $('gShotRow').hidden = false;
+    } else if (m === 'image') {
+      $('gLabel').textContent = '你想要什么画面';
+      $('gDraft').placeholder = '比如：一个大学生在图书馆熬夜赶论文，桌上堆满咖啡杯，窗外的天刚亮';
+      $('gExtra').placeholder = '补充一句：给谁看、用在哪（可留空）';
+      $('gShotRow').hidden = true;
+    }
+    if (m !== 'text') renderGenChips();
+    try { localStorage.setItem('po:simple:mode', m); } catch (e) { /* ignore */ }
+  }
+
+  /* ---------- 提示词改写 ---------- */
+  function genSystemPrompt() {
+    var video = state.mode === 'video';
+    var p = plat();
+    var style = GEN_STYLES[state.gen.style];
+    var ar = curRatio();
+    var L = [];
+    if (video) {
+      L.push('你帮大学生给 AI 视频模型写提示词。他脑子里有画面，但说不清楚。');
+      L.push('任务：把他的话改写成一条能直接粘进「' + p.t + '」输入框的提示词。');
+      L.push('必须让人看懂四件事：①画面里有什么（主体，具体到外观、材质）②什么在动、怎么动 ③环境与光线 ④镜头怎么运动。');
+      L.push('动作只保留一条主线，别一口气塞三四个动作，视频模型会糊成一团。');
+      L.push('只输出提示词本身：不要解释、不要分点、不要编号、不要引号、不要「好的」这类开场。');
+      L.push('不写「好看」「高级」「氛围感」这种空话，换成看得见的东西。不出现文字、水印、logo、真实人名。');
+      L.push('已定：风格 ' + style.t + '（' + style.p + '）；画面比例 ' + ar + '；镜头 ' + GEN_SHOTS[state.gen.shot] + '。');
+      L.push('长度 50-140 字。');
+    } else {
+      L.push('你帮大学生给 AI 画图模型写提示词。他脑子里有画面，但说不清楚。');
+      L.push('任务：把他的话改写成一条能直接粘进「' + p.t + '」的画图提示词。');
+      L.push('要写到的信息，按这个顺序：主体（谁/什么，具体到年龄、服饰、表情、材质）→ 动作或状态 → 环境与背景 → 光线 → 构图或机位 → 风格 → 画质。');
+      L.push('只输出提示词本身：不要解释、不要分点、不要引号、不要「好的」这类开场。');
+      L.push('不写「好看」「高级」「氛围感」这种空话，换成看得见的东西。不出现文字、水印、logo、真实人名、明星、品牌。');
+      L.push('已定：风格 ' + style.t + '（' + style.p + '）；画面比例 ' + ar + '。');
+      L.push(p.lang === 'en' ? '长度 25-60 个英文单词，短语之间用英文逗号分隔。' : '长度 60-160 字，短语之间用逗号分隔。');
+    }
+    L.push('平台语法要求：' + p.rule);
+    L.push('画面比例不要写进正文，程序会在末尾处理。');
+    if (p.neg) L.push('最后另起一行写「NEGATIVE: 英文负面词」，只写这一行，别把负面词混进正文。');
+    return L.join('\n');
+  }
+
+  function tidyPrompt(t) {
+    var s = String(t || '').trim();
+    s = s.replace(/^```[a-z]*\s*/i, '').replace(/```\s*$/, '').trim();
+    s = s.replace(/^(提示词|画面描述|prompt|描述)\s*[:：]\s*/i, '');
+    s = s.replace(/^["“「『']([\s\S]*)["”」』']$/, '$1').trim();
+    return s;
+  }
+
+  function splitNeg(s) {
+    var neg = '';
+    var str = String(s || '');
+    var m = str.match(/(?:^|\n)\s*(?:negative\s*prompt|negative|负面提示词|负面词|负面)\s*[:：]\s*([\s\S]+)$/i);
+    if (m) { neg = m[1].trim(); str = str.slice(0, m.index).trim(); }
+    return { text: tidyPrompt(str), neg: neg };
+  }
+
+  function rewritePrompt(draft, onDelta) {
+    if (!state.model) return Promise.resolve({ text: draft, neg: '', raw: true });
+    var msgs = [
+      { role: 'system', content: genSystemPrompt() },
+      { role: 'user', content: draft }
+    ];
+    return chat(msgs, onDelta).then(function (full) {
+      var r = splitNeg(full);
+      if (!r.text) throw new Error('empty');
+      return { text: r.text, neg: r.neg, raw: false };
+    }).catch(function () {
+      return { text: draft, neg: '', raw: true };   // 改写失败就用原话，不能卡住
+    });
+  }
+
+  function translatePrompt(text, to) {
+    var sys = to === 'en'
+      ? '把下面这条提示词翻成英文。保持主体、细节、顺序和修饰关系不变，不要增删内容。只输出译文，不要解释、不要引号、不要加参数。'
+      : '把下面这条提示词翻成中文。保持主体、细节和顺序不变，不要增删内容。只输出译文，不要解释、不要引号。';
+    return chat([{ role: 'system', content: sys }, { role: 'user', content: text }]).then(function (full) {
+      var t = tidyPrompt(full);
+      if (!t) throw new Error('翻译失败');
+      return t;
+    });
+  }
+
+  /* ---------- 结果面板 ---------- */
+  var GEN_TWEAKS = {
+    img: [
+      { t: '更具体', p: '把主体和环境写得更具体，补上材质、颜色、数量' },
+      { t: '更干净', p: '画面更干净，元素少一些，留白多一点' },
+      { t: '换光线', p: '光线换成傍晚的暖光，影子拉长' },
+      { t: '换机位', p: '机位压低，从下往上拍' },
+      { t: '调色调', p: '色调偏冷，电影感更强' },
+      { t: '去文字', p: '画面里不要出现任何文字、字母、水印' }
+    ],
+    vid: [
+      { t: '动作更细', p: '把动作写具体，说清从哪动到哪、多快' },
+      { t: '镜头更慢', p: '镜头运动再慢一点、稳一点' },
+      { t: '换运镜', p: '换成环绕运镜，绕主体转一圈' },
+      { t: '加动势', p: '加一点环境动态：风、雨、光在流动' },
+      { t: '换光', p: '光线换成清晨的柔光，空气里有薄雾' },
+      { t: '去文字', p: '画面里不要出现任何文字、字母、水印' }
+    ]
+  };
+
+  function gstat(t) { var e = $('gstat'); if (e) e.textContent = t; }
+
+  function withTail(text) {
+    var tail = plat().tail ? plat().tail.replace('{ar}', curRatio()) : '';
+    var t = String(text || '').trim();
+    if (!tail) return t;
+    return t.indexOf('--ar') >= 0 ? t : (t + ' ' + tail);
+  }
+
+  function paintCount() {
+    var e = $('gcount'), b = $('gPrompt');
+    if (!e || !b) return;
+    var v = b.value.trim();
+    e.textContent = (plat().lang === 'en')
+      ? (v ? v.split(/\s+/).filter(Boolean).length + ' 词' : '')
+      : (v ? v.length + ' 字' : '');
+  }
+
+  function paintLangBtn() {
+    var b = $('gLang');
+    if (!b) return;
+    b.textContent = state.gen.lang === 'en' ? '看中文' : '看英文';
+  }
+
+  function paintUse(msg) {
+    var p = plat(), ar = curRatio();
+    var tail = p.tail ? p.tail.replace('{ar}', ar) : '';
+    var h = '';
+    if (msg) h += '<div class="err">' + msg + '</div>';
+    h += '<div class="guseT">这条怎么用</div><div>' + esc(p.use) + '</div>';
+    if (tail) h += '<div class="guseEnd">末尾已经带上 <b>' + esc(tail) + '</b>。换了比例或平台，重新点一次「写提示词」就会重拼。</div>';
+    if (p.neg) h += '<div class="guseEnd">负面词单独粘进 Negative 那一栏，别和正文混在一起。</div>';
+    $('gUse').innerHTML = h;
+  }
+
+  function copyMain() {
+    var v = ($('gPrompt') && $('gPrompt').value.trim()) || '';
+    if (!v) return toast('还没写出来');
+    clipboard(v).then(function () { toast('复制了，粘到' + plat().t + '里就行'); },
+      function () { toast('复制失败，手动选中吧'); });
+  }
+
+  function renderPromptPanel() {
+    var w = $('genResult');
+    var video = state.mode === 'video';
+    var p = plat();
+    var tw = video ? GEN_TWEAKS.vid : GEN_TWEAKS.img;
+    w.hidden = false;
+    w.innerHTML =
+      '<div class="panel result">' +
+        '<div class="rhead"><span class="badge">' + (video ? '视频提示词' : '画图提示词') + '</span>' +
+          '<span id="gstat">准备中…</span><span class="spacer" style="flex:1"></span>' +
+          '<span id="gcount" class="tiny"></span></div>' +
+        '<div class="rbody">' +
+          '<div class="pblock">' +
+            '<div class="phead">提示词<span class="spacer" style="flex:1"></span>' +
+              '<button class="link" id="gLang"></button>' +
+              '<button class="link" id="gRew">换一版</button></div>' +
+            '<textarea id="gPrompt" spellcheck="false" placeholder="提示词会出现在这里，也可以直接改"></textarea>' +
+          '</div>' +
+          (p.neg
+            ? '<div class="pblock"><div class="phead">负面提示词<span class="spacer" style="flex:1"></span>' +
+              '<button class="link" id="gNegCopy">复制</button></div>' +
+              '<textarea id="gNeg" spellcheck="false"></textarea></div>'
+            : '') +
+          '<div class="guse" id="gUse"></div>' +
+        '</div>' +
+        '<div class="rfoot"><button class="btn primary" id="gCopyP">复制提示词</button></div>' +
+      '</div>' +
+      '<div class="refine"><span class="tiny" style="width:100%">不满意？点一个，带着新要求重写：</span>' +
+        tw.map(function (x) {
+          return '<button class="chip" data-g="' + esc(x.p) + '">' + esc(x.t) + '</button>';
+        }).join('') +
+      '</div>';
+
+    $('gPrompt').addEventListener('input', paintCount);
+    $('gCopyP').addEventListener('click', copyMain);
+    $('gRew').addEventListener('click', function () { genStart({ rewrite: true }); });
+    $('gLang').addEventListener('click', toggleLang);
+    if ($('gNegCopy')) {
+      $('gNegCopy').addEventListener('click', function () {
+        var v = $('gNeg').value.trim();
+        if (!v) return toast('没有负面词');
+        clipboard(v).then(function () { toast('负面词已复制'); }, function () { toast('复制失败，手动选中吧'); });
+      });
+    }
+    Array.prototype.forEach.call(w.querySelectorAll('.chip'), function (c) {
+      c.addEventListener('click', function () { genStart({ tweak: c.dataset.g }); });
+    });
+    paintLangBtn();
+  }
+
+  function toggleLang() {
+    var to = state.gen.lang === 'en' ? 'cn' : 'en';
+    var box = $('gPrompt');
+    var saved = to === 'en' ? state.gen.en : state.gen.cn;
+    if (saved) {
+      state.gen.lang = to;
+      box.value = withTail(saved);
+      paintLangBtn();
+      paintCount();
+      return;
+    }
+    var cur = box.value.replace(/\s*--[a-z]+\s+[\w.:]+\s*/gi, ' ').trim();
+    if (!cur) return toast('还没写出来');
+    gstat('翻译中…');
+    translatePrompt(cur, to).then(function (t) {
+      if (to === 'en') state.gen.en = t; else state.gen.cn = t;
+      state.gen.lang = to;
+      box.value = withTail(t);
+      gstat('翻译好了');
+      paintLangBtn();
+      paintCount();
+    }).catch(function (e) {
+      gstat('翻译失败');
+      toast(e.message || '翻译失败');
+    });
+  }
+
+  /* ---------- 主流程 ---------- */
+  function genStart(o) {
+    o = o || {};
+    if (state.gen.busy) return toast('还在写，稍等一会儿');
+    if (!state.model) { openModelModal(); return toast('先接一个模型'); }
+
+    var draft = $('gDraft').value.trim();
+    var extra = $('gExtra').value.trim();
+    var seed = o.tweak ? (state.gen.cn || state.gen.en || draft) : draft;
+    if (!seed) { $('gDraft').focus(); return toast('先说说什么画面'); }
+
+    var input = o.tweak
+      ? (seed + '\n按这个要求重写一遍：' + o.tweak)
+      : (draft + (extra ? '\n补充要求：' + extra : ''));
+    if (o.rewrite) input += '\n换一种写法，换一组词，画面内容不变。';
+
+    state.gen.busy = true;
+    state.gen.cn = '';
+    state.gen.en = '';
+    state.gen.neg = '';
+    state.gen.lang = plat().lang;
+    renderPromptPanel();
+    var box = $('gPrompt');
+    gstat(o.tweak ? '按新要求重写…' : '正在写提示词…');
+    paintUse('');
+    paintCount();
+
+    rewritePrompt(input, function (full) {
+      var r = splitNeg(full);
+      if (!r.text) return;
+      box.value = withTail(r.text);
+      box.scrollTop = box.scrollHeight;
+      paintCount();
+    }).then(function (r) {
+      state.gen.busy = false;
+      if (r.raw) {
+        box.value = withTail(r.text);
+        gstat('没接上文字模型');
+        paintUse('没连上文字模型，先把你的原话放这儿。去右上角配好模型，它写出来才是提示词的样子。');
+        paintCount();
+        return;
+      }
+      box.value = withTail(r.text);
+      state.gen.neg = r.neg || plat().neg || '';
+      if (state.gen.lang === 'en') state.gen.en = r.text; else state.gen.cn = r.text;
+      if ($('gNeg')) $('gNeg').value = state.gen.neg;
+      gstat('写好了');
+      paintUse('');
+      paintCount();
+
+      // 另一种语言在后台补一份，点「看中文 / 看英文」时不用再等
+      var other = state.gen.lang === 'en' ? 'cn' : 'en';
+      translatePrompt(r.text, other).then(function (t) {
+        if (other === 'en') state.gen.en = t; else state.gen.cn = t;
+      }).catch(function () { /* 没翻出来就等用户点的时候再试 */ });
+    }).catch(function (e) {
+      state.gen.busy = false;
+      gstat('出错了');
+      paintUse(esc(e.message || '写失败了'));
+    });
+  }
+
+  /* ---------- wiring ---------- */
+  renderScenes();
+  $('draft').placeholder = SCENES[0].ph;
+  var modelReady = loadModel();
+  loadHistory();
+  loadGen();
+
+  // 模式切换
+  try {
+    var savedMode = localStorage.getItem('po:simple:mode');
+    setMode(savedMode === 'image' || savedMode === 'video' ? savedMode : 'text');
+  } catch (e) { setMode('text'); }
+
+  Array.prototype.forEach.call($('modes').querySelectorAll('button'), function (b) {
+    b.addEventListener('click', function () { setMode(b.dataset.mode); });
+  });
+  $('gPlatform').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.gchip') : null;
+    if (!b) return;
+    if (state.mode === 'video') state.gen.pVid = Number(b.dataset.i);
+    else state.gen.pImg = Number(b.dataset.i);
+    renderGenChips();
+    saveGen();
+  });
+  $('gStyle').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.gchip') : null;
+    if (!b) return;
+    state.gen.style = Number(b.dataset.i);
+    renderGenChips();
+    saveGen();
+  });
+  $('gRatio').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.gchip') : null;
+    if (!b) return;
+    if (state.mode === 'video') state.gen.vRatio = Number(b.dataset.i);
+    else state.gen.iRatio = Number(b.dataset.i);
+    renderGenChips();
+    saveGen();
+  });
+  $('gShot').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.gchip') : null;
+    if (!b) return;
+    state.gen.shot = Number(b.dataset.i);
+    renderGenChips();
+    saveGen();
+  });
+  $('gGo').addEventListener('click', function () { genStart({}); });
+  $('gDraft').addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); genStart({}); }
+  });
+
+  $('modelBtn').addEventListener('click', openModelModal);
+  $('prov').addEventListener('change', syncProviderFields);
+  $('mCancel').addEventListener('click', function () { $('modelMask').classList.remove('on'); });
+  $('mSave').addEventListener('click', saveModel);
+  $('mTest').addEventListener('click', testConnection);
+  $('mImport').addEventListener('click', function () {
+    location.href = OLD_APP + '/handoff?to=' + encodeURIComponent(location.origin);
+  });
+  $('modelMask').addEventListener('click', function (e) {
+    if (e.target === $('modelMask')) $('modelMask').classList.remove('on');
+  });
+  $('go').addEventListener('click', startFlow);
+
+  $('histBtn').addEventListener('click', function () {
+    renderDrawer();
+    $('drawer').classList.add('on');
+    $('drawerMask').classList.add('on');
+  });
+  $('dClose').addEventListener('click', function () {
+    $('drawer').classList.remove('on');
+    $('drawerMask').classList.remove('on');
+  });
+  $('drawerMask').addEventListener('click', function () {
+    $('drawer').classList.remove('on');
+    $('drawerMask').classList.remove('on');
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      if (state.mode === 'text') return startFlow();
+      genStart({});
+      return;
+    }
+    if (e.key === 'Escape') {
+      $('modelMask').classList.remove('on');
+      $('drawer').classList.remove('on');
+      $('drawerMask').classList.remove('on');
+    }
+  });
+
+  modelReady.then(function () {
+    try { state.askEnabled = localStorage.getItem('po:noask') !== '1'; } catch (e) { /* ignore */ }
+    if (window.__imported && state.model) { toast('旧版的 Key 和历史已经搬过来了'); return; }
+    if (!state.model) setTimeout(function () { toast('第一次用选「智谱」（免费）；换过地址就点模型→搬旧版配置'); }, 700);
+    else if (state.model.fromFull) toast('已自动用上你之前配的模型');
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+# 统一换行符，避免跨系统克隆后脚本失效
+* text=auto eol=lf
+
+# Windows 批处理与 VBS 必须是 CRLF，否则双击无法运行
+*.bat text eol=crlf
+*.vbs text eol=crlf
+*.cmd text eol=crlf
+
+# 二进制资源不做换行转换
+*.ico binary
+*.png binary
+*.jpg binary
+*.svg text

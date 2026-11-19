@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>脑洞大开 · 想法发生器</title>
+<link rel="icon" href="/favicon.ico">
+<style>
+  :root{
+    color-scheme:light dark;
+    --bg:#f7f7f9; --card:#ffffff; --card2:#fbfbfd; --text:#151519; --dim:#6f6f7a;
+    --line:#e7e7ec; --accent:#7c5cff; --accent2:#0ea5b7;
+    --accent-soft:#f1eeff; --accent-line:#dcd5ff;
+    --spark-bg:#fffaeb; --spark-line:#f0e0b0; --spark-text:#5a4710;
+    --ok:#0f9d58; --oktx:#0a7d4f; --warn:#d97706;
+    --shadow:0 1px 2px rgba(0,0,0,.04),0 10px 30px rgba(70,50,160,.08);
+    --grad:linear-gradient(100deg,#7c5cff,#0ea5b7); --btn:#6a5ae8;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0b0b0e; --card:#15151a; --card2:#1b1b22; --text:#f2f2f5; --dim:#96969f;
+      --line:#27272f; --accent:#9b8bff; --accent2:#3ddbe8;
+      --accent-soft:#221d3d; --accent-line:#3a3163;
+      --spark-bg:#221e11; --spark-line:#463b1b; --spark-text:#f5e8bd;
+      --oktx:#5fe3a1;
+      --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 34px rgba(0,0,0,.4);
+      --grad:linear-gradient(100deg,#6a5ae8,#0e93a3); --btn:#6a5ae8;
+    }
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    font-size:15px; line-height:1.6; -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  button{font-family:inherit;font-size:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  input,textarea,select{font-family:inherit;font-size:inherit;color:inherit}
+
+  /* ambient blobs */
+  .blob{position:fixed;border-radius:50%;pointer-events:none;z-index:0;filter:blur(90px);opacity:.55}
+  .b1{width:540px;height:540px;top:-190px;left:-140px;background:radial-gradient(circle,#7c5cff66,transparent 68%)}
+  .b2{width:480px;height:480px;bottom:-180px;right:-120px;background:radial-gradient(circle,#0ea5b74d,transparent 68%)}
+  @media (prefers-color-scheme: dark){ .blob{opacity:.4} }
+
+  /* bar */
+  .bar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 86%,transparent);
+       backdrop-filter:saturate(180%) blur(14px);border-bottom:1px solid var(--line)}
+  .bar-in{max-width:1200px;margin:0 auto;padding:11px 20px;display:flex;align-items:center;gap:9px}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:680;letter-spacing:-.015em;font-size:15px;white-space:nowrap;flex:none}
+  .brand .mark{width:24px;height:24px;border-radius:7px;background:var(--grad);display:grid;place-items:center;color:#fff;flex:none}
+  .tag{font-size:10.5px;font-weight:650;padding:2px 6px;border-radius:5px;background:var(--accent-soft);
+       color:var(--accent);border:1px solid var(--accent-line);letter-spacing:.03em}
+  .spacer{flex:1}
+  .pill{display:flex;align-items:center;gap:6px;font-size:12.5px;padding:6px 11px;border-radius:999px;
+        border:1px solid var(--line);background:var(--card);color:var(--dim);max-width:220px}
+  .pill:hover{border-color:var(--accent-line);color:var(--text)}
+  .pill b{color:var(--text);font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none}
+  .dot.off{background:var(--warn)}
+  .link{font-size:12.5px;color:var(--dim);text-decoration:none;padding:6px 8px;border-radius:7px;white-space:nowrap}
+  .link:hover{color:var(--text);background:var(--card)}
+  @media (max-width:600px){
+    .bar-in{padding:9px 13px;gap:6px}
+    .brand{font-size:13.5px;gap:6px}
+    .brand .mark{width:21px;height:21px;border-radius:6px}
+    .brand .tag{display:none}
+    .pill{font-size:11.5px;padding:5px 9px;max-width:104px}
+    .link{font-size:11.5px;padding:5px 5px}
+    main{padding:22px 14px 100px}
+    .layout{gap:16px;margin-top:24px}
+  }
+
+  main{max-width:1200px;margin:0 auto;padding:34px 20px 120px;position:relative;z-index:1}
+
+  /* hero */
+  .hero{max-width:660px;margin-bottom:26px}
+  .hero h1{font-size:29px;line-height:1.3;margin:0 0 10px;letter-spacing:-.025em;font-weight:700}
+  .hero h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{margin:0;color:var(--dim);font-size:14px;line-height:1.7}
+  @media (max-width:600px){
+    .hero h1{font-size:22.5px;line-height:1.32}
+    .hero p{font-size:13px}
+    .hero{margin-bottom:18px}
+    #backSeed{display:none}
+  }
+
+  /* seed */
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+  textarea#seed{width:100%;min-height:92px;resize:vertical;border:none;outline:none;background:transparent;
+                padding:16px 17px;line-height:1.7;font-size:15px}
+  textarea::placeholder,input::placeholder{color:color-mix(in srgb,var(--dim) 78%,transparent)}
+  .seeds{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:9px 13px;flex-wrap:wrap}
+  .seeds .lbl{font-size:12px;color:var(--dim)}
+  .btn{display:inline-flex;align-items:center;gap:7px;padding:10px 17px;border-radius:10px;font-weight:600;
+       font-size:13.5px;transition:.14s;border:1px solid transparent;white-space:nowrap}
+  .primary{background:var(--btn);color:#fff;box-shadow:0 2px 10px rgba(106,90,232,.3)}
+  .primary:hover{filter:brightness(1.07)}
+  .primary:disabled{background:transparent;border:1px dashed var(--line);color:color-mix(in srgb,var(--dim) 62%,transparent);
+       box-shadow:none;cursor:not-allowed;filter:none}
+  .ghost{border-color:var(--line);background:var(--card);color:var(--dim)}
+  .ghost:hover{color:var(--text);border-color:var(--accent-line)}
+  .ghost:disabled{opacity:1;border-style:dashed;background:transparent;cursor:not-allowed;
+       color:color-mix(in srgb,var(--dim) 55%,transparent)}
+  .ghost:disabled:hover{border-color:var(--line);color:color-mix(in srgb,var(--dim) 55%,transparent)}
+
+  /* seed bar (compact after first round) */
+  .seedbar{display:flex;align-items:flex-start;gap:9px;padding:11px 14px;border:1px solid var(--line);
+           border-radius:12px;background:var(--card2);font-size:13px;line-height:1.6;color:var(--dim)}
+  .seedbar svg{flex:none;margin-top:3px;color:var(--accent)}
+  .seedbar .sbtext{flex:1;min-width:0}
+  .seedbar .sblbl{margin-right:6px}
+  .seedbar b{color:var(--text);font-weight:550}
+  .sbt{font-size:12px;padding:5px 9px;border-radius:7px;border:1px dashed var(--line);background:transparent;color:var(--dim)}
+  .sbt:hover{border-color:var(--accent-line);color:var(--accent);border-style:solid}
+
+  .row{display:flex;align-items:center;gap:10px;margin-top:13px;flex-wrap:wrap}
+  .wild{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--card)}
+  .wild button{padding:7px 12px;font-size:12.5px;color:var(--dim);border-right:1px solid var(--line)}
+  .wild button:last-child{border-right:none}
+  .wild button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:650}
+  .hint{font-size:11.5px;color:var(--dim);line-height:1.6}
+  .center{flex:1}
+  .kbd{font-size:10.5px;padding:1px 5px;border:1px solid var(--line);border-radius:4px;color:var(--dim);background:var(--card2)}
+
+  /* layout */
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 336px;gap:22px;align-items:start;margin-top:34px}
+  @media (max-width:1020px){
+    .layout{grid-template-columns:1fr}
+    .wall{position:static !important;max-height:none !important;order:2}
+  }
+
+  /* round head */
+  .roundhead{display:flex;align-items:center;gap:10px;margin-bottom:13px;flex-wrap:wrap}
+  .roundhead .rt{font-size:13px;font-weight:650;display:flex;align-items:center;gap:7px}
+  .rnum{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:5px;background:var(--grad);color:#fff;letter-spacing:.05em}
+  .roundhead .sub{font-size:12px;color:var(--dim)}
+  .mobcnt{display:none}
+  @media (max-width:1020px){
+    .mobcnt{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;padding:5px 10px;border-radius:999px;
+            background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-line);font-weight:650}
+  }
+
+  /* question cards */
+  .qlist{display:grid;gap:11px}
+  .qcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 15px 12px;
+         box-shadow:var(--shadow);animation:up .34s ease both}
+  @keyframes up{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+  .qhead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .lens{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:680;letter-spacing:.06em;
+        padding:3px 8px;border-radius:6px;background:var(--accent-soft);color:var(--accent);
+        border:1px solid var(--accent-line);flex:none}
+  .qno{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums;margin-left:auto;letter-spacing:.06em}
+  .qt{font-size:15px;font-weight:600;line-height:1.5;letter-spacing:-.01em;margin-bottom:3px}
+  .qwhy{font-size:12px;color:var(--dim);line-height:1.55;margin-bottom:11px}
+  .opts{display:grid;gap:6px}
+  .opt{text-align:left;padding:10px 13px 10px 35px;border-radius:10px;border:1px solid var(--line);
+       background:var(--card2);font-size:13.5px;line-height:1.55;color:var(--text);transition:.12s;position:relative}
+  .opt:before{content:"";position:absolute;left:13px;top:14px;width:11px;height:11px;border-radius:3.5px;
+              border:1.6px solid color-mix(in srgb,var(--dim) 45%,transparent)}
+  .opt:hover{border-color:var(--accent-line);background:var(--accent-soft)}
+  .opt[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);font-weight:550}
+  .opt[aria-pressed="true"]:before{background:var(--accent);border-color:var(--accent);
+      box-shadow:inset 0 0 0 2px var(--card)}
+  .own{width:100%;margin-top:7px;padding:9px 12px;border-radius:9px;border:1px dashed var(--line);
+       background:transparent;outline:none;font-size:13px}
+  .own:focus{border-color:var(--accent);border-style:solid;background:var(--card2)}
+
+  /* wall */
+  .wall{position:sticky;top:72px;background:var(--card);border:1px solid var(--line);border-radius:16px;
+        box-shadow:var(--shadow);display:flex;flex-direction:column;max-height:calc(100vh - 92px);overflow:hidden}
+  .whead{padding:12px 14px;border-bottom:1px solid var(--line);background:var(--card2);
+         display:flex;align-items:center;gap:8px;font-size:12.5px}
+  .whead b{font-weight:650}
+  .whead .cnt{font-size:11px;padding:1px 6px;border-radius:20px;background:var(--accent-soft);
+              color:var(--accent);border:1px solid var(--accent-line);font-weight:650}
+  .wbody{padding:11px;overflow:auto;display:flex;flex-direction:column;gap:8px;flex:1;min-height:90px}
+  .wempty{color:var(--dim);font-size:12.5px;line-height:1.7;padding:14px 6px;text-align:center}
+  .wempty svg{display:block;margin:0 auto 8px;opacity:.5}
+  .spark{background:var(--spark-bg);border:1px solid var(--spark-line);color:var(--spark-text);
+         border-radius:9px;padding:9px 26px 9px 11px;font-size:12.5px;line-height:1.55;position:relative;
+         cursor:pointer;transition:.12s;animation:pop .22s ease both}
+  @keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+  .spark:hover{filter:brightness(.985);box-shadow:0 0 0 1px var(--accent-line)}
+  .spark[data-mark="1"]{outline:2px solid var(--accent);outline-offset:1px}
+  .spark[data-mark="1"]:after{content:attr(data-n);position:absolute;left:-6px;top:-6px;width:17px;height:17px;
+      border-radius:50%;background:var(--accent);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center}
+  .spark .sdel{position:absolute;right:3px;top:2px;width:19px;height:19px;border-radius:5px;
+      color:color-mix(in srgb,var(--spark-text) 55%,transparent);font-size:14px;line-height:1}
+  .spark .sdel:hover{background:rgba(0,0,0,.07);color:var(--spark-text)}
+  .spark.mix{background:var(--accent-soft);border-color:var(--accent-line);color:var(--text)}
+  .spark .stag{display:block;font-size:10px;opacity:.6;margin-top:3px;letter-spacing:.03em}
+  .wfoot{border-top:1px solid var(--line);padding:10px;display:grid;gap:7px;background:var(--card2)}
+  .wfoot .btn{justify-content:center;width:100%;padding:9px 12px;font-size:13px}
+  .whint{font-size:11px;color:var(--dim);text-align:center;line-height:1.5}
+
+  /* result */
+  .result{margin-top:22px}
+  .rhead{display:flex;align-items:center;gap:9px;padding:11px 15px;border-bottom:1px solid var(--line);
+         background:var(--card2);font-size:12.5px;color:var(--dim);flex-wrap:wrap}
+  .rhead .badge{font-size:10.5px;font-weight:650;color:var(--accent);background:var(--accent-soft);
+                border:1px solid var(--accent-line);padding:2px 7px;border-radius:5px}
+  .rbody{padding:16px 17px}
+  #out{white-space:pre-wrap;word-break:break-word;font-size:14.5px;line-height:1.8;min-height:40px}
+  #out .caret{display:inline-block;width:7px;height:15px;background:var(--accent);vertical-align:-2px;
+              animation:blink 1s steps(2) infinite;border-radius:1px}
+  @keyframes blink{50%{opacity:0}}
+  .rfoot{display:flex;gap:8px;padding:11px 15px;border-top:1px solid var(--line);
+         background:var(--card2);flex-wrap:wrap;align-items:center}
+
+  /* loading */
+  .thinking{display:flex;align-items:center;gap:10px;padding:26px 18px;color:var(--dim);font-size:13.5px}
+  .orb{width:20px;height:20px;border-radius:50%;background:var(--grad);animation:pulse 1.1s ease-in-out infinite;flex:none}
+  @keyframes pulse{0%,100%{transform:scale(.75);opacity:.6}50%{transform:scale(1);opacity:1}}
+
+  /* modal */
+  .mask{position:fixed;inset:0;background:rgba(10,8,22,.55);backdrop-filter:blur(6px);z-index:60;
+        display:none;align-items:center;justify-content:center;padding:18px}
+  .mask.on{display:flex}
+  .modal{background:var(--card);border:1px solid var(--line);border-radius:16px;width:100%;max-width:520px;
+         max-height:88vh;overflow:auto;box-shadow:0 24px 70px rgba(0,0,0,.35)}
+  .mhead{padding:18px 20px 0}
+  .mhead h3{margin:0 0 6px;font-size:17px;letter-spacing:-.01em}
+  .mhead p{margin:0;font-size:12px;color:var(--dim);line-height:1.65}
+  .mbody{padding:15px 20px 20px}
+  .field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+  .field label{font-size:11.5px;font-weight:650;color:var(--dim);letter-spacing:.02em}
+  .field input,.field select{padding:10px 12px;border-radius:9px;border:1px solid var(--line);
+      background:var(--card2);outline:none;font-size:13.5px}
+  .field input:focus,.field select:focus{border-color:var(--accent);background:var(--card)}
+  .hint a{color:var(--accent);text-decoration:none}
+  .hint a:hover{text-decoration:underline}
+  .hint code{background:var(--accent-soft);padding:1px 4px;border-radius:4px;font-size:11px}
+  .hint b{color:var(--text)}
+  .note{font-size:11.5px;padding:8px 10px;border-radius:8px;margin-bottom:12px;line-height:1.55}
+  .note.free{background:rgba(15,157,88,.1);color:var(--oktx);border:1px solid rgba(15,157,88,.24)}
+  .note.paid{background:rgba(217,119,6,.1);color:#a35a05;border:1px solid rgba(217,119,6,.24)}
+  @media (prefers-color-scheme: dark){ .note.paid{color:#f0b866} }
+  .mfoot{display:flex;gap:8px;align-items:center;margin-top:15px;flex-wrap:wrap}
+  details.kb{border:1px solid var(--line);border-radius:9px;margin-bottom:13px;background:var(--card2)}
+  details.kb summary{cursor:pointer;padding:9px 11px;font-size:12px;color:var(--accent);list-style:none;user-select:none}
+  details.kb summary::-webkit-details-marker{display:none}
+  details.kb .kbbody{padding:0 11px 11px;font-size:12px;color:var(--dim);line-height:1.7}
+  details.kb p{margin:0 0 7px}
+
+  /* toast */
+  .toast{position:fixed;left:50%;bottom:34px;transform:translate(-50%,14px);z-index:90;
+         background:var(--text);color:var(--bg);padding:10px 17px;border-radius:10px;font-size:13px;
+         opacity:0;pointer-events:none;transition:.2s;box-shadow:0 8px 30px rgba(0,0,0,.24);max-width:88vw;text-align:center}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  .err{color:#dc2626;font-size:13px;padding:12px 15px;background:rgba(220,38,38,.07);
+       border-top:1px solid rgba(220,38,38,.2);white-space:pre-wrap;line-height:1.65}
+  .err .fix{margin-top:8px;font-size:12px;padding:5px 11px;border-radius:7px;border:1px solid currentColor;
+            background:transparent;color:#dc2626}
+  .err .fix:hover{background:#dc2626;color:#fff}
+</style>
+</head>
+<body>
+<script src="/guard.js"></script>
+
+<div class="blob b1"></div>
+<div class="blob b2"></div>
+
+<div class="bar">
+  <div class="bar-in">
+    <div class="brand">
+      <span class="mark">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v2M12 19v2M5 12H3M21 12h-2M6.3 6.3 4.9 4.9M19.1 19.1l-1.4-1.4M17.7 6.3l1.4-1.4M4.9 19.1l1.4-1.4"/>
+          <circle cx="12" cy="12" r="4"/>
+        </svg>
+      </span>
+      脑洞大开
+      <span class="tag">发散版</span>
+    </div>
+    <div class="spacer"></div>
+    <button class="pill" id="modelBtn" title="点这里配置模型">
+      <span class="dot off" id="dot"></span><b id="modelName">未配置模型</b>
+    </button>
+    <a class="link" href="/">回首页</a>
+    <a class="link" href="/arena" title="三个模型并排写，看谁写得好">竞技台</a>
+  </div>
+</div>
+
+<main>
+  <div class="hero">
+    <h1>不知道想要什么？<em>先让它问你。</em></h1>
+    <p>AI 不会读心。这里用 7 个「思维镜头」轮番砸向你——每个镜头都逼出一个你可能没想到的方向。
+       挑中的想法会钉在右边墙上，攒够了，它们就是你的提示词。</p>
+  </div>
+
+  <!-- step 1 -->
+  <section id="seedStep">
+    <div class="seedbar" id="seedbar" hidden>
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v.01M11 12h1v4h1"/></svg>
+      <div class="sbtext"><span class="sblbl">起点</span><b id="seedText"></b></div>
+      <button class="sbt" id="editSeed">改</button>
+    </div>
+    <div class="panel" id="seedPanel">
+      <textarea id="seed" placeholder="随便写一句，越短越好。比如：想给食堂做个宣传 / 毕业不知道干嘛 / 想做个没人做过的小工具……"></textarea>
+      <div class="seeds">
+        <span class="lbl">完全没想法？</span>
+        <button class="sbt" id="randSeed">给我一个怪任务</button>
+        <button class="sbt" id="randSeed2">再换一个</button>
+      </div>
+    </div>
+
+    <div class="row" id="seedCtl">
+      <div class="wild" id="wildPick">
+        <button data-w="1">稳一点</button>
+        <button data-w="2" aria-pressed="true">正常</button>
+        <button data-w="3">野到没边</button>
+      </div>
+      <button class="btn primary" id="go">
+        开始发散
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+      <span class="hint">或按 <span class="kbd">Ctrl</span>+<span class="kbd">Enter</span></span>
+    </div>
+    <div class="hint" id="wildHint" style="margin-top:10px;max-width:560px">
+      野度越高，它给的想法越离谱。「稳一点」适合明天就要交差的事，「野到没边」适合你根本还没定要做什么的时候。
+    </div>
+  </section>
+
+  <!-- step 2 -->
+  <div class="layout" id="main2" hidden>
+    <div style="min-width:0">
+      <div class="roundhead">
+        <span class="rt"><span class="rnum" id="rnum">ROUND 1</span><span id="rtitle">七个镜头</span></span>
+        <span class="sub" id="rsub"></span>
+        <span class="center"></span>
+        <button class="mobcnt" id="mobcnt">想法墙 0</button>
+        <button class="sbt" id="backSeed">改起点</button>
+      </div>
+      <div id="qwrap"></div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn ghost" id="more">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
+          再来一轮（换角度）
+        </button>
+        <span class="hint">每轮都避开会重复的东西，越往后越深。</span>
+      </div>
+    </div>
+
+    <!-- spark wall -->
+    <aside class="wall" id="wall">
+      <div class="whead">
+        <b>想法墙</b>
+        <span class="cnt" id="wcnt">0</span>
+        <span class="center"></span>
+        <button class="link" id="clearMarks" hidden>取消选择</button>
+      </div>
+      <div class="wbody" id="wbody"></div>
+      <div class="wfoot">
+        <button class="btn primary" id="compose" disabled>合成提示词</button>
+        <button class="btn ghost" id="mix" disabled>把选中的两个焊在一起</button>
+        <div class="whint" id="whint">点想法可以选中两个，我能把它们强行结合</div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- result -->
+  <section id="resultWrap" hidden></section>
+</main>
+
+<!-- model config -->
+<div class="mask" id="modelMask">
+  <div class="modal">
+    <div class="mhead">
+      <h3>先接一个模型</h3>
+      <p>Key 只存在你自己电脑的浏览器里，不上传任何服务器。<b>不想花钱就选第一项，它是长期免费的。</b></p>
+    </div>
+    <div class="mbody">
+      <details class="kb">
+        <summary>API Key 是什么？到底要不要花钱？</summary>
+        <div class="kbbody">
+          <p>Key 就是一串密码，用来告诉 AI 服务商「这次请求是我发的」，顺便记账。</p>
+          <p>它<b>不是会员费</b>，是<b>按用量算钱</b>：问一次扣一点点，通常一次几分钱甚至更少。</p>
+          <p>但也不用非花钱不可：智谱的 GLM-4-Flash 这一档长期免费，注册就送 2000 万 tokens，写作业、练提示词完全够用。</p>
+        </div>
+      </details>
+      <div class="field">
+        <label>选服务商</label>
+        <select id="prov"></select>
+      </div>
+      <div id="provNote" class="note free"></div>
+      <div class="field">
+        <label>API Key</label>
+        <input id="key" type="password" placeholder="sk-..." autocomplete="off">
+        <div class="hint" id="keyHint"></div>
+      </div>
+      <div class="field">
+        <label>模型名</label>
+        <input id="mdl" placeholder="glm-4-flash">
+        <div class="hint">一般不用改。填错了会报「model not found」。</div>
+      </div>
+      <div class="field" id="baseField" hidden>
+        <label>接口地址</label>
+        <input id="base" placeholder="https://api.example.com/v1">
+        <div class="hint">任何 OpenAI 兼容接口都行，填到 /v1 为止。</div>
+      </div>
+      <div class="hint" id="detected" hidden></div>
+      <div class="mfoot">
+        <button class="btn ghost" id="mTest" style="padding:8px 13px;font-size:12.5px">测试连接</button>
+        <span class="center"></span>
+        <button class="btn ghost" id="mCancel">取消</button>
+        <button class="btn primary" id="mSave">保存</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var LS_MODEL = 'po:simple:model';   // 和极简版共用同一份配置
+
+  var state = {
+    model: null, legacy: null,
+    wild: 2, round: 0, seed: '',
+    picked: {},      // key -> {text, lens, round}
+    order: [],       // 加入顺序
+    marks: [],       // 待焊接的两个
+    questions: [],
+    busy: false
+  };
+
+  /* ---------- utils ---------- */
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('on'); }, 2600);
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function clipboard(text) {
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+    return new Promise(function (resolve, reject) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      ok ? resolve() : reject(new Error('copy failed'));
+    });
+  }
+
+  /* ---------- model config (shared with simple.html) ---------- */
+  var PROVIDERS = [
+    { id: 'zhipu', name: '智谱 GLM（免费，推荐）', base: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4-flash', url: 'https://bigmodel.cn/usercenter/proj-mgmt/apikeys', free: true, note: '长期免费：GLM-4-Flash 不收费，注册还送 2000 万 tokens。练脑洞完全够用。' },
+    { id: 'deepseek', name: 'DeepSeek（便宜，想法野）', base: 'https://api.deepseek.com/v1', model: 'deepseek-chat', url: 'https://platform.deepseek.com/api_keys', free: false, note: '要充值，但很便宜：一轮 7 个问题大约 1-2 分钱。发散能力比免费模型强不少。' },
+    { id: 'siliconflow', name: '硅基流动', base: 'https://api.siliconflow.cn/v1', model: 'Qwen/Qwen2.5-7B-Instruct', url: 'https://cloud.siliconflow.cn/account/ak', free: false, note: '实名后送 2000 万 tokens，一个 Key 能调几十个模型。' },
+    { id: 'dashscope', name: '阿里通义千问', base: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus', url: 'https://bailian.console.aliyun.com/', free: false, note: '新用户每个模型送 100 万 tokens，90 天内有效。' },
+    { id: 'moonshot', name: '月之暗面 Kimi', base: 'https://api.moonshot.cn/v1', model: 'kimi-k2-turbo-preview', url: 'https://platform.moonshot.cn/console/api-keys', free: false, note: '新用户送 15 元，长文档处理强。' },
+    { id: 'openai', name: 'OpenAI', base: 'https://api.openai.com/v1', model: 'gpt-4o-mini', url: 'https://platform.openai.com/api-keys', free: false, note: '需要外币卡，国内不好充值。' },
+    { id: 'custom', name: '其它（OpenAI 兼容接口）', base: '', model: '', url: '', free: false, note: '任何兼容 /v1/chat/completions 的接口都行。' }
+  ];
+  var BASE_MAP = {};
+  PROVIDERS.forEach(function (p) { if (p.base) BASE_MAP[p.id] = p.base; });
+
+  function idbGet(dbName, store, key) {
+    return new Promise(function (resolve) {
+      var settled = false;
+      function fin(v) { if (!settled) { settled = true; resolve(v); } }
+      if (!window.indexedDB || !indexedDB.databases) return fin(null);
+      indexedDB.databases().then(function (list) {
+        var hit = (list || []).some(function (d) { return d.name === dbName; });
+        if (!hit) return fin(null);
+        var req;
+        try { req = indexedDB.open(dbName); } catch (e) { return fin(null); }
+        req.onerror = function () { fin(null); };
+        req.onsuccess = function () {
+          var db = req.result;
+          try {
+            if (!db.objectStoreNames.contains(store)) { db.close(); return fin(null); }
+            var g = db.transaction(store, 'readonly').objectStore(store).get(key);
+            g.onsuccess = function () {
+              var r = g.result;
+              try { db.close(); } catch (e) { /* ignore */ }
+              fin(r ? r.value : null);
+            };
+            g.onerror = function () { try { db.close(); } catch (e) { /* ignore */ } fin(null); };
+          } catch (e) {
+            try { db.close(); } catch (_) { /* ignore */ }
+            fin(null);
+          }
+        };
+      }).catch(function () { fin(null); });
+      setTimeout(function () { fin(null); }, 2500);
+    });
+  }
+
+  function pickModel(rawJson) {
+    if (!rawJson) return null;
+    var parsed;
+    try { parsed = typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson; } catch (e) { return null; }
+    var arr = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.models) ? parsed.models : []);
+    var fallback = null;
+    for (var i = 0; i < arr.length; i++) {
+      var m = arr[i];
+      if (!m || m.enabled === false) continue;
+      var cc = m.connectionConfig || {};
+      if (!cc.apiKey) continue;
+      var base = cc.baseURL || BASE_MAP[m.providerId] || '';
+      if (!base) continue;
+      var cand = {
+        baseURL: String(base).replace(/\/+$/, ''),
+        apiKey: cc.apiKey,
+        model: m.modelId || (m.modelMeta && m.modelMeta.id) || m.id,
+        label: m.name || m.modelId || '完整版已配置',
+        fromFull: true
+      };
+      if (!cand.model) continue;
+      if (m.enabled === true) return cand;
+      if (!fallback) fallback = cand;
+    }
+    return fallback;
+  }
+
+  function readOwn() {
+    try {
+      var ov = JSON.parse(localStorage.getItem(LS_MODEL) || 'null');
+      if (ov && ov.apiKey && ov.baseURL && ov.model) return ov;
+    } catch (e) { /* ignore */ }
+    return null;
+  }
+
+  function discoverFromFull() {
+    return idbGet('PromptOptimizerDB', 'storage', 'models').then(function (v) {
+      return pickModel(v) || pickModel(localStorage.getItem('models'));
+    });
+  }
+
+  function paintModelPill() {
+    var m = state.model;
+    $('modelName').textContent = m ? (m.label || m.model) : '未配置模型';
+    $('dot').className = 'dot' + (m ? '' : ' off');
+    $('modelBtn').title = m ? ('当前：' + m.model + '（点击更换）') : '点这里配置模型';
+  }
+
+  function loadModel() {
+    var own = readOwn();
+    if (own) { state.model = own; paintModelPill(); return Promise.resolve(); }
+    return discoverFromFull().then(function (m) {
+      state.legacy = m;
+      state.model = m;
+      paintModelPill();
+    });
+  }
+
+  function cleanKey(v) {
+    return String(v || '').replace(/[\s\u200b-\u200f\ufeff]+/g, '');
+  }
+  function looksMasked(k) { return /\.{2,}|…/.test(k); }
+
+  function syncProviderFields() {
+    var p = PROVIDERS.filter(function (x) { return x.id === $('prov').value; })[0];
+    if (!p) return;
+    $('baseField').hidden = p.id !== 'custom';
+    if (p.id !== 'custom') $('base').value = p.base;
+    $('mdl').value = p.model;
+    $('mdl').placeholder = p.model || 'model-name';
+    $('keyHint').innerHTML = p.url
+      ? (p.id === 'zhipu'
+        ? '去 <a href="' + p.url + '" target="_blank" rel="noopener">智谱控制台</a> 点「新建 API Key」，建完<b>当场复制</b>。完整 Key 形如 <code>ID.密钥</code>（中间有个英文点号），只在创建那一刻显示一次；列表页那列是打码值，粘那个一定失败。'
+        : '去 <a href="' + p.url + '" target="_blank" rel="noopener">' + p.url + '</a> 注册后创建 Key')
+      : '填服务商给的接口地址和模型名';
+    var note = $('provNote');
+    if (note) {
+      note.className = 'note ' + (p.free ? 'free' : 'paid');
+      note.textContent = p.note || '';
+    }
+  }
+
+  function openModelModal() {
+    $('prov').innerHTML = PROVIDERS.map(function (p) {
+      return '<option value="' + p.id + '">' + esc(p.name) + '</option>';
+    }).join('');
+    var preferred = (state.model && state.model.provider) || 'zhipu';
+    $('prov').value = preferred;
+    if (!$('prov').value) $('prov').value = 'zhipu';
+    syncProviderFields();
+    $('key').value = '';
+    if (state.legacy) {
+      $('detected').hidden = false;
+      $('detected').innerHTML = '已检测到你在完整版里配过模型：<b>' + esc(state.legacy.label) +
+        '</b>，直接点保存就能用，不用重新填 Key。';
+    } else {
+      $('detected').hidden = true;
+    }
+    $('modelMask').classList.add('on');
+    setTimeout(function () { $('key').focus(); }, 60);
+  }
+
+  function readForm() {
+    var p = PROVIDERS.filter(function (x) { return x.id === $('prov').value; })[0];
+    return {
+      p: p,
+      key: cleanKey($('key').value),
+      base: $('base').value.trim().replace(/\/+$/, '') || (p && p.base) || '',
+      model: $('mdl').value.trim()
+    };
+  }
+
+  function testConnection() {
+    var f = readForm();
+    if (!f.key) return toast('先填 API Key');
+    if (looksMasked(f.key)) return toast('这串是打码后的显示值，不是完整 Key');
+    if (!f.model) return toast('先填模型名');
+    if (!f.base) return toast('先填接口地址');
+    var btn = $('mTest');
+    btn.disabled = true;
+    btn.textContent = '测试中…';
+    fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        baseURL: f.base, apiKey: f.key, model: f.model,
+        messages: [{ role: 'user', content: 'ping' }],
+        stream: false, max_tokens: 4, temperature: 0
+      })
+    }).then(function (res) {
+      return res.text().then(function (t) {
+        if (!res.ok) throw new Error(upstreamMsg(res.status, t, { provider: f.p && f.p.id, baseURL: f.base }));
+        $('keyHint').innerHTML = '<b style="color:var(--oktx)">✓ 连接正常，可以点保存了</b>';
+        toast('连接正常');
+      });
+    }).catch(function (e) {
+      $('keyHint').innerHTML = '<b style="color:#c02b2b">✗ 失败了</b><br>' + esc(e.message).replace(/\n/g, '<br>');
+      toast('连接失败，看 Key 下面那行说明');
+    }).then(function () {
+      btn.disabled = false;
+      btn.textContent = '测试连接';
+    });
+  }
+
+  function saveModel() {
+    var f = readForm();
+    if (!f.key && state.legacy) {
+      state.model = state.legacy;
+      $('modelMask').classList.remove('on');
+      paintModelPill();
+      toast('已沿用完整版里的模型');
+      return;
+    }
+    if (!f.key) return toast('请先填 API Key');
+    if (looksMasked(f.key)) { toast('这串中间有「...」，是打码后的样子'); $('key').focus(); return; }
+    if (!f.model) return toast('请填模型名');
+    if (!f.base) return toast('请填接口地址');
+    state.model = { baseURL: f.base, apiKey: f.key, model: f.model, label: f.p.name.split('（')[0], provider: f.p.id };
+    try { localStorage.setItem(LS_MODEL, JSON.stringify(state.model)); } catch (e) { /* ignore */ }
+    $('modelMask').classList.remove('on');
+    paintModelPill();
+    toast('模型已保存');
+  }
+
+  /* ---------- transport ---------- */
+  function upstreamMsg(status, t, ctx) {
+    var msg = t;
+    try {
+      var j = JSON.parse(t);
+      if (j && j.error) msg = typeof j.error === 'string' ? j.error : (j.error.message || JSON.stringify(j.error));
+      else if (j && j.message) msg = j.message;
+      else if (j && j.detail) msg = j.detail;
+    } catch (e) { /* keep raw */ }
+    msg = String(msg).slice(0, 240);
+    var mine = ctx || state.model || {};
+    var tip = '';
+    if (status === 401 || status === 403) {
+      var zhipu = mine.provider === 'zhipu' || /bigmodel/i.test(mine.baseURL || '');
+      tip = zhipu
+        ? '\n\n智谱的 Key 是「API Key ID + . + secret」一长串，只在创建那一刻显示一次。列表里那列是打码值（像 5418...oNNE），复制到的都用不了。点右上「新建 API Key」，建完当场复制。'
+        : '\n\n提示：Key 填错了或已失效，点「重新填 Key」换一个。';
+    } else if (status === 404) tip = '\n\n提示：模型名或接口地址不对。';
+    else if (status === 402 || status === 429) tip = '\n\n提示：额度用完了或请求太频繁，等一会儿再试。';
+    else if (status >= 500) tip = '\n\n提示：对方服务器临时故障，稍等再试。';
+    return '模型返回 ' + status + '：' + msg + tip;
+  }
+
+  function once(messages, opt) {
+    opt = opt || {};
+    return fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        baseURL: state.model.baseURL,
+        apiKey: state.model.apiKey,
+        model: state.model.model,
+        messages: messages,
+        stream: false,
+        temperature: typeof opt.t === 'number' ? opt.t : 0.9,
+        max_tokens: opt.max_tokens || 1800
+      })
+    }).then(function (res) {
+      return res.text().then(function (t) {
+        if (!res.ok) throw new Error(upstreamMsg(res.status, t));
+        var j = JSON.parse(t);
+        var c = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+        return String(c || '');
+      });
+    });
+  }
+
+  function stream(messages, onDelta, opt) {
+    opt = opt || {};
+    return fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        baseURL: state.model.baseURL,
+        apiKey: state.model.apiKey,
+        model: state.model.model,
+        messages: messages,
+        stream: true,
+        temperature: typeof opt.t === 'number' ? opt.t : 0.8,
+        max_tokens: opt.max_tokens || 1400
+      })
+    }).then(function (res) {
+      if (!res.ok) {
+        return res.text().then(function (t) { throw new Error(upstreamMsg(res.status, t)); });
+      }
+      var reader = res.body.getReader();
+      var decoder = new TextDecoder();
+      var buf = '', full = '';
+      function pump() {
+        return reader.read().then(function (r) {
+          if (r.done) return full;
+          buf += decoder.decode(r.value, { stream: true });
+          var lines = buf.split('\n');
+          buf = lines.pop();
+          for (var i = 0; i < lines.length; i++) {
+            var line = lines[i].trim();
+            if (!line || line.indexOf('data:') !== 0) continue;
+            var payload = line.slice(5).trim();
+            if (payload === '[DONE]') continue;
+            try {
+              var j = JSON.parse(payload);
+              var d = j.choices && j.choices[0] && j.choices[0].delta;
+              var c = d && (d.content || '');
+              if (c) { full += c; onDelta(full); }
+            } catch (e) { /* skip */ }
+          }
+          return pump();
+        });
+      }
+      return pump();
+    });
+  }
+
+  /* ---------- lens library ---------- */
+  var LENSES = [
+    ['反向镜', '把目的或做法整个倒过来'],
+    ['极端镜', '放大一百倍，或缩小到百分之一'],
+    ['换位镜', '换成另一类人、另一个物种来做'],
+    ['杂交镜', '和一件八竿子打不着的事硬拼'],
+    ['限制镜', '只剩一个条件（一天、零预算、一个人）'],
+    ['荒谬镜', '离谱到能被记住，再想想居然有道理'],
+    ['时间镜', '十年后回看，或者一百年前的做法'],
+    ['删除镜', '去掉它最核心的部分，还剩下什么'],
+    ['移植镜', '完全不相干的行业怎么解决同类问题'],
+    ['感官镜', '如果它不是看的，是听的、闻的、摸的'],
+    ['失败镜', '怎样才能保证它彻底失败，然后反着做'],
+    ['最小镜', '小到不能再小，一个人一小时能做完的版本']
+  ];
+
+  var WILD = {
+    1: { t: 0.75, label: '稳一点', desc: '选项要落地，明天就能动手' },
+    2: { t: 0.92, label: '正常', desc: '有点想法，但仍然做得出来' },
+    3: { t: 1.08, label: '野到没边', desc: '越离谱越好，离谱到笑出来，但仔细一想居然成立' }
+  };
+
+  // 完全没想法时，随机丢一个「怪任务」给他
+  var SEEDS = [
+    '给食堂写一份没人想看的失物招领',
+    '说服室友十点后关灯',
+    '给一门只有三个人选的选修课做宣传',
+    '把高等数学讲给小学生听',
+    '为你家猫写一份求职简历',
+    '设计一个只有三个人会用的 App',
+    '给毕业十年的自己录一段语音',
+    '把校运会写成一篇武侠小说',
+    '帮宿管阿姨设计一套查寝话术',
+    '给图书馆的占座现象想一个解决办法',
+    '做一个能让人放下手机的东西',
+    '把一门课的知识点做成一副扑克牌',
+    '给学校的湖写一份旅游宣传册',
+    '为一次失败的比赛做复盘海报',
+    '设计一个没人愿意参加但很有意义的社团活动',
+    '给校园里的流浪猫写一份族谱',
+    '把一次吵架改写成一份合同',
+    '给老师写一封「我这次没考好」的说明信'
+  ];
+
+  var FALLBACK = {
+    '反向镜': ['专门做砸它，当反面教材', '把它最怕的那件事写成卖点', '只服务最不想要它的那群人', '先给结果，再倒推过程', '做成一份「千万别这么做」清单'],
+    '极端镜': ['做到 100 倍那么大，看会坏在哪', '缩到 1/100，只留最核心的一句', '一天之内必须做完的版本', '让完全不懂的人也能一遍上手', '做到极致简单：只剩一个按钮'],
+    '换位镜': ['让一个十岁小孩来主持这件事', '让最挑剔的那个人来设计', '让退休的爷爷奶奶来使用', '让一个从没接触过的人评价', '让对手公司来做，他会怎么做'],
+    '杂交镜': ['和一家便利店拼在一起', '和一场婚礼拼在一起', '和一档综艺节目的规则拼在一起', '和一本科普书的结构拼在一起', '和一个健身打卡机制拼在一起'],
+    '限制镜': ['只用一张 A4 纸说清', '零预算，全靠人情', '一个人、一周内做完', '不许用任何文字解释', '只在深夜十二点能用'],
+    '荒谬镜': ['做成一个需要排队三小时的东西', '必须让人第一次看到就笑', '做成一个反着用的工具', '给它一个完全不合逻辑的规则', '让所有说明都用反问句'],
+    '时间镜': ['按一百年前的方式重做一遍', '假设十年后的人来看它', '只保留最后十秒钟', '倒着讲：先给结局', '当成一件出土文物来介绍'],
+    '删除镜': ['删掉最核心的功能，看还剩什么', '不用任何形容词来描述', '去掉所有解释，只留动作', '去掉人，全自动', '只留一张图，没有文字'],
+    '移植镜': ['照搬急诊室的分诊流程', '照搬菜市场的讲价逻辑', '照搬游戏的存档机制', '照搬寺庙的仪式感', '照搬快递驿站的自取模式'],
+    '感官镜': ['做成一段可以听的音频', '做成一种气味', '做成一个可以摸的实物', '做成一张不用读的海报', '做成一段十秒的沉默'],
+    '失败镜': ['列出让人立刻放弃的五个理由', '设计成一个一定会后悔的选择', '故意把说明写得很绕', '让流程多三步，看谁会坚持', '做成一个必须靠运气的东西'],
+    '最小镜': ['一句话版本，不超过二十字', '一个动作就能完成', '一个人一小时能做完', '只写三条规则', '用一张便利贴装下全部']
+  };
+
+  /* ---------- spark wall ---------- */
+  function sparkCount() { return state.order.length; }
+
+  function renderWall() {
+    var body = $('wbody');
+    $('wcnt').textContent = String(sparkCount());
+    var mc = $('mobcnt');
+    if (mc) mc.textContent = '想法墙 ' + sparkCount();
+    $('compose').disabled = sparkCount() === 0 || state.busy;
+    $('mix').disabled = state.marks.length !== 2 || state.busy;
+    $('clearMarks').hidden = state.marks.length === 0;
+
+    if (!sparkCount()) {
+      body.innerHTML =
+        '<div class="wempty">' +
+          '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
+            '<path d="M9 18h6M10 22h4M12 2a6 6 0 0 0-3.5 10.9c.4.3.5.7.5 1.2V15h6v-.9c0-.5.1-.9.5-1.2A6 6 0 0 0 12 2z"/>' +
+          '</svg>' +
+          '挑中的想法会钉在这里。<br>攒到 3 个以上，最后那条提示词才像你自己的。' +
+        '</div>';
+      $('whint').textContent = '点两个想法，我能把它们强行焊在一起';
+      return;
+    }
+
+    body.innerHTML = state.order.map(function (k) {
+      var s = state.picked[k];
+      if (!s) return '';
+      var mi = state.marks.indexOf(k);
+      return '<div class="spark' + (s.mix ? ' mix' : '') + '" data-key="' + esc(k) + '"' +
+        ' data-mark="' + (mi >= 0 ? '1' : '0') + '" data-n="' + (mi + 1) + '">' +
+        esc(s.text) +
+        (s.lens ? '<span class="stag">' + esc(s.lens) + ' · 第 ' + s.round + ' 轮</span>' : '') +
+        '<button class="sdel" data-del="1" title="删掉">×</button>' +
+        '</div>';
+    }).join('');
+
+    $('whint').textContent = state.marks.length === 2
+      ? '两个都选好了，点上面那个按钮'
+      : (state.marks.length === 1 ? '再选一个就能焊' : '点两个想法，我能把它们强行焊在一起');
+  }
+
+  function syncOpts() {
+    Array.prototype.forEach.call(document.querySelectorAll('.opt'), function (b) {
+      b.setAttribute('aria-pressed', state.picked[b.dataset.key] ? 'true' : 'false');
+    });
+  }
+
+  function dropPick(key) {
+    delete state.picked[key];
+    state.order = state.order.filter(function (x) { return x !== key; });
+    state.marks = state.marks.filter(function (x) { return x !== key; });
+  }
+
+  /* ---------- questions ---------- */
+  function questionSystem() {
+    return [
+      '你是创意发散教练。用户有一个模糊的念头，你的工作不是帮他润色，而是把它炸开。',
+      '',
+      '你要从给定的「思维镜头」里挑 7 个，每个镜头问一个问题，每个问题给 5 个选项。',
+      '',
+      '选项的最高标准：看完能想象出画面。它必须是一个具体的做法、一个具体的场景、一句具体的话，',
+      '而不是一个类别、一种风格、一个形容词。',
+      '',
+      '反面例子（绝对禁止）：',
+      '· 更有创意的方式',
+      '· 专业严谨的风格',
+      '· 提升用户体验',
+      '· 结合多种元素',
+      '· 让它更有趣',
+      '',
+      '正面例子（种子：校园咖啡店；镜头：反向镜；问题：如果它根本不是为了卖咖啡呢）：',
+      '· 自习室，咖啡只是入场券',
+      '· 相亲角，用咖啡因心跳当测谎仪',
+      '· 失物招领站，每杯配一张捡到的东西的照片',
+      '· 凌晨四点的心理热线，只卖美式',
+      '· 咖啡渣换绿植的循环站',
+      '',
+      '规则：',
+      '1. 7 个问题必须来自 7 个不同镜头，不要两个镜头问同一件事。',
+      '2. 每个问题问的必须是「一种可能」，不是「一个偏好」。不要问「你想要什么风格」，要问「如果它是……呢」。',
+      '3. 问题短，18 字以内，可以用「如果……呢」「要是……会怎样」的句式。',
+      '4. 每个选项 10-30 字，一句话，不加句号，不要编号。',
+      '5. 5 个选项之间差异要明显，最好让用户难以取舍；不要有一个明显是废话。',
+      '6. 每个问题配一句 why，20 字内，说这个镜头在干什么——这是给用户学的，让他知道原来还能这么想。',
+      '7. 全程中文，口语，别端着。',
+      '',
+      '只输出 JSON，不要代码块，不要任何解释：',
+      '{"questions":[{"lens":"反向镜","q":"如果它根本不是为了卖咖啡呢","why":"把目的倒过来，常能挖到真需求","options":["句子一","句子二","句子三","句子四","句子五"]}]}'
+    ].join('\n');
+  }
+
+  function parseLenses(text) {
+    var s = String(text || '');
+    var a = s.indexOf('{'), b = s.lastIndexOf('}');
+    if (a < 0 || b <= a) return null;
+    var j;
+    try { j = JSON.parse(s.slice(a, b + 1)); } catch (e) { return null; }
+    if (!j || !Array.isArray(j.questions)) return null;
+    var out = [];
+    j.questions.forEach(function (x) {
+      if (!x || !x.q || !Array.isArray(x.options)) return;
+      var opts = x.options
+        .filter(function (o) { return o && String(o).trim(); })
+        .map(function (o) { return String(o).trim().replace(/^[\s·•\-—0-9.、)）]+/, '').slice(0, 46); })
+        .filter(function (o) { return o.length >= 2; });
+      if (opts.length < 4) return;
+      out.push({
+        lens: String(x.lens || '镜头').trim().slice(0, 8),
+        q: String(x.q).replace(/[。？?]+$/, '').trim().slice(0, 60),
+        why: String(x.why || '').trim().slice(0, 46),
+        options: opts.slice(0, 5)
+      });
+    });
+    return out.length >= 4 ? out.slice(0, 7) : null;
+  }
+
+  function fallbackQuestions() {
+    var used = state.order.map(function (k) { return state.picked[k].lens; });
+    var pool = LENSES.filter(function (l) { return used.indexOf(l[0]) < 0; });
+    if (pool.length < 7) pool = LENSES.slice(0, 7);
+    // 每轮起点错开，避免每次都是同一批
+    var off = (state.round - 1) % 5;
+    var pick = pool.slice(off).concat(pool.slice(0, off)).slice(0, 7);
+    return pick.map(function (l) {
+      return {
+        lens: l[0],
+        q: l[1],
+        why: '这个镜头专门用来撬开没想到的地方',
+        options: (FALLBACK[l[0]] || []).slice(0, 5)
+      };
+    });
+  }
+
+  function askQuestions() {
+    var seen = state.order.map(function (k) { return state.picked[k].text; });
+    var user = [
+      '种子：' + state.seed,
+      '野度：' + WILD[state.wild].label + '——' + WILD[state.wild].desc,
+      '这是第 ' + state.round + ' 轮发散。',
+      seen.length
+        ? '他已经挑中的想法（绝对不要重复，要往这些没覆盖到的方向推，而且要更深一层）：\n- ' + seen.join('\n- ')
+        : '他还没挑中任何想法。',
+      '可用镜头（只能从这里挑 7 个，每个用一次）：' + LENSES.map(function (l) { return l[0] + '（' + l[1] + '）'; }).join('；'),
+      state.round > 1 ? '注意：这是第二轮以后了，要比上一轮更深入、更具体，不要泛泛而谈。' : ''
+    ].filter(Boolean).join('\n');
+
+    return once([
+      { role: 'system', content: questionSystem() },
+      { role: 'user', content: user }
+    ], { t: WILD[state.wild].t, max_tokens: 2000 });
+  }
+
+  /* ---------- render questions ---------- */
+  function renderQuestions(qs, note) {
+    var h = [];
+    if (note) h.push('<div class="hint" style="margin-bottom:9px">' + esc(note) + '</div>');
+    h.push('<div class="qlist">');
+    qs.forEach(function (q, i) {
+      h.push('<div class="qcard" style="animation-delay:' + (i * 45) + 'ms">');
+      h.push('<div class="qhead">' +
+        '<span class="lens">' +
+          '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">' +
+          '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>' +
+          esc(q.lens) + '</span>' +
+        '<span class="qno">' + String(i + 1).padStart(2, '0') + ' / ' + String(qs.length).padStart(2, '0') + '</span>' +
+        '</div>');
+      h.push('<div class="qt">' + esc(q.q) + '</div>');
+      if (q.why) h.push('<div class="qwhy">' + esc(q.why) + '</div>');
+      h.push('<div class="opts">');
+      q.options.forEach(function (o, oi) {
+        var key = state.round + ':' + i + ':' + oi;
+        h.push('<button type="button" class="opt" data-key="' + esc(key) + '" data-lens="' + esc(q.lens) + '"' +
+          ' aria-pressed="' + (state.picked[key] ? 'true' : 'false') + '">' + esc(o) + '</button>');
+      });
+      h.push('</div>');
+      h.push('<input class="own" data-key="' + state.round + ':' + i + '" data-lens="' + esc(q.lens) + '"' +
+        ' placeholder="都不满意？写一个你自己的…">');
+      h.push('</div>');
+    });
+    h.push('</div>');
+    $('qwrap').innerHTML = h.join('');
+    syncOpts();
+  }
+
+  function showThinking(text) {
+    $('qwrap').innerHTML =
+      '<div class="panel"><div class="thinking"><span class="orb"></span>' + esc(text) + '</div></div>';
+  }
+
+  function showSeedArea(open) {
+    $('seedPanel').hidden = !open;
+    $('seedCtl').hidden = !open;
+    $('wildHint').hidden = !open;
+    $('seedbar').hidden = open;
+    if (!open) $('seedText').textContent = state.seed;
+  }
+
+  /* ---------- flow ---------- */
+  function startRound(isFirst) {
+    if (state.busy) return;
+    if (!state.model) { openModelModal(); return toast('先接一个模型，不然它没法想'); }
+    if (!state.seed.trim()) return toast('先写一句你想做的事');
+
+    state.busy = true;
+    $('go').disabled = true;
+    $('more').disabled = true;
+    $('main2').hidden = false;
+    showSeedArea(false);
+    $('rnum').textContent = 'ROUND ' + state.round;
+    $('rtitle').textContent = isFirst ? '七个镜头' : '换七个角度';
+    $('rsub').textContent = '';
+    showThinking(isFirst ? '正在为你的那句话想七个角度…' : '换个方向再想七个…');
+
+    askQuestions().then(function (text) {
+      var qs = parseLenses(text);
+      if (qs) return { qs: qs, fallback: false };
+      return { qs: fallbackQuestions(), fallback: true };
+    }).catch(function (e) {
+      console.warn(e);
+      return { qs: fallbackQuestions(), fallback: true, err: e.message };
+    }).then(function (r) {
+      state.busy = false;
+      $('go').disabled = false;
+      $('more').disabled = false;
+      state.questions = r.qs;
+      $('rsub').textContent = r.qs.length + ' 个问题 · 可多选';
+      renderQuestions(r.qs, r.fallback
+        ? (r.err ? '模型那边出了点问题，先用内置题库顶上：' : '模型没答成标准格式，先用内置题库顶上：')
+        : '');
+      if (r.fallback && r.err) toast('模型报错了，先用内置题库跑通');
+      renderWall();
+    });
+  }
+
+  function moreRound() {
+    if (state.busy) return;
+    if (!state.model) { openModelModal(); return; }
+    state.round += 1;
+    startRound(false);
+  }
+
+  /* ---------- compose ---------- */
+  function composePrompt() {
+    if (!state.model) { openModelModal(); return; }
+    if (!sparkCount()) return toast('先在墙上挑几个想法');
+
+    var list = state.order.map(function (k) { return state.picked[k].text; });
+    var corpus =
+      '用户想做的事：' + state.seed + '\n\n' +
+      '他已经挑定的设定，每一条都必须原样写进提示词，一个字都不许改：\n' +
+      list.map(function (t, i) { return (i + 1) + '. ' + t; }).join('\n');
+
+    var sys = [
+      '你是提示词工程师。用户把自己挑中的想法交给你，你要把它们组装成一条能直接复制给 AI 用的提示词。',
+      '',
+      '硬性规则：',
+      '1. 上面每一条设定都必须出现，不许合并、不许弱化、不许替换成近义词、不许擅自删减。',
+      '2. 用户没提到的具体信息（人名、数字、地点、日期、专有名词），一律写成 {{占位符}}，绝不许编造。',
+      '3. 结构：第一段说清任务和角色；中间分条列出硬性要求；最后一句话写清交付格式。',
+      '4. 300-600 字，中文。',
+      '5. 只输出提示词本身。不要解释、不要前言、不要「以下是」、不要 Markdown 代码块。'
+    ].join('\n');
+
+    showResult(list.length);
+    var out = $('out');
+    var got = '';
+    $('rstat').textContent = '拼装中…';
+    $('resultWrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    stream([
+      { role: 'system', content: sys },
+      { role: 'user', content: corpus }
+    ], function (full) {
+      got = full;
+      out.innerHTML = esc(full) + '<span class="caret"></span>';
+      $('rcount').textContent = full.length + ' 字';
+    }, { t: 0.7 }).then(function (full) {
+      got = full;
+      out.textContent = full;
+      $('rstat').textContent = '好了';
+      $('rcount').textContent = full.length + ' 字';
+      window.__lastPrompt = full;
+    }).catch(function (e) {
+      out.textContent = '';
+      $('rstat').textContent = '出错了';
+      var eb = $('errbox');
+      var needKey = /401|403|令牌|验证不正确|invalid.*key/i.test(e.message);
+      eb.innerHTML = '<div class="err">' + esc(e.message) +
+        (needKey ? '<br><button class="fix" id="errFixKey">重新填 Key</button>' : '') + '</div>';
+      var b = $('errFixKey');
+      if (b) b.addEventListener('click', function () { openModelModal(); });
+    });
+  }
+
+  function showResult(n) {
+    var w = $('resultWrap');
+    w.hidden = false;
+    w.innerHTML =
+      '<div class="panel result">' +
+        '<div class="rhead">' +
+          '<span class="badge">提示词</span>' +
+          '<span id="rstat">准备中…</span>' +
+          '<span style="flex:1"></span>' +
+          '<span id="rcount"></span>' +
+        '</div>' +
+        '<div class="rbody"><div id="out"></div></div>' +
+        '<div id="errbox"></div>' +
+        '<div class="rfoot">' +
+          '<button class="btn primary" id="copyBtn">复制提示词</button>' +
+          '<button class="btn ghost" id="reBtn">换个组织方式</button>' +
+          '<button class="btn ghost" id="exportBtn">导出想法清单</button>' +
+          '<button class="btn ghost" id="againBtn">继续发散</button>' +
+          '<span class="hint" style="margin-left:auto">用了你选的 ' + n + ' 个想法</span>' +
+        '</div>' +
+      '</div>';
+    $('copyBtn').addEventListener('click', function () {
+      clipboard(window.__lastPrompt || $('out').textContent || '').then(function () {
+        toast('复制好了，去粘给 AI 吧');
+      }).catch(function () { toast('复制失败，手动选一下吧'); });
+    });
+    $('reBtn').addEventListener('click', function () {
+      if (state.busy) return;
+      composePrompt();
+    });
+    $('exportBtn').addEventListener('click', exportSparks);
+    $('againBtn').addEventListener('click', function () {
+      $('main2').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      moreRound();
+    });
+  }
+
+  function exportSparks() {
+    var list = state.order.map(function (k) { return state.picked[k]; });
+    var txt = '# 我想做：' + state.seed + '\n\n## 挑中的设定（' + list.length + ' 条）\n' +
+      list.map(function (s, i) { return (i + 1) + '. ' + s.text + (s.lens ? '  〔' + s.lens + '〕' : ''); }).join('\n');
+    clipboard(txt).then(function () { toast('想法清单已复制'); })
+      .catch(function () { toast('复制失败'); });
+  }
+
+  /* ---------- mix two sparks ---------- */
+  function mixSparks() {
+    if (state.marks.length !== 2) return;
+    if (!state.model) { openModelModal(); return; }
+    var a = state.picked[state.marks[0]].text;
+    var b = state.picked[state.marks[1]].text;
+    $('mix').disabled = true;
+    $('mix').textContent = '正在焊…';
+
+    once([
+      { role: 'system', content: '你是一个专门把不相干的东西焊在一起的创意搭档。' },
+      {
+        role: 'user', content:
+          '把这两个毫不相干的点子强行焊在一起，给出一个具体的方案：\nA：' + a + '\nB：' + b + '\n\n' +
+          '要求：\n1. 只输出一句话，30 字以内。\n2. 必须是一个具体的做法，能想象出画面。\n' +
+          '3. 不要解释、不要分点、不要引号、不要说「这个组合」。'
+      }
+    ], { t: 1.05, max_tokens: 240 }).then(function (text) {
+      var t = String(text).trim().replace(/^["「『]|["」』]$/g, '').split('\n')[0].slice(0, 60);
+      if (!t) throw new Error('empty');
+      addSpark(t, '杂交', true);
+      state.marks = [];
+      renderWall();
+      toast('焊好了，就在墙上');
+    }).catch(function (e) {
+      toast('焊不动：' + String(e.message).slice(0, 40));
+    }).then(function () {
+      $('mix').disabled = state.marks.length !== 2;
+      $('mix').textContent = '把选中的两个焊在一起';
+    });
+  }
+
+  function addSpark(text, lens, mix) {
+    var key = 'm' + Date.now() + Math.floor(Math.random() * 1000);
+    state.picked[key] = { text: text, lens: lens || '', round: state.round || 1, mix: !!mix };
+    state.order.push(key);
+    renderWall();
+    var body = $('wbody');
+    body.scrollTop = body.scrollHeight;
+  }
+
+  /* ---------- events ---------- */
+  $('modelBtn').addEventListener('click', openModelModal);
+  $('mCancel').addEventListener('click', function () { $('modelMask').classList.remove('on'); });
+  $('mSave').addEventListener('click', saveModel);
+  $('mTest').addEventListener('click', testConnection);
+  $('prov').addEventListener('change', syncProviderFields);
+  $('modelMask').addEventListener('click', function (e) {
+    if (e.target === $('modelMask')) $('modelMask').classList.remove('on');
+  });
+
+  document.querySelectorAll('.wild button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      state.wild = +b.dataset.w;
+      document.querySelectorAll('.wild button').forEach(function (x) {
+        x.setAttribute('aria-pressed', String(x === b));
+      });
+    });
+  });
+
+  $('randSeed').addEventListener('click', pickSeed);
+  $('randSeed2').addEventListener('click', pickSeed);
+  function pickSeed() {
+    var s = SEEDS[Math.floor(Math.random() * SEEDS.length)];
+    $('seed').value = s;
+    $('seed').focus();
+    toast('不喜欢就再点一次');
+  }
+
+  $('go').addEventListener('click', function () {
+    state.seed = $('seed').value.trim();
+    if (!state.seed) return toast('先写一句你想做的事，哪怕只有五个字');
+    state.round = 1;
+    startRound(true);
+  });
+
+  $('seed').addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      $('go').click();
+    }
+  });
+
+  $('more').addEventListener('click', moreRound);
+
+  function toSeed() {
+    $('main2').hidden = true;
+    showSeedArea(true);
+    if (state.seed) $('seed').value = state.seed;
+    $('seedStep').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    $('seed').focus();
+  }
+  $('backSeed').addEventListener('click', function () {
+    toSeed();
+    toast('想法墙上的东西会留着');
+  });
+  $('editSeed').addEventListener('click', toSeed);
+  $('mobcnt').addEventListener('click', function () {
+    $('wall').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  // 选项：可多选
+  $('qwrap').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.opt') : null;
+    if (!b) return;
+    var k = b.dataset.key;
+    if (state.picked[k]) {
+      dropPick(k);
+      b.setAttribute('aria-pressed', 'false');
+    } else {
+      state.picked[k] = { text: b.textContent.trim(), lens: b.dataset.lens, round: state.round };
+      state.order.push(k);
+      b.setAttribute('aria-pressed', 'true');
+    }
+    renderWall();
+  });
+
+  // 自填
+  $('qwrap').addEventListener('input', function (e) {
+    var inp = e.target.closest ? e.target.closest('.own') : null;
+    if (!inp) return;
+    var k = inp.dataset.key + ':own';
+    var v = inp.value.trim();
+    if (v) {
+      state.picked[k] = { text: v, lens: inp.dataset.lens, round: state.round, own: true };
+      if (state.order.indexOf(k) < 0) state.order.push(k);
+    } else {
+      dropPick(k);
+    }
+    renderWall();
+  });
+
+  // 想法墙
+  $('wbody').addEventListener('click', function (e) {
+    var del = e.target.closest ? e.target.closest('[data-del]') : null;
+    var sp = e.target.closest ? e.target.closest('.spark') : null;
+    if (!sp) return;
+    var k = sp.dataset.key;
+    if (del) {
+      dropPick(k);
+      syncOpts();
+      renderWall();
+      return;
+    }
+    var i = state.marks.indexOf(k);
+    if (i >= 0) state.marks.splice(i, 1);
+    else {
+      state.marks.push(k);
+      if (state.marks.length > 2) state.marks.shift();
+    }
+    renderWall();
+  });
+
+  $('clearMarks').addEventListener('click', function () {
+    state.marks = [];
+    renderWall();
+  });
+
+  $('compose').addEventListener('click', composePrompt);
+  $('mix').addEventListener('click', mixSparks);
+
+  /* ---------- boot ---------- */
+  loadModel().then(function () {
+    if (!state.model) setTimeout(function () { toast('第一次用？点右上角接模型，选智谱不花钱'); }, 800);
+  });
+})();
+</script>
+</body>
+</html>

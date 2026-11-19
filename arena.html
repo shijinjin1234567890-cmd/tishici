@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>竞技台 · 提示词急救站</title>
+<link rel="icon" href="/favicon.ico">
+<style>
+  :root{
+    --bg:#f6f6f7; --card:#ffffff; --card2:#fbfbfc; --text:#18181b; --dim:#71717a;
+    --line:#e6e6e9; --accent:#6d5efc; --accent-soft:#efedff; --accent-line:#d9d4ff;
+    --ok:#0f9d58; --warn:#d97706; --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d0d0f; --card:#17171a; --card2:#1d1d21; --text:#f0f0f2; --dim:#9a9aa3;
+      --line:#2a2a30; --accent:#8b7dff; --accent-soft:#242040; --accent-line:#3a3468;
+      --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 28px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);
+       font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+       font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  button{font-family:inherit;font-size:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  input,textarea,select{font-family:inherit;font-size:inherit;color:inherit}
+
+  .bar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);
+       backdrop-filter:saturate(180%) blur(12px);border-bottom:1px solid var(--line)}
+  .bar-in{max-width:1180px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:10px}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:650;letter-spacing:-.01em;white-space:nowrap;flex:none}
+  .brand svg{color:var(--accent)}
+  .tag{font-size:11px;font-weight:600;padding:2px 7px;border-radius:6px;background:var(--accent-soft);
+       color:var(--accent);border:1px solid var(--accent-line);letter-spacing:.02em}
+  .spacer{flex:1}
+  .pill{display:flex;align-items:center;gap:6px;font-size:13px;padding:6px 11px;border-radius:999px;
+        border:1px solid var(--line);background:var(--card);color:var(--dim);max-width:230px;text-decoration:none}
+  .pill:hover{border-color:var(--accent-line);color:var(--text)}
+  .pill b{color:var(--text);font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none}
+  .dot.off{background:var(--warn)}
+  .link{font-size:13px;color:var(--dim);text-decoration:none;padding:6px 8px;border-radius:8px;white-space:nowrap}
+  .link:hover{color:var(--text);background:var(--card)}
+  @media(max-width:620px){
+    .bar-in{padding:10px 12px;gap:5px}
+    .brand{font-size:13px;gap:6px}
+    .brand svg{width:17px;height:17px}
+    .brand .tag{display:none}
+    .pill{max-width:110px;font-size:11px;padding:5px 8px}
+    .link{font-size:11.5px;padding:5px 4px}
+  }
+
+  main{max-width:1180px;margin:0 auto;padding:34px 20px 120px}
+  @media(max-width:620px){main{padding:24px 13px 100px}}
+
+  .hero h1{font-size:25px;line-height:1.32;margin:0 0 8px;letter-spacing:-.02em;font-weight:680}
+  .hero p{margin:0;color:var(--dim);font-size:14px;max-width:640px}
+  @media(max-width:620px){.hero h1{font-size:20px}.hero p{font-size:13px}}
+
+  .step{margin-top:26px}
+  .slabel{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim);margin-bottom:9px;font-weight:550}
+  .num{width:19px;height:19px;border-radius:50%;background:var(--accent-soft);color:var(--accent);
+       font-size:11.5px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;
+       border:1px solid var(--accent-line)}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+  textarea#idea{width:100%;min-height:96px;max-height:260px;resize:vertical;border:none;outline:none;
+                background:transparent;padding:15px 16px;line-height:1.7}
+  textarea#idea::placeholder,input::placeholder{color:color-mix(in srgb,var(--dim) 78%,transparent)}
+  .extra{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:0 14px}
+  .extra input{flex:1;border:none;outline:none;background:transparent;padding:12px 0;font-size:13.5px}
+
+  .usecase{display:inline-flex;gap:2px;margin-top:12px;padding:3px;border-radius:11px;
+           background:var(--card2);border:1px solid var(--line)}
+  .usecase button{font-size:13px;padding:7px 14px;border-radius:8px;color:var(--dim);transition:.14s}
+  .usecase button[aria-pressed="true"]{background:var(--card);color:var(--text);font-weight:600;
+           box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .actions{display:flex;align-items:center;gap:10px;margin-top:13px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:7px;padding:10px 18px;border-radius:10px;font-weight:600;
+       font-size:14px;transition:.14s;border:1px solid transparent}
+  .btn.primary{background:var(--accent);color:#fff;box-shadow:0 1px 2px rgba(109,94,252,.3)}
+  .btn.primary:hover{filter:brightness(1.06)}
+  .btn.ghost{border:1px solid var(--line);background:var(--card);color:var(--dim)}
+  .btn.ghost:hover{color:var(--text);border-color:var(--accent-line)}
+  .btn:disabled{opacity:.55;cursor:not-allowed}
+  .tiny{font-size:12px;color:var(--dim)}
+
+  /* lanes */
+  .lanes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px;align-items:stretch}
+  @media(max-width:980px){.lanes{grid-template-columns:1fr}}
+  .lane{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;
+        display:flex;flex-direction:column;box-shadow:var(--shadow);transition:.18s}
+  .lane.won{border-color:var(--accent);box-shadow:0 0 0 1.5px var(--accent),var(--shadow)}
+  .lane.err{border-color:color-mix(in srgb,var(--warn) 50%,var(--line))}
+  .lhead{display:flex;align-items:center;gap:7px;padding:10px 12px;border-bottom:1px solid var(--line);
+         background:var(--card2)}
+  .lnum{font-size:11px;font-weight:700;color:var(--dim);width:15px;flex:none}
+  .lmodel{flex:1;min-width:0;border:none;outline:none;background:transparent;font-size:12.5px;
+          font-weight:600;letter-spacing:-.01em}
+  .lmodel:focus{color:var(--accent)}
+  .lstat{font-size:11px;color:var(--dim);white-space:nowrap;flex:none}
+  .lout{flex:1;min-height:230px;width:100%;border:none;outline:none;background:transparent;
+        padding:12px;font-size:13px;line-height:1.72;resize:vertical}
+  .lout::placeholder{color:color-mix(in srgb,var(--dim) 70%,transparent)}
+  .lfoot{display:flex;align-items:center;gap:2px;padding:7px 9px;border-top:1px solid var(--line);
+         font-size:11.5px;color:var(--dim);flex-wrap:wrap}
+  .lfoot .link{font-size:11.5px;padding:4px 6px}
+  .lfoot .link.win:hover{color:var(--accent);background:var(--accent-soft)}
+  .lane.won .lfoot .link.win{color:var(--accent);font-weight:650}
+
+  /* rank */
+  .rank{margin-top:30px}
+  .rankbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;
+           display:flex;flex-direction:column;gap:9px;box-shadow:var(--shadow)}
+  .rrow{display:flex;align-items:center;gap:10px;font-size:12.5px}
+  .rname{width:170px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dim)}
+  .rbar{height:7px;border-radius:999px;background:var(--accent);opacity:.85;min-width:3px;transition:.3s}
+  .rwin{font-size:11.5px;color:var(--dim);flex:none}
+
+  #toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);z-index:99;
+         background:#18181b;color:#fff;font-size:13px;padding:9px 15px;border-radius:10px;
+         opacity:0;pointer-events:none;transition:.22s;max-width:84vw;text-align:center}
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+  @media (prefers-color-scheme: dark){#toast{background:#f0f0f2;color:#18181b}}
+</style>
+</head>
+<body>
+<script src="/guard.js"></script>
+
+<div class="bar">
+  <div class="bar-in">
+    <div class="brand">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12l1-8.5Z"/></svg>
+      竞技台
+      <span class="tag">多模型</span>
+    </div>
+    <span class="spacer"></span>
+    <a class="pill" id="modelPill" href="/" title="点这里回首页改模型配置">
+      <span class="dot off" id="dot"></span><b id="modelName">未配置</b>
+    </a>
+    <a class="link" href="/">回首页</a>
+  </div>
+</div>
+
+<main>
+  <div class="hero">
+    <h1>同一句话，三个模型各写一版。</h1>
+    <p>并排跑，谁写得好你说了算。点「这版最好」，它会记住战绩。三栏共用你首页配的那个 Key，只换模型名。</p>
+  </div>
+
+  <section class="step">
+    <div class="slabel"><span class="num">1</span>要比的是什么</div>
+    <div class="panel">
+      <textarea id="idea" placeholder="比如：一个大学生在图书馆熬夜赶论文，桌上全是咖啡杯，想要一张有故事感的图"></textarea>
+      <div class="extra">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+        <input id="extra" placeholder="补充要求：给谁看、要多长、什么风格（可留空）">
+      </div>
+    </div>
+    <div class="usecase" id="usecase">
+      <button data-u="text" aria-pressed="true">写提示词</button>
+      <button data-u="image" aria-pressed="false">画图提示词</button>
+      <button data-u="video" aria-pressed="false">视频提示词</button>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="run">三个一起跑</button>
+      <button class="btn ghost" id="stop" hidden>停下</button>
+      <span class="tiny" id="cost">三栏各算一次调用，就是三份额度</span>
+    </div>
+  </section>
+
+  <section class="lanes" id="lanes"></section>
+
+  <section class="rank" id="rankWrap" hidden>
+    <div class="slabel"><span class="num">2</span>谁赢得多
+      <span class="spacer"></span>
+      <button class="link" id="resetRank" style="font-size:11.5px">清零</button>
+    </div>
+    <div class="rankbox" id="rank"></div>
+  </section>
+</main>
+
+<div id="toast"></div>
+
+<datalist id="modelList"></datalist>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var LS_MODEL = 'po:simple:model';
+  var LS_PLAYERS = 'po:arena:players';
+  var LS_RANK = 'po:arena:rank';
+  var LS_USE = 'po:arena:use';
+
+  var SUGGEST = {
+    zhipu: ['glm-4-flash', 'glm-4-air', 'glm-4-plus', 'glm-4-long'],
+    deepseek: ['deepseek-chat', 'deepseek-reasoner'],
+    openai: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini', 'gpt-4.1'],
+    siliconflow: ['Qwen/Qwen2.5-7B-Instruct', 'deepseek-ai/DeepSeek-V3', 'THUDM/glm-4-9b-chat'],
+    moonshot: ['moonshot-v1-8k', 'moonshot-v1-32k'],
+    qwen: ['qwen-plus', 'qwen-turbo', 'qwen-max'],
+    custom: []
+  };
+
+  var cfg = null;
+  var use = 'text';
+  var players = ['', '', ''];
+  var running = [];
+  var rank = {};
+
+  /* ---------- utils ---------- */
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(t._tm);
+    t._tm = setTimeout(function () { t.classList.remove('on'); }, 2400);
+  }
+  function clipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+    return new Promise(function (res, rej) {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); res(); } catch (e) { rej(e); }
+      ta.remove();
+    });
+  }
+  function secs(t0) {
+    var s = Math.max(1, Math.round((Date.now() - t0) / 1000));
+    return s + ' 秒';
+  }
+
+  /* ---------- 配置 ---------- */
+  function loadCfg() {
+    try {
+      var v = JSON.parse(localStorage.getItem(LS_MODEL) || 'null');
+      if (v && v.apiKey && v.baseURL && v.model) cfg = v;
+    } catch (e) { /* ignore */ }
+  }
+
+  function paintPill() {
+    $('modelName').textContent = cfg ? (cfg.label || cfg.model) : '未配置';
+    $('dot').className = 'dot' + (cfg ? '' : ' off');
+    $('modelPill').href = '/';
+    $('modelPill').title = cfg ? ('当前用：' + cfg.model + '（点这里回首页改）') : '还没配模型，点这里去配';
+  }
+
+  function fillSuggest() {
+    var p = (cfg && cfg.provider) || 'custom';
+    var list = SUGGEST[p] || SUGGEST.custom;
+    if (cfg && cfg.model && list.indexOf(cfg.model) < 0) list = [cfg.model].concat(list);
+    $('modelList').innerHTML = list.map(function (m) { return '<option value="' + esc(m) + '">'; }).join('');
+  }
+
+  function defaultPlayers() {
+    var list = ((cfg && SUGGEST[cfg.provider]) || []).filter(Boolean);
+    if (cfg && cfg.model && list.indexOf(cfg.model) < 0) list = [cfg.model].concat(list);
+    return [
+      (cfg && cfg.model) || list[0] || '',
+      list[1] || list[0] || '',
+      list[2] || list[1] || list[0] || ''
+    ];
+  }
+
+  function loadState() {
+    try {
+      var p = JSON.parse(localStorage.getItem(LS_PLAYERS) || 'null');
+      if (p && p.length === 3) players = p.map(String);
+      var r = JSON.parse(localStorage.getItem(LS_RANK) || 'null');
+      if (r && typeof r === 'object') rank = r;
+      var u = localStorage.getItem(LS_USE);
+      if (u === 'image' || u === 'video') use = u;
+    } catch (e) { /* ignore */ }
+    if (!players[0] && !players[1] && !players[2]) players = defaultPlayers();
+  }
+
+  function savePlayers() {
+    try { localStorage.setItem(LS_PLAYERS, JSON.stringify(players)); } catch (e) { /* ignore */ }
+  }
+  function saveRank() {
+    try { localStorage.setItem(LS_RANK, JSON.stringify(rank)); } catch (e) { /* ignore */ }
+  }
+
+  /* ---------- 系统提示词 ---------- */
+  function buildSystem() {
+    var L = [];
+    if (use === 'image') {
+      L.push('你帮大学生写 AI 画图提示词。用户会给你一句话描述，你要把它写成能直接粘进画图模型的一条提示词。');
+      L.push('顺序：主体（谁/什么，具体到年龄、服饰、表情、材质）→ 动作或状态 → 环境与背景 → 光线 → 构图或机位 → 风格 → 画质。');
+      L.push('用短语堆叠，逗号分隔，不要写成句子。');
+      L.push('不写「好看」「高级」「氛围感」这种空话，换成看得见的具体物。');
+      L.push('不出现文字、水印、logo、真实人名、明星、品牌。');
+      L.push('长度 60-160 字。');
+    } else if (use === 'video') {
+      L.push('你帮大学生写 AI 视频提示词。用户会给你一句话，你要写成能直接粘进可灵、即梦、Runway 这类视频模型的一条提示词。');
+      L.push('必须说清四件事：①画面里有什么（主体，具体到外观）②什么在动、怎么动 ③环境与光线 ④镜头怎么运动。');
+      L.push('动作只保留一条主线，别塞太多动作，视频模型会糊。');
+      L.push('不写「好看」「高级」这种空话。不出现文字、水印、logo、真实人名。');
+      L.push('长度 60-140 字，短句为主。');
+    } else {
+      L.push('你帮大学生把一句大白话改写成能给 AI 用的提示词。');
+      L.push('要写成结构清楚的提示词：交代角色或背景、明确任务、给出必要约束（长度、风格、输出形式）、说明想要的输出。');
+      L.push('信息不足时，用 {{占位符}} 标出需要用户自己填的地方，不要凭空编造具体数字或事实。');
+      L.push('长度 150-400 字。');
+    }
+    L.push('硬性要求：只输出提示词本身。不要解释、不要分点编号、不要引号、不要「好的」这类开场。');
+    return L.join('\n');
+  }
+
+  /* ---------- 请求 ---------- */
+  function upstreamMsg(status, text) {
+    var msg = '';
+    try {
+      var j = JSON.parse(text);
+      var e = j.error || j;
+      if (typeof e === 'string') msg = e;
+      else if (Array.isArray(e)) msg = e.map(function (x) { return x.message || x.code || ''; }).join('；');
+      else msg = e.message || e.code || '';
+    } catch (err) {
+      msg = String(text || '').slice(0, 120);
+    }
+    if (status === 401 || status === 403) return 'Key 不对或没权限（' + status + '）：' + msg;
+    if (status === 404) return '模型名或地址不对（404）：' + msg;
+    if (status === 429 || status === 402) return '额度用完或太频繁（' + status + '）：' + msg;
+    if (status >= 500) return '对方服务器出错（' + status + '）：' + msg;
+    return '返回 ' + status + '：' + msg;
+  }
+
+  function stream(cfgObj, model, messages, onDelta, signal) {
+    return fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        baseURL: cfgObj.baseURL,
+        apiKey: cfgObj.apiKey,
+        model: model,
+        messages: messages,
+        stream: true,
+        temperature: 0.7
+      }),
+      signal: signal
+    }).then(function (res) {
+      if (!res.ok) {
+        return res.text().then(function (t) { throw new Error(upstreamMsg(res.status, t)); });
+      }
+      var reader = res.body.getReader();
+      var decoder = new TextDecoder();
+      var buf = '', full = '';
+      function pump() {
+        return reader.read().then(function (r) {
+          if (r.done) return full;
+          buf += decoder.decode(r.value, { stream: true });
+          var lines = buf.split('\n');
+          buf = lines.pop();
+          for (var i = 0; i < lines.length; i++) {
+            var line = lines[i].trim();
+            if (!line || line.indexOf('data:') !== 0) continue;
+            var payload = line.slice(5).trim();
+            if (payload === '[DONE]') continue;
+            try {
+              var j = JSON.parse(payload);
+              var d = j.choices && j.choices[0] && j.choices[0].delta;
+              var c = d && (d.content || '');
+              if (c) { full += c; onDelta(full); }
+            } catch (e) { /* skip */ }
+          }
+          return pump();
+        });
+      }
+      return pump();
+    });
+  }
+
+  function tidy(t) {
+    var s = String(t || '').trim();
+    s = s.replace(/^```[a-z]*\s*/i, '').replace(/```\s*$/, '').trim();
+    s = s.replace(/^(提示词|prompt|画面描述)\s*[:：]\s*/i, '');
+    s = s.replace(/^["“「『']([\s\S]*)["”」』']$/, '$1').trim();
+    return s;
+  }
+
+  /* ---------- 渲染 ---------- */
+  function renderLanes() {
+    $('lanes').innerHTML = players.map(function (m, i) {
+      return '<div class="lane" data-i="' + i + '">' +
+        '<div class="lhead">' +
+          '<span class="lnum">' + (i + 1) + '</span>' +
+          '<input class="lmodel" list="modelList" spellcheck="false" value="' + esc(m) + '" placeholder="填模型名">' +
+          '<span class="lstat" data-stat>待跑</span>' +
+        '</div>' +
+        '<textarea class="lout" spellcheck="false" placeholder="结果会出现在这里"></textarea>' +
+        '<div class="lfoot">' +
+          '<span class="lmeta" data-meta></span>' +
+          '<span class="spacer"></span>' +
+          '<button class="link" data-copy>复制</button>' +
+          '<button class="link win" data-win>这版最好</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    Array.prototype.forEach.call($('lanes').querySelectorAll('.lane'), function (lane) {
+      var i = Number(lane.dataset.i);
+      lane.querySelector('.lmodel').addEventListener('input', function () {
+        players[i] = this.value.trim();
+        savePlayers();
+      });
+      lane.querySelector('[data-copy]').addEventListener('click', function () {
+        var v = lane.querySelector('.lout').value.trim();
+        if (!v) return toast('这栏还没内容');
+        clipboard(v).then(function () { toast('第 ' + (i + 1) + ' 栏已复制'); },
+          function () { toast('复制失败，手动选中吧'); });
+      });
+      lane.querySelector('[data-win]').addEventListener('click', function () {
+        var name = (players[i] || '').trim() || ('第 ' + (i + 1) + ' 位');
+        var out = lane.querySelector('.lout').value.trim();
+        if (!out) return toast('这栏还没有结果，没法评');
+        rank[name] = (rank[name] || 0) + 1;
+        saveRank();
+        paintRank();
+        Array.prototype.forEach.call($('lanes').querySelectorAll('.lane'), function (l) {
+          l.classList.remove('won');
+        });
+        lane.classList.add('won');
+        toast('记上了：' + name + ' 加一胜');
+      });
+    });
+  }
+
+  function paintRank() {
+    var keys = Object.keys(rank).filter(function (k) { return rank[k] > 0; });
+    if (!keys.length) { $('rankWrap').hidden = true; return; }
+    $('rankWrap').hidden = false;
+    keys.sort(function (a, b) { return rank[b] - rank[a]; });
+    var max = rank[keys[0]] || 1;
+    $('rank').innerHTML = keys.map(function (k) {
+      var w = Math.max(6, Math.round(rank[k] / max * 100));
+      return '<div class="rrow"><span class="rname" title="' + esc(k) + '">' + esc(k) + '</span>' +
+        '<span class="rbar" style="width:' + w + '%"></span>' +
+        '<span class="rwin">' + rank[k] + ' 胜</span></div>';
+    }).join('');
+  }
+
+  function setUse(u) {
+    use = u;
+    Array.prototype.forEach.call($('usecase').querySelectorAll('button'), function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.u === u));
+    });
+    try { localStorage.setItem(LS_USE, u); } catch (e) { /* ignore */ }
+    if (u === 'image') {
+      $('idea').placeholder = '比如：一个大学生在图书馆熬夜赶论文，桌上全是咖啡杯，想要一张有故事感的图';
+      $('cost').textContent = '三栏各算一次调用；画图提示词会写得更贴画面描述';
+    } else if (u === 'video') {
+      $('idea').placeholder = '比如：女生在雨天公交站台撑着透明伞抬头看天，想要有电影感的短镜头';
+      $('cost').textContent = '三栏各算一次调用；视频提示词会强调动作和镜头运动';
+    } else {
+      $('idea').placeholder = '比如：帮我写一条提示词，做一个关于熬夜赶论文的短视频';
+      $('cost').textContent = '三栏各算一次调用，就是三份额度';
+    }
+  }
+
+  /* ---------- 跑 ---------- */
+  function stopAll() {
+    running.forEach(function (c) { try { c.abort(); } catch (e) { /* ignore */ } });
+    running = [];
+    $('stop').hidden = true;
+    $('run').disabled = false;
+  }
+
+  function runAll() {
+    var idea = $('idea').value.trim();
+    if (!idea) { $('idea').focus(); return toast('先说要比什么'); }
+    if (!cfg) { toast('还没配模型，先回首页配一个'); return; }
+    var missing = players.filter(function (p) { return !p.trim(); });
+    if (missing.length) { toast('有栏没填模型名'); return; }
+
+    var extra = $('extra').value.trim();
+    var msgs = [
+      { role: 'system', content: buildSystem() },
+      { role: 'user', content: idea + (extra ? '\n补充要求：' + extra : '') }
+    ];
+
+    stopAll();
+    $('run').disabled = true;
+    $('stop').hidden = false;
+
+    Array.prototype.forEach.call($('lanes').querySelectorAll('.lane'), function (lane, i) {
+      var out = lane.querySelector('.lout');
+      var stat = lane.querySelector('[data-stat]');
+      var meta = lane.querySelector('[data-meta]');
+      lane.classList.remove('won', 'err');
+      out.value = '';
+      stat.textContent = '跑起来了';
+      meta.textContent = '';
+      var t0 = Date.now();
+      var ctrl = new AbortController();
+      running.push(ctrl);
+      var model = players[i].trim();
+
+      stream(cfg, model, msgs, function (full) {
+        out.value = tidy(full);
+        out.scrollTop = out.scrollHeight;
+        stat.textContent = '写…';
+      }, ctrl.signal).then(function (full) {
+        var t = tidy(full);
+        out.value = t;
+        var n = t.length;
+        stat.textContent = '完成';
+        meta.textContent = secs(t0) + ' · ' + n + ' 字';
+        if (running.indexOf(ctrl) >= 0) running.splice(running.indexOf(ctrl), 1);
+        if (!running.length) { $('run').disabled = false; $('stop').hidden = true; }
+      }).catch(function (e) {
+        if (e && e.name === 'AbortError') {
+          stat.textContent = '已停下';
+          return;
+        }
+        lane.classList.add('err');
+        stat.textContent = '出错';
+        out.value = '';
+        meta.innerHTML = '<span style="color:var(--warn)">' + esc(e.message || '失败了') + '</span>';
+        if (running.indexOf(ctrl) >= 0) running.splice(running.indexOf(ctrl), 1);
+        if (!running.length) { $('run').disabled = false; $('stop').hidden = true; }
+      });
+    });
+  }
+
+  /* ---------- wiring ---------- */
+  loadCfg();
+  loadState();
+  paintPill();
+  fillSuggest();
+  renderLanes();
+  paintRank();
+  setUse(use);
+
+  // 没有选手名时，等配置就绪再补一次默认
+  if (!players.some(Boolean)) {
+    players = defaultPlayers();
+    renderLanes();
+  }
+
+  Array.prototype.forEach.call($('usecase').querySelectorAll('button'), function (b) {
+    b.addEventListener('click', function () { setUse(b.dataset.u); });
+  });
+  $('run').addEventListener('click', runAll);
+  $('stop').addEventListener('click', function () { stopAll(); });
+  $('resetRank').addEventListener('click', function () {
+    rank = {};
+    saveRank();
+    paintRank();
+    Array.prototype.forEach.call($('lanes').querySelectorAll('.lane'), function (l) { l.classList.remove('won'); });
+    toast('战绩清零了');
+  });
+  $('idea').addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runAll(); }
+  });
+})();
+</script>
+</body>
+</html>

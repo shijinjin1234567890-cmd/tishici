@@ -1,0 +1,21 @@
+# 便携运行时（约 90MB，不随仓库分发）
+nodejs/
+node_modules/
+
+# 运行时产生的日志
+*.log
+server.log
+launcher.log
+
+# 打包产物
+*.zip
+dist/
+
+# 系统垃圾
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 本地测试脚本与截图
+_test*/
+preview-*.png
