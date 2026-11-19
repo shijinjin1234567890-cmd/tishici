@@ -1555,6 +1555,8 @@
         speechFail('麦克风被拦了：点地址栏左边的小锁，允许麦克风');
       } else if (code === 'no-speech') {
         speechFail('没听到声音，再说一次');
+      } else if (code === 'audio-capture') {
+        speechFail('没找到麦克风，插一个或检查系统设置');
       } else if (code === 'network') {
         speechFail('自带识别连不上服务器（Chrome 在国内基本不行）。换 Edge 打开，或在模型设置里选「用模型识别」');
       } else if (code === 'aborted') {
