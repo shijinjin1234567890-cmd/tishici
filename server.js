@@ -181,10 +181,12 @@ server.on('error', (err) => {
 
 server.listen(PORT, HOST, () => log('serving ' + APP_ROOT + ' at http://' + HOST + ':' + PORT + '/'));
 
-// 闲置自退：不留后台常驻进程
-setInterval(() => {
-  if (Date.now() - lastSeen > IDLE_MS) {
-    log('no window for ' + Math.round(IDLE_MS / 60000) + ' min, exiting');
-    process.exit(0);
-  }
-}, Math.min(60000, Math.max(2000, Math.round(IDLE_MS / 4)))).unref();
+// 闲置自退：不留后台常驻进程。PO_IDLE_MS=0 表示关闭自退（一直挂着）
+if (IDLE_MS > 0) {
+  setInterval(() => {
+    if (Date.now() - lastSeen > IDLE_MS) {
+      log('no window for ' + Math.round(IDLE_MS / 60000) + ' min, exiting');
+      process.exit(0);
+    }
+  }, Math.min(60000, Math.max(2000, Math.round(IDLE_MS / 4)))).unref();
+}
