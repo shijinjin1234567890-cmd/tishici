@@ -8,11 +8,12 @@ const PORT = Number(process.env.PO_PORT || 4010);
 const URL = 'http://127.0.0.1:' + PORT + '/';
 const BASE = __dirname;
 
+// Edge 排在前面：它的语音识别走微软的服务，国内能连；Chrome 走谷歌，语音这条路基本不通。
 const BROWSERS = [
-  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-  'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
   'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
-  'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe'
+  'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+  'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe'
 ];
 
 function log(msg) {
