@@ -143,6 +143,17 @@
             background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-line);font-weight:650}
   }
 
+  /* 轮次条：每轮都留着，点一下就能翻回去捡上一轮漏掉的选项 */
+  .rounds{display:flex;gap:6px;overflow-x:auto;padding:0 2px 12px;scrollbar-width:none}
+  .rounds::-webkit-scrollbar{display:none}
+  .rchip{flex:none;display:inline-flex;align-items:center;gap:6px;font-size:11.5px;line-height:1.4;
+         padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--dim);
+         transition:.12s;white-space:nowrap}
+  .rchip:hover{border-color:var(--accent-line);color:var(--text)}
+  .rchip .rn{font-size:10px;padding:0 5px;border-radius:20px;background:var(--accent-soft);color:var(--accent);
+             border:1px solid var(--accent-line);font-weight:650;font-variant-numeric:tabular-nums}
+  .rchip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:650}
+
   /* question cards */
   .qlist{display:grid;gap:11px}
   .qcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 15px 12px;
@@ -180,18 +191,31 @@
   .wempty{color:var(--dim);font-size:12.5px;line-height:1.7;padding:14px 6px;text-align:center}
   .wempty svg{display:block;margin:0 auto 8px;opacity:.5}
   .spark{background:var(--spark-bg);border:1px solid var(--spark-line);color:var(--spark-text);
-         border-radius:9px;padding:9px 26px 9px 11px;font-size:12.5px;line-height:1.55;position:relative;
+         border-radius:9px;padding:9px 11px;font-size:12.5px;line-height:1.55;position:relative;
          cursor:pointer;transition:.12s;animation:pop .22s ease both}
   @keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
   .spark:hover{filter:brightness(.985);box-shadow:0 0 0 1px var(--accent-line)}
   .spark[data-mark="1"]{outline:2px solid var(--accent);outline-offset:1px}
   .spark[data-mark="1"]:after{content:attr(data-n);position:absolute;left:-6px;top:-6px;width:17px;height:17px;
       border-radius:50%;background:var(--accent);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center}
-  .spark .sdel{position:absolute;right:3px;top:2px;width:19px;height:19px;border-radius:5px;
-      color:color-mix(in srgb,var(--spark-text) 55%,transparent);font-size:14px;line-height:1}
-  .spark .sdel:hover{background:rgba(0,0,0,.07);color:var(--spark-text)}
+  .spark .stext{white-space:pre-wrap;word-break:break-word}
   .spark.mix{background:var(--accent-soft);border-color:var(--accent-line);color:var(--text)}
   .spark .stag{display:block;font-size:10px;opacity:.6;margin-top:3px;letter-spacing:.03em}
+  /* 一条想法现在能改、能挪、能删。动作条常驻（不靠 hover 才出现），演示时不用让人找 */
+  .sacts{display:flex;align-items:center;gap:1px;margin:6px -2px -4px;opacity:.6;user-select:none}
+  .spark:hover .sacts,.spark:focus-within .sacts{opacity:1}
+  .sact{height:19px;min-width:19px;padding:0 4px;border-radius:5px;font-size:11px;line-height:1;display:inline-grid;
+        place-items:center;color:color-mix(in srgb,var(--spark-text) 74%,transparent)}
+  .sact:hover{background:color-mix(in srgb,var(--spark-text) 12%,transparent);color:var(--spark-text)}
+  .sact:disabled{opacity:.25;cursor:default}
+  .sact:disabled:hover{background:none}
+  .sdrag{cursor:grab;letter-spacing:-2px;font-size:13px;padding-right:2px}
+  .sdrag:active{cursor:grabbing}
+  .spark.dragging{opacity:.4;outline:1px dashed var(--accent)}
+  .sedit{width:100%;border:1px solid var(--accent);border-radius:6px;background:var(--card);color:var(--text);
+         padding:6px 8px;font-size:12.5px;line-height:1.5;outline:none;resize:vertical;min-height:46px;
+         font-family:inherit;display:block}
+  .sedithint{font-size:10px;opacity:.6;margin-top:4px}
   .wfoot{border-top:1px solid var(--line);padding:10px;display:grid;gap:7px;background:var(--card2)}
   .wfoot .btn{justify-content:center;width:100%;padding:9px 12px;font-size:13px}
   .whint{font-size:11px;color:var(--dim);text-align:center;line-height:1.5}
@@ -288,7 +312,7 @@
   <div class="hero">
     <h1>不知道想要什么？<em>先让它问你。</em></h1>
     <p>AI 不会读心。这里用 7 个「思维镜头」轮番砸向你——每个镜头都逼出一个你可能没想到的方向。
-       挑中的想法会钉在右边墙上，攒够了，它们就是你的提示词。</p>
+       挑中的想法会钉在右边墙上，攒够了，它们就是你的提示词。墙和每一轮的题都替你存着，关掉页面再回来还在。</p>
   </div>
 
   <!-- step 1 -->
@@ -334,6 +358,7 @@
         <button class="mobcnt" id="mobcnt">想法墙 0</button>
         <button class="sbt" id="backSeed">改起点</button>
       </div>
+      <div class="rounds" id="rounds" hidden></div>
       <div id="qwrap"></div>
       <div class="row" style="margin-top:14px">
         <button class="btn ghost" id="more">
@@ -351,6 +376,7 @@
         <span class="cnt" id="wcnt">0</span>
         <span class="center"></span>
         <button class="link" id="clearMarks" hidden>取消选择</button>
+        <button class="link" id="wclear" style="font-size:11.5px;padding:5px 6px" title="清空想法墙和所有轮次">清空</button>
       </div>
       <div class="wbody" id="wbody"></div>
       <div class="wfoot">
@@ -424,12 +450,15 @@
   var state = {
     model: null, legacy: null,
     wild: 2, round: 0, seed: '',
-    picked: {},      // key -> {text, lens, round}
-    order: [],       // 加入顺序
+    picked: {},      // key -> {text, lens, round, mix, own, edited}
+    order: [],       // 墙上顺序（key 数组）
     marks: [],       // 待焊接的两个
-    questions: [],
+    rounds: [],      // 每一轮的题目 {n, qs, note, at}；换轮之后仍然翻得回去
+    view: 0,         // 正在看第几轮（小于 round 就是回看旧的一轮）
+    result: null,    // 上次合成的提示词，刷新后还在
     busy: false
   };
+  var editingKey = null;   // 墙上正在编辑的那一条
 
   /* ---------- utils ---------- */
   var toastTimer = null;
@@ -461,11 +490,89 @@
     });
   }
 
+  /* ---------- 存住这一次发散 ---------- */
+  // 以前想法墙只活在内存里，刷新一下全没了。现在整份 state 落到 localStorage：
+  // 墙的顺序、每条的来源、每一轮的题目、上次合成的成品，全都存。
+  // 只存这一件事，键名单独一个，不跟首页的模型配置混。
+  var LS_STATE = 'po:brainstorm:v1';
+  var saveTimer = null;
+
+  function snapshot() {
+    return {
+      v: 1, at: Date.now(),
+      wild: state.wild, seed: state.seed, round: state.round, view: state.view,
+      picked: state.picked, order: state.order, rounds: state.rounds, result: state.result
+    };
+  }
+  function saveNow() {
+    clearTimeout(saveTimer); saveTimer = null;
+    try { localStorage.setItem(LS_STATE, JSON.stringify(snapshot())); } catch (e) { /* 存不下也不能卡住页面 */ }
+  }
+  function save() {
+    // 手填选项时每敲一个字都会重画墙，攒 400ms 再写一次，别每次都序列化
+    if (saveTimer) return;
+    saveTimer = setTimeout(saveNow, 400);
+  }
+
+  function restore() {
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem(LS_STATE) || 'null'); } catch (e) { raw = null; }
+    if (!raw || raw.v !== 1) return false;
+
+    state.wild = WILD[raw.wild] ? +raw.wild : 2;
+    state.seed = typeof raw.seed === 'string' ? raw.seed : '';
+
+    // 逐条挑，坏数据直接丢，宁可少恢复一条也不要整页崩
+    var p = (raw.picked && typeof raw.picked === 'object') ? raw.picked : {};
+    state.picked = {};
+    Object.keys(p).forEach(function (k) {
+      var s = p[k];
+      if (!s || typeof s.text !== 'string' || !s.text) return;
+      state.picked[k] = {
+        text: s.text,
+        lens: typeof s.lens === 'string' ? s.lens : '',
+        round: +s.round || 1,
+        mix: !!s.mix, own: !!s.own, edited: !!s.edited
+      };
+    });
+    state.order = (Array.isArray(raw.order) ? raw.order : []).filter(function (k) { return state.picked[k]; });
+
+    state.rounds = (Array.isArray(raw.rounds) ? raw.rounds : []).filter(function (r) {
+      return r && +r.n > 0 && Array.isArray(r.qs) && r.qs.length;
+    }).map(function (r) {
+      return { n: +r.n, qs: r.qs, note: typeof r.note === 'string' ? r.note : '', at: +r.at || 0 };
+    });
+
+    state.round = 0;
+    state.rounds.forEach(function (r) { if (r.n > state.round) state.round = r.n; });
+    // 回来时停在用户离开前看的那一轮，而不是最新一轮
+    state.view = state.round;
+    state.rounds.forEach(function (r) { if (r.n === +raw.view) state.view = r.n; });
+    state.marks = [];
+    state.result = (raw.result && typeof raw.result.text === 'string' && raw.result.text)
+      ? { text: raw.result.text, n: +raw.result.n || state.order.length, at: +raw.result.at || 0 }
+      : null;
+    return true;
+  }
+
+  function resetSession() {
+    // 只清「这一次发散」的东西；起点和野度留着，改天再跑还能接着用
+    state.picked = {}; state.order = []; state.marks = [];
+    state.rounds = []; state.round = 0; state.view = 0; state.result = null;
+    editingKey = null;
+    $('qwrap').innerHTML = '';
+    $('resultWrap').hidden = true;
+    $('resultWrap').innerHTML = '';
+    renderWall();
+    renderRounds();
+    saveNow();
+  }
+
   /* ---------- model config (shared with simple.html) ---------- */
   var PROVIDERS = [
     { id: 'zhipu', name: '智谱 GLM（免费，推荐）', base: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4-flash', url: 'https://bigmodel.cn/usercenter/proj-mgmt/apikeys', free: true, note: '长期免费：GLM-4-Flash 不收费，注册还送 2000 万 tokens。练脑洞完全够用。' },
     { id: 'deepseek', name: 'DeepSeek（便宜，想法野）', base: 'https://api.deepseek.com/v1', model: 'deepseek-chat', url: 'https://platform.deepseek.com/api_keys', free: false, note: '要充值，但很便宜：一轮 7 个问题大约 1-2 分钱。发散能力比免费模型强不少。' },
-    { id: 'siliconflow', name: '硅基流动', base: 'https://api.siliconflow.cn/v1', model: 'Qwen/Qwen2.5-7B-Instruct', url: 'https://cloud.siliconflow.cn/account/ak', free: false, note: '实名后送 2000 万 tokens，一个 Key 能调几十个模型。' },
+    { id: 'siliconflow', name: '硅基流动', base: 'https://api.siliconflow.cn/v1', model: 'Qwen/Qwen3-8B', url: 'https://cloud.siliconflow.cn/account/ak', free: false, note: '实名后送 2000 万 tokens，一个 Key 能调几十个模型。' },
     { id: 'dashscope', name: '阿里通义千问', base: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus', url: 'https://bailian.console.aliyun.com/', free: false, note: '新用户每个模型送 100 万 tokens，90 天内有效。' },
     { id: 'moonshot', name: '月之暗面 Kimi', base: 'https://api.moonshot.cn/v1', model: 'kimi-k2-turbo-preview', url: 'https://platform.moonshot.cn/console/api-keys', free: false, note: '新用户送 15 元，长文档处理强。' },
     { id: 'openai', name: 'OpenAI', base: 'https://api.openai.com/v1', model: 'gpt-4o-mini', url: 'https://platform.openai.com/api-keys', free: false, note: '需要外币卡，国内不好充值。' },
@@ -843,24 +950,36 @@
           '挑中的想法会钉在这里。<br>攒到 3 个以上，最后那条提示词才像你自己的。' +
         '</div>';
       $('whint').textContent = '点两个想法，我能把它们强行焊在一起';
+      save();
       return;
     }
 
-    body.innerHTML = state.order.map(function (k) {
+    body.innerHTML = state.order.map(function (k, idx) {
       var s = state.picked[k];
       if (!s) return '';
       var mi = state.marks.indexOf(k);
+      var editing = editingKey === k;
       return '<div class="spark' + (s.mix ? ' mix' : '') + '" data-key="' + esc(k) + '"' +
         ' data-mark="' + (mi >= 0 ? '1' : '0') + '" data-n="' + (mi + 1) + '">' +
-        esc(s.text) +
-        (s.lens ? '<span class="stag">' + esc(s.lens) + ' · 第 ' + s.round + ' 轮</span>' : '') +
-        '<button class="sdel" data-del="1" title="删掉">×</button>' +
+        (editing
+          ? '<textarea class="sedit" spellcheck="false">' + esc(s.text) + '</textarea>' +
+            '<div class="sedithint">回车保存 · Esc 取消</div>'
+          : '<div class="stext">' + esc(s.text) + '</div>') +
+        (s.lens ? '<span class="stag">' + esc(s.lens) + ' · 第 ' + (s.round || 1) + ' 轮</span>' : '') +
+        '<div class="sacts">' +
+          '<span class="sact sdrag" draggable="true" title="按住拖，或用 ↑ ↓ 调顺序">⠿</span>' +
+          '<button type="button" class="sact" data-act="up" title="上移"' + (idx === 0 ? ' disabled' : '') + '>↑</button>' +
+          '<button type="button" class="sact" data-act="down" title="下移"' + (idx === state.order.length - 1 ? ' disabled' : '') + '>↓</button>' +
+          '<button type="button" class="sact" data-act="edit" title="改一下措辞">改</button>' +
+          '<button type="button" class="sact" data-act="del" title="从墙上删掉">×</button>' +
+        '</div>' +
         '</div>';
     }).join('');
 
     $('whint').textContent = state.marks.length === 2
       ? '两个都选好了，点上面那个按钮'
       : (state.marks.length === 1 ? '再选一个就能焊' : '点两个想法，我能把它们强行焊在一起');
+    save();
   }
 
   function syncOpts() {
@@ -873,6 +992,64 @@
     delete state.picked[key];
     state.order = state.order.filter(function (x) { return x !== key; });
     state.marks = state.marks.filter(function (x) { return x !== key; });
+    if (editingKey === key) editingKey = null;
+  }
+
+  // 挪一格。只动 state.order，DOM 让 renderWall 重画——
+  // 拖动、点箭头、刷新恢复都落在同一份数据上，不会各说各话。
+  function moveSpark(key, dir) {
+    var i = state.order.indexOf(key);
+    var j = i + dir;
+    if (i < 0 || j < 0 || j >= state.order.length) return;
+    state.order.splice(i, 1);
+    state.order.splice(j, 0, key);
+    renderWall();
+    var card = $('wbody').querySelector('.spark[data-key="' + key + '"]');
+    if (card && card.scrollIntoView) card.scrollIntoView({ block: 'nearest' });
+  }
+
+  function removeSpark(key) {
+    dropPick(key);
+    syncOpts();
+    renderWall();
+    toast('删掉了，对应的选项也一起取消');
+  }
+
+  function startEdit(key) {
+    if (!state.picked[key]) return;
+    editingKey = key;
+    state.marks = [];            // 编辑时先取消选中，免得点字被当成要焊接
+    renderWall();
+    var card = $('wbody').querySelector('.spark[data-key="' + key + '"]');
+    var ta = card && card.querySelector('.sedit');
+    if (!ta) return;
+    ta.focus();
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+  }
+
+  function commitEdit(ta) {
+    var key = editingKey;
+    if (!key || !state.picked[key]) { editingKey = null; return renderWall(); }
+    var v = String(ta.value || '').replace(/\s+/g, ' ').trim();
+    if (!v) { toast('不能改成空的；想删就点那个 ×'); ta.focus(); return; }
+    var changed = v !== state.picked[key].text;
+    if (changed) {
+      state.picked[key].text = v;
+      state.picked[key].edited = true;   // 标一下，导出时能看出这条是手改过的
+    }
+    editingKey = null;
+    // 就地换掉编辑框，不重画整面墙——重画会把用户正要点的按钮抽走，点击就落空了
+    var card = ta.closest ? ta.closest('.spark') : null;
+    if (card && document.body.contains(ta)) {
+      var box = document.createElement('div');
+      box.className = 'stext';
+      box.textContent = v;
+      card.replaceChild(box, ta);
+      var hint = card.querySelector('.sedithint');
+      if (hint && hint.parentNode) hint.parentNode.removeChild(hint);
+    }
+    save();
+    if (changed) toast('改好了，合成时用新的说法');
   }
 
   /* ---------- questions ---------- */
@@ -975,7 +1152,9 @@
   }
 
   /* ---------- render questions ---------- */
-  function renderQuestions(qs, note) {
+  // n 是这组题属于第几轮。key 里带轮次，所以翻回第 1 轮勾选项，
+  // 不会和现在的第 3 轮串味。
+  function renderQuestions(qs, note, n) {
     var h = [];
     if (note) h.push('<div class="hint" style="margin-bottom:9px">' + esc(note) + '</div>');
     h.push('<div class="qlist">');
@@ -992,12 +1171,15 @@
       if (q.why) h.push('<div class="qwhy">' + esc(q.why) + '</div>');
       h.push('<div class="opts">');
       q.options.forEach(function (o, oi) {
-        var key = state.round + ':' + i + ':' + oi;
+        var key = n + ':' + i + ':' + oi;
         h.push('<button type="button" class="opt" data-key="' + esc(key) + '" data-lens="' + esc(q.lens) + '"' +
           ' aria-pressed="' + (state.picked[key] ? 'true' : 'false') + '">' + esc(o) + '</button>');
       });
       h.push('</div>');
-      h.push('<input class="own" data-key="' + state.round + ':' + i + '" data-lens="' + esc(q.lens) + '"' +
+      // 手填过的内容要还原，否则翻回旧的一轮会看到空输入框
+      var ownVal = (state.picked[n + ':' + i + ':own'] || {}).text || '';
+      h.push('<input class="own" data-key="' + n + ':' + i + '" data-lens="' + esc(q.lens) + '"' +
+        ' value="' + esc(ownVal) + '"' +
         ' placeholder="都不满意？写一个你自己的…">');
       h.push('</div>');
     });
@@ -1019,7 +1201,72 @@
     if (!open) $('seedText').textContent = state.seed;
   }
 
+  /* ---------- 轮次历史 ---------- */
+  function getRound(n) {
+    for (var i = 0; i < state.rounds.length; i++) if (state.rounds[i].n === n) return state.rounds[i];
+    return null;
+  }
+  function latestRound() {
+    var m = 0;
+    state.rounds.forEach(function (r) { if (r.n > m) m = r.n; });
+    return m;
+  }
+  function pickedIn(n) {
+    return state.order.filter(function (k) {
+      return state.picked[k] && (state.picked[k].round || 1) === n;
+    }).length;
+  }
+
+  function renderRounds() {
+    var el = $('rounds');
+    if (!el) return;
+    // 只有一轮的时候这条没有意义，别占地方
+    if (state.rounds.length < 2) { el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false;
+    el.innerHTML = state.rounds.map(function (r) {
+      var c = pickedIn(r.n);
+      return '<button type="button" class="rchip" data-round="' + r.n + '"' +
+        ' aria-pressed="' + (r.n === state.view ? 'true' : 'false') + '">' +
+        '第 ' + r.n + ' 轮' + (c ? '<span class="rn">' + c + '</span>' : '') +
+        '</button>';
+    }).join('');
+  }
+
+  function viewRound(n) {
+    var r = getRound(n);
+    if (!r) return;
+    state.view = n;
+    $('rnum').textContent = 'ROUND ' + n;
+    $('rtitle').textContent = n === 1 ? '七个镜头' : '换七个角度';
+    $('rsub').textContent = r.qs.length + ' 个问题 · 可多选';
+    var note = r.note || '';
+    if (n !== latestRound()) note = '你在回看第 ' + n + ' 轮，勾选的东西照样进墙。' + (note ? ' ' + note : '');
+    renderQuestions(r.qs, note, n);
+    renderRounds();
+    save();
+  }
+
   /* ---------- flow ---------- */
+  // 刷新后把页面摆回上次的样子。摆不齐（比如只剩墙没有轮次）就当没恢复，
+  // 老老实实停在输入起点那一步，别让人看到一个半截页面。
+  function bootRestore() {
+    if (!restore()) { renderWall(); return false; }   // 第一次来：把空墙的空状态先画上
+    document.querySelectorAll('.wild button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(+b.dataset.w === state.wild));
+    });
+    if (state.seed) $('seed').value = state.seed;
+
+    var cur = getRound(state.view);
+    if (!state.seed || !cur) { renderWall(); return false; }
+
+    $('main2').hidden = false;
+    showSeedArea(false);
+    viewRound(state.view);
+    renderWall();
+    if (state.result) showResult(state.result.n, state.result.text);
+    return true;
+  }
+
   function startRound(isFirst) {
     if (state.busy) return;
     if (!state.model) { openModelModal(); return toast('先接一个模型，不然它没法想'); }
@@ -1030,9 +1277,11 @@
     $('more').disabled = true;
     $('main2').hidden = false;
     showSeedArea(false);
+    state.view = state.round;
     $('rnum').textContent = 'ROUND ' + state.round;
-    $('rtitle').textContent = isFirst ? '七个镜头' : '换七个角度';
+    $('rtitle').textContent = (isFirst || state.round === 1) ? '七个镜头' : '换七个角度';
     $('rsub').textContent = '';
+    renderRounds();
     showThinking(isFirst ? '正在为你的那句话想七个角度…' : '换个方向再想七个…');
 
     askQuestions().then(function (text) {
@@ -1046,20 +1295,28 @@
       state.busy = false;
       $('go').disabled = false;
       $('more').disabled = false;
-      state.questions = r.qs;
-      $('rsub').textContent = r.qs.length + ' 个问题 · 可多选';
-      renderQuestions(r.qs, r.fallback
+      var note = r.fallback
         ? (r.err ? '模型那边出了点问题，先用内置题库顶上：' : '模型没答成标准格式，先用内置题库顶上：')
-        : '');
-      if (r.fallback && r.err) toast('模型报错了，先用内置题库跑通');
+        : '';
+      // 每一轮都留在 state.rounds 里：换轮之后还能翻回去捡漏
+      state.rounds = state.rounds.filter(function (x) { return x.n !== state.round; });
+      state.rounds.push({ n: state.round, qs: r.qs, note: note, at: Date.now() });
+      if (state.rounds.length > 20) state.rounds.shift();   // 别让 localStorage 无限长，20 轮足够用了
+      state.view = state.round;
+      $('rsub').textContent = r.qs.length + ' 个问题 · 可多选';
+      renderQuestions(r.qs, note, state.round);
+      renderRounds();
       renderWall();
+      if (r.fallback && r.err) toast('模型报错了，先用内置题库跑通');
     });
   }
 
   function moreRound() {
     if (state.busy) return;
     if (!state.model) { openModelModal(); return; }
-    state.round += 1;
+    // 从最新那轮往后数，不要从「正在看的那轮」数，不然回看旧轮会覆盖掉后面的题
+    state.round = latestRound() + 1;
+    state.view = state.round;
     startRound(false);
   }
 
@@ -1104,6 +1361,9 @@
       $('rstat').textContent = '好了';
       $('rcount').textContent = full.length + ' 字';
       window.__lastPrompt = full;
+      // 成品也存住：刷新回来还能复制，不至于又得花一次额度
+      state.result = { text: full, n: list.length, at: Date.now() };
+      saveNow();
     }).catch(function (e) {
       out.textContent = '';
       $('rstat').textContent = '出错了';
@@ -1116,7 +1376,14 @@
     });
   }
 
-  function showResult(n) {
+  function fmtTime(ts) {
+    if (!ts) return '';
+    var d = new Date(ts);
+    var p2 = function (x) { return (x < 10 ? '0' : '') + x; };
+    return (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日 ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
+  }
+
+  function showResult(n, text) {
     var w = $('resultWrap');
     w.hidden = false;
     w.innerHTML =
@@ -1137,6 +1404,13 @@
           '<span class="hint" style="margin-left:auto">用了你选的 ' + n + ' 个想法</span>' +
         '</div>' +
       '</div>';
+    // 传了 text 就是恢复上次的成品，不是正在写
+    if (text) {
+      $('out').textContent = text;
+      $('rstat').textContent = '上次合成的' + (state.result && state.result.at ? ' · ' + fmtTime(state.result.at) : '');
+      $('rcount').textContent = text.length + ' 字';
+      window.__lastPrompt = text;
+    }
     $('copyBtn').addEventListener('click', function () {
       clipboard(window.__lastPrompt || $('out').textContent || '').then(function () {
         toast('复制好了，去粘给 AI 吧');
@@ -1218,6 +1492,7 @@
       document.querySelectorAll('.wild button').forEach(function (x) {
         x.setAttribute('aria-pressed', String(x === b));
       });
+      save();
     });
   });
 
@@ -1231,8 +1506,14 @@
   }
 
   $('go').addEventListener('click', function () {
-    state.seed = $('seed').value.trim();
-    if (!state.seed) return toast('先写一句你想做的事，哪怕只有五个字');
+    var s = $('seed').value.trim();
+    if (!s) return toast('先写一句你想做的事，哪怕只有五个字');
+    // 墙会存住了，所以「重开一次」必须先问一句，别让人一条条攒的东西凭空消失
+    if ((state.order.length || state.rounds.length) &&
+        !window.confirm('这会开始新的一次发散：墙上 ' + state.order.length + ' 条想法、之前的 ' +
+          state.rounds.length + ' 轮题目都会清掉。\n\n想接着上一轮继续，就点下面那个「再来一轮（换角度）」。\n\n继续吗？')) return;
+    resetSession();
+    state.seed = s;
     state.round = 1;
     startRound(true);
   });
@@ -1262,7 +1543,7 @@
     $('wall').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
-  // 选项：可多选
+  // 选项：可多选。轮次从 key 里取——回看第 1 轮时勾的东西要记在第 1 轮名下
   $('qwrap').addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('.opt') : null;
     if (!b) return;
@@ -1271,11 +1552,12 @@
       dropPick(k);
       b.setAttribute('aria-pressed', 'false');
     } else {
-      state.picked[k] = { text: b.textContent.trim(), lens: b.dataset.lens, round: state.round };
+      state.picked[k] = { text: b.textContent.trim(), lens: b.dataset.lens, round: +String(k).split(':')[0] || 1 };
       state.order.push(k);
       b.setAttribute('aria-pressed', 'true');
     }
     renderWall();
+    renderRounds();
   });
 
   // 自填
@@ -1285,26 +1567,35 @@
     var k = inp.dataset.key + ':own';
     var v = inp.value.trim();
     if (v) {
-      state.picked[k] = { text: v, lens: inp.dataset.lens, round: state.round, own: true };
+      state.picked[k] = {
+        text: v, lens: inp.dataset.lens,
+        round: +String(inp.dataset.key).split(':')[0] || 1,
+        own: true
+      };
       if (state.order.indexOf(k) < 0) state.order.push(k);
     } else {
       dropPick(k);
     }
     renderWall();
+    renderRounds();
   });
 
-  // 想法墙
+  // 想法墙：动作（改/删/挪）优先，剩下的点击才是「选中待焊」
   $('wbody').addEventListener('click', function (e) {
-    var del = e.target.closest ? e.target.closest('[data-del]') : null;
-    var sp = e.target.closest ? e.target.closest('.spark') : null;
-    if (!sp) return;
-    var k = sp.dataset.key;
-    if (del) {
-      dropPick(k);
-      syncOpts();
-      renderWall();
-      return;
+    var card = e.target.closest ? e.target.closest('.spark') : null;
+    if (!card) return;
+    var k = card.dataset.key;
+    var act = e.target.closest('.sact');
+    if (act) {
+      e.preventDefault();
+      var a = act.dataset.act;
+      if (a === 'del') removeSpark(k);
+      else if (a === 'up') moveSpark(k, -1);
+      else if (a === 'down') moveSpark(k, 1);
+      else if (a === 'edit') startEdit(k);
+      return;                       // 拖动手柄没有 data-act，点它什么也不做
     }
+    if (editingKey === k) return;    // 正在改这条，点字不是要选中
     var i = state.marks.indexOf(k);
     if (i >= 0) state.marks.splice(i, 1);
     else {
@@ -1314,17 +1605,94 @@
     renderWall();
   });
 
+  // 编辑框：回车存、Esc 撤、点别处也存（commitEdit 只换这一条，不重画墙，所以点击不会落空）
+  $('wbody').addEventListener('keydown', function (e) {
+    var ta = e.target.closest ? e.target.closest('.sedit') : null;
+    if (!ta) return;
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); commitEdit(ta); }
+    else if (e.key === 'Escape') { e.preventDefault(); editingKey = null; renderWall(); }
+  });
+  $('wbody').addEventListener('focusout', function (e) {
+    var ta = e.target.closest ? e.target.closest('.sedit') : null;
+    if (!ta || !editingKey) return;
+    commitEdit(ta);   // 点别处就存，不弹确认
+  });
+
+  /* 拖拽排序：HTML5 拖放在手机浏览器不认，手机用上面那两个箭头；
+     两条路最后都改 state.order，然后统一重画 */
+  var dragKey = null;
+  $('wbody').addEventListener('dragstart', function (e) {
+    var h = e.target.closest ? e.target.closest('.sdrag') : null;
+    if (!h) return;
+    var card = h.closest('.spark');
+    if (!card) { e.preventDefault(); return; }
+    dragKey = card.dataset.key;
+    card.classList.add('dragging');
+    try {
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', dragKey);
+      e.dataTransfer.setDragImage(card, 16, 12);
+    } catch (_) { /* 没有 setDragImage 也能拖，只是拖影小一点 */ }
+  });
+  $('wbody').addEventListener('dragover', function (e) {
+    if (!dragKey) return;
+    e.preventDefault();
+    var el = $('wbody').querySelector('.spark.dragging');
+    var over = e.target.closest ? e.target.closest('.spark') : null;
+    if (!el || !over || over === el) return;
+    var r = over.getBoundingClientRect();
+    // 超过另一半高度就插到后面，这样上下拖都有反馈
+    over.parentNode.insertBefore(el, (e.clientY > r.top + r.height / 2) ? over.nextSibling : over);
+  });
+  function endDrag() {
+    if (!dragKey) return;
+    dragKey = null;
+    var keys = Array.prototype.map.call($('wbody').querySelectorAll('.spark'), function (el) {
+      return el.dataset.key;
+    });
+    var clean = keys.filter(function (k) { return state.picked[k]; });
+    if (clean.length === state.order.length) state.order = clean;   // 数量对不上就放弃这次拖动，别把顺序弄乱
+    renderWall();
+  }
+  $('wbody').addEventListener('dragend', endDrag);
+  $('wbody').addEventListener('drop', function (e) { e.preventDefault(); endDrag(); });
+
+  // 轮次条：翻回之前的某一轮
+  $('rounds').addEventListener('click', function (e) {
+    var chip = e.target.closest ? e.target.closest('.rchip') : null;
+    if (!chip) return;
+    viewRound(+chip.dataset.round);
+  });
+
   $('clearMarks').addEventListener('click', function () {
     state.marks = [];
     renderWall();
+  });
+
+  $('wclear').addEventListener('click', function () {
+    if (!state.order.length && !state.rounds.length) return toast('墙本来就是空的');
+    if (!window.confirm('清空想法墙和所有轮次？这一步退不回去。')) return;
+    resetSession();
+    toSeed();
+    toast('清空了，起点还留着');
   });
 
   $('compose').addEventListener('click', composePrompt);
   $('mix').addEventListener('click', mixSparks);
 
   /* ---------- boot ---------- */
+  // 先把上次的东西摆回去，再处理模型；顺序反了会闪一下空墙
+  var restored = bootRestore();
+  window.addEventListener('beforeunload', saveNow);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) saveNow(); });
+
   loadModel().then(function () {
     if (!state.model) setTimeout(function () { toast('第一次用？点右上角接模型，选智谱不花钱'); }, 800);
+    else if (restored && state.order.length) {
+      setTimeout(function () {
+        toast('上次的 ' + state.order.length + ' 条想法还在墙上');
+      }, 700);
+    }
   });
 })();
 </script>
