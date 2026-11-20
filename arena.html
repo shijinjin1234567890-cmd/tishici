@@ -56,7 +56,7 @@
   @media(max-width:620px){main{padding:24px 13px 100px}}
 
   .hero h1{font-size:25px;line-height:1.32;margin:0 0 8px;letter-spacing:-.02em;font-weight:680}
-  .hero p{margin:0;color:var(--dim);font-size:14px;max-width:640px}
+  .hero p{margin:0;color:var(--dim);font-size:14px;max-width:680px}
   @media(max-width:620px){.hero h1{font-size:20px}.hero p{font-size:13px}}
 
   .step{margin-top:26px}
@@ -87,37 +87,105 @@
   .btn:disabled{opacity:.55;cursor:not-allowed}
   .tiny{font-size:12px;color:var(--dim)}
 
+  /* 栏数切换 */
+  .lbar{display:flex;align-items:center;gap:10px;margin:26px 0 11px;flex-wrap:wrap}
+  .lbar .slabel{margin:0}
+  .seg{display:inline-flex;gap:2px;padding:3px;border-radius:10px;background:var(--card2);border:1px solid var(--line)}
+  .seg button{font-size:12.5px;padding:5px 12px;border-radius:8px;color:var(--dim);transition:.14s}
+  .seg button[aria-pressed="true"]{background:var(--card);color:var(--text);font-weight:600;
+       box-shadow:0 1px 3px rgba(0,0,0,.08)}
+
   /* lanes */
-  .lanes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px;align-items:stretch}
-  @media(max-width:980px){.lanes{grid-template-columns:1fr}}
+  .lanes{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:12px;align-items:stretch}
+  @media(max-width:980px){.lanes{grid-template-columns:1fr !important}}
   .lane{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;
         display:flex;flex-direction:column;box-shadow:var(--shadow);transition:.18s}
   .lane.won{border-color:var(--accent);box-shadow:0 0 0 1.5px var(--accent),var(--shadow)}
   .lane.err{border-color:color-mix(in srgb,var(--warn) 50%,var(--line))}
-  .lhead{display:flex;align-items:center;gap:7px;padding:10px 12px;border-bottom:1px solid var(--line);
+  .lhead{display:flex;align-items:center;gap:6px;padding:9px 10px;border-bottom:1px solid var(--line);
          background:var(--card2)}
-  .lnum{font-size:11px;font-weight:700;color:var(--dim);width:15px;flex:none}
+  .lnum{font-size:11px;font-weight:700;color:var(--dim);width:13px;flex:none}
   .lmodel{flex:1;min-width:0;border:none;outline:none;background:transparent;font-size:12.5px;
-          font-weight:600;letter-spacing:-.01em}
+          font-weight:600;letter-spacing:-.01em;padding:2px 0}
   .lmodel:focus{color:var(--accent)}
+  .lcfg-btn{width:22px;height:22px;border-radius:6px;color:var(--dim);display:flex;align-items:center;
+            justify-content:center;flex:none;font-size:13px;line-height:1}
+  .lcfg-btn:hover{background:var(--card);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+  .lcfg-btn.on{color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent-line)}
   .lstat{font-size:11px;color:var(--dim);white-space:nowrap;flex:none}
-  .lout{flex:1;min-height:230px;width:100%;border:none;outline:none;background:transparent;
+  .lanes[data-cols="4"] .lstat{font-size:10.5px}
+  .lanes[data-cols="4"] .lmodel{font-size:12px}
+  .lout{flex:1;min-height:220px;width:100%;border:none;outline:none;background:transparent;
         padding:12px;font-size:13px;line-height:1.72;resize:vertical}
+  .lanes[data-cols="4"] .lout{font-size:12.5px;padding:10px;min-height:250px}
   .lout::placeholder{color:color-mix(in srgb,var(--dim) 70%,transparent)}
   .lfoot{display:flex;align-items:center;gap:2px;padding:7px 9px;border-top:1px solid var(--line);
          font-size:11.5px;color:var(--dim);flex-wrap:wrap}
   .lfoot .link{font-size:11.5px;padding:4px 6px}
   .lfoot .link.win:hover{color:var(--accent);background:var(--accent-soft)}
   .lane.won .lfoot .link.win{color:var(--accent);font-weight:650}
+  .lmeta{font-size:11px;color:var(--dim)}
 
-  /* rank */
+  /* 每栏的服务商配置 */
+  .lcfg{padding:9px 10px;border-bottom:1px solid var(--line);background:var(--card2);
+        display:flex;flex-direction:column;gap:6px}
+  .lcfg .row{display:flex;gap:6px}
+  .lcfg select,.lcfg input{min-width:0;border:1px solid var(--line);border-radius:7px;background:var(--card);
+        padding:5px 7px;font-size:11.5px;outline:none}
+  .lcfg select:focus,.lcfg input:focus{border-color:var(--accent-line)}
+  .lcfg select{flex:none;max-width:104px}
+  .lcfg input{flex:1}
+  .lcfg .hint{font-size:10.5px;color:var(--dim);line-height:1.55}
+  .lcfg .hint b{color:var(--warn);font-weight:600}
+
+  /* 打分 */
+  .lscore{padding:8px 10px 10px;border-top:1px solid var(--line);background:var(--card2);
+          display:flex;flex-direction:column;gap:5px}
+  .srow{display:flex;align-items:center;gap:7px}
+  .slab{font-size:11px;color:var(--dim);width:52px;flex:none}
+  .dots{display:flex;gap:3px}
+  .dotb{width:17px;height:17px;border-radius:5px;border:1px solid var(--line);background:var(--card);flex:none;
+        transition:.1s}
+  .dotb:hover{border-color:var(--accent-line);background:var(--accent-soft)}
+  .dotb.on{background:var(--accent);border-color:var(--accent)}
+
+  /* 榜单 */
   .rank{margin-top:30px}
-  .rankbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;
+  .rankbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 16px;
            display:flex;flex-direction:column;gap:9px;box-shadow:var(--shadow)}
   .rrow{display:flex;align-items:center;gap:10px;font-size:12.5px}
-  .rname{width:170px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dim)}
-  .rbar{height:7px;border-radius:999px;background:var(--accent);opacity:.85;min-width:3px;transition:.3s}
-  .rwin{font-size:11.5px;color:var(--dim);flex:none}
+  .rpos{width:16px;flex:none;color:var(--dim);font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+  .rname{width:160px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rtrack{flex:1;min-width:40px;height:7px;border-radius:999px;background:var(--line);overflow:hidden}
+  .rbar{display:block;height:7px;border-radius:999px;background:var(--accent);opacity:.85;min-width:3px;transition:.3s}
+  .rscore{width:44px;flex:none;text-align:right;font-weight:650;font-variant-numeric:tabular-nums}
+  .rmeta{width:104px;flex:none;text-align:right;font-size:11px;color:var(--dim)}
+  @media(max-width:620px){
+    .rname{width:86px}.rmeta{width:0;display:none}.rscore{width:38px}
+  }
+
+  /* 历史 */
+  .hist{margin-top:30px}
+  .hlist{display:flex;flex-direction:column;gap:8px}
+  .hitem{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden;box-shadow:var(--shadow)}
+  .hhead{display:flex;align-items:center;gap:9px;padding:10px 13px;cursor:pointer;font-size:12.5px}
+  .hhead:hover{background:var(--card2)}
+  .htime{color:var(--dim);flex:none;font-variant-numeric:tabular-nums;font-size:11.5px}
+  .huse{flex:none;font-size:10.5px;padding:1px 6px;border-radius:5px;background:var(--accent-soft);
+        color:var(--accent);border:1px solid var(--accent-line)}
+  .hideal{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dim)}
+  .hwin{flex:none;font-weight:600;font-size:12px}
+  .hbody{display:none;padding:2px 13px 13px;border-top:1px solid var(--line)}
+  .hitem.open .hbody{display:block}
+  .hcell{margin-top:11px}
+  .hname{font-size:11.5px;color:var(--dim);margin-bottom:4px;display:flex;gap:7px;align-items:center}
+  .hname b{color:var(--text);font-weight:650;font-size:12px}
+  .hname .badge{font-size:10px;padding:0 5px;border-radius:4px;background:var(--accent-soft);
+        color:var(--accent);border:1px solid var(--accent-line)}
+  .htext{font-size:12.5px;line-height:1.7;white-space:pre-wrap;background:var(--card2);
+         border-radius:8px;padding:9px 11px;max-height:190px;overflow:auto}
+  .hempty{font-size:12.5px;color:var(--dim);padding:14px;text-align:center;border:1px dashed var(--line);
+          border-radius:12px}
 
   #toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);z-index:99;
          background:#18181b;color:#fff;font-size:13px;padding:9px 15px;border-radius:10px;
@@ -137,7 +205,7 @@
       <span class="tag">多模型</span>
     </div>
     <span class="spacer"></span>
-    <a class="pill" id="modelPill" href="/" title="点这里回首页改模型配置">
+    <a class="pill" id="modelPill" href="/" title="点这里回首页改默认模型">
       <span class="dot off" id="dot"></span><b id="modelName">未配置</b>
     </a>
     <a class="link" href="/">回首页</a>
@@ -146,8 +214,8 @@
 
 <main>
   <div class="hero">
-    <h1>同一句话，三个模型各写一版。</h1>
-    <p>并排跑，谁写得好你说了算。点「这版最好」，它会记住战绩。三栏共用你首页配的那个 Key，只换模型名。</p>
+    <h1>同一句话，几个模型各写一版。</h1>
+    <p>并排跑，你挑出最好的那版，它按 Elo 记分。<br>每栏能单独选服务商和 Key，智谱、硅基流动、DeepSeek 可以同台比。</p>
   </div>
 
   <section class="step">
@@ -165,26 +233,41 @@
       <button data-u="video" aria-pressed="false">视频提示词</button>
     </div>
     <div class="actions">
-      <button class="btn primary" id="run">三个一起跑</button>
+      <button class="btn primary" id="run">三栏一起跑</button>
       <button class="btn ghost" id="stop" hidden>停下</button>
-      <span class="tiny" id="cost">三栏各算一次调用，就是三份额度</span>
+      <span class="tiny" id="cost">每栏各算一次调用，就是几份额度</span>
     </div>
   </section>
 
-  <section class="lanes" id="lanes"></section>
+  <div class="lbar">
+    <div class="slabel"><span class="num">2</span>谁上场</div>
+    <span class="spacer"></span>
+    <div class="seg" id="cols">
+      <button data-c="2">2 栏</button>
+      <button data-c="3">3 栏</button>
+      <button data-c="4">4 栏</button>
+    </div>
+  </div>
+
+  <section class="lanes" id="lanes" data-cols="3"></section>
 
   <section class="rank" id="rankWrap" hidden>
-    <div class="slabel"><span class="num">2</span>谁赢得多
-      <span class="spacer"></span>
-      <button class="link" id="resetRank" style="font-size:11.5px">清零</button>
+    <div class="slabel"><span class="num">3</span>积分榜
+      <span class="tiny" style="font-weight:400">赢强的加分多，输弱的扣得多</span>
     </div>
     <div class="rankbox" id="rank"></div>
+  </section>
+
+  <section class="hist" id="histWrap" hidden>
+    <div class="slabel"><span class="num">4</span>历史对战
+      <span class="spacer"></span>
+      <button class="link" id="clearHist" style="font-size:11.5px">全部删掉</button>
+    </div>
+    <div class="hlist" id="hist"></div>
   </section>
 </main>
 
 <div id="toast"></div>
-
-<datalist id="modelList"></datalist>
 
 <script>
 (function () {
@@ -193,24 +276,45 @@
   var $ = function (id) { return document.getElementById(id); };
   var LS_MODEL = 'po:simple:model';
   var LS_PLAYERS = 'po:arena:players';
-  var LS_RANK = 'po:arena:rank';
+  var LS_HIST = 'po:arena:history';
   var LS_USE = 'po:arena:use';
+  var LS_COLS = 'po:arena:cols';
+  var MAX_HIST = 100;
+  var K = 32;
 
-  var SUGGEST = {
-    zhipu: ['glm-4-flash', 'glm-4-air', 'glm-4-plus', 'glm-4-long'],
-    deepseek: ['deepseek-chat', 'deepseek-reasoner'],
-    openai: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini', 'gpt-4.1'],
-    siliconflow: ['Qwen/Qwen2.5-7B-Instruct', 'deepseek-ai/DeepSeek-V3', 'THUDM/glm-4-9b-chat'],
-    moonshot: ['moonshot-v1-8k', 'moonshot-v1-32k'],
-    qwen: ['qwen-plus', 'qwen-turbo', 'qwen-max'],
-    custom: []
-  };
+  // 服务商在这里以「地址 + 常用型号」的形式列一遍，跨厂商 PK 靠它
+  var PROVIDERS = [
+    { id: 'inherit', name: '沿用首页', base: '', models: [] },
+    { id: 'zhipu', name: '智谱', base: 'https://open.bigmodel.cn/api/paas/v4',
+      models: ['glm-4-flash', 'glm-4-air', 'glm-4-plus', 'glm-4-long'] },
+    { id: 'siliconflow', name: '硅基流动', base: 'https://api.siliconflow.cn/v1',
+      models: ['Qwen/Qwen3-8B', 'deepseek-ai/DeepSeek-V3', 'THUDM/GLM-4-9B-0414', 'Qwen/Qwen2.5-72B-Instruct'] },
+    { id: 'deepseek', name: 'DeepSeek', base: 'https://api.deepseek.com/v1',
+      models: ['deepseek-chat', 'deepseek-reasoner'] },
+    { id: 'dashscope', name: '通义千问', base: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+      models: ['qwen-plus', 'qwen-turbo', 'qwen-max'] },
+    { id: 'moonshot', name: 'Kimi', base: 'https://api.moonshot.cn/v1',
+      models: ['kimi-k2-turbo-preview', 'moonshot-v1-8k'] },
+    { id: 'volc', name: '火山方舟', base: 'https://ark.cn-beijing.volces.com/api/v3', models: [] },
+    { id: 'openai', name: 'OpenAI', base: 'https://api.openai.com/v1',
+      models: ['gpt-4o-mini', 'gpt-4o'] },
+    { id: 'custom', name: '自定义', base: '', models: [] }
+  ];
+
+  var SCORE_DIM = [
+    { k: 'fit', label: '贴合需求' },
+    { k: 'useful', label: '能直接用' },
+    { k: 'expr', label: '表达清楚' }
+  ];
 
   var cfg = null;
   var use = 'text';
-  var players = ['', '', ''];
+  var cols = 3;
+  var players = [];
   var running = [];
-  var rank = {};
+  var current = null;   // 当前这一轮
+  var hist = [];
+  var eloMap = {};
 
   /* ---------- utils ---------- */
   function esc(s) {
@@ -223,7 +327,7 @@
     t.textContent = msg;
     t.classList.add('on');
     clearTimeout(t._tm);
-    t._tm = setTimeout(function () { t.classList.remove('on'); }, 2400);
+    t._tm = setTimeout(function () { t.classList.remove('on'); }, 2600);
   }
   function clipboard(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
@@ -239,6 +343,17 @@
     var s = Math.max(1, Math.round((Date.now() - t0) / 1000));
     return s + ' 秒';
   }
+  function fmtTime(ts) {
+    var d = new Date(ts);
+    var p = function (n) { return ('0' + n).slice(-2); };
+    return (d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function provOf(id) {
+    return PROVIDERS.filter(function (x) { return x.id === id; })[0] || PROVIDERS[0];
+  }
+  function useLabel(u) {
+    return u === 'image' ? '画图' : (u === 'video' ? '视频' : '写提示词');
+  }
 
   /* ---------- 配置 ---------- */
   function loadCfg() {
@@ -251,44 +366,80 @@
   function paintPill() {
     $('modelName').textContent = cfg ? (cfg.label || cfg.model) : '未配置';
     $('dot').className = 'dot' + (cfg ? '' : ' off');
-    $('modelPill').href = '/';
-    $('modelPill').title = cfg ? ('当前用：' + cfg.model + '（点这里回首页改）') : '还没配模型，点这里去配';
+    $('modelPill').title = cfg ? ('首页默认：' + cfg.model + '（点这里去改）') : '还没配模型，点这里去配';
   }
 
-  function fillSuggest() {
-    var p = (cfg && cfg.provider) || 'custom';
-    var list = SUGGEST[p] || SUGGEST.custom;
-    if (cfg && cfg.model && list.indexOf(cfg.model) < 0) list = [cfg.model].concat(list);
-    $('modelList').innerHTML = list.map(function (m) { return '<option value="' + esc(m) + '">'; }).join('');
+  function blankPlayer(model) {
+    return { model: model || '', provider: 'inherit', apiKey: '', baseURL: '' };
+  }
+
+  function normalizePlayer(x) {
+    if (typeof x === 'string') return blankPlayer(x);
+    if (!x || typeof x !== 'object') return blankPlayer('');
+    return {
+      model: String(x.model || ''),
+      provider: x.provider && provOf(x.provider).id === x.provider ? x.provider : 'inherit',
+      apiKey: String(x.apiKey || ''),
+      baseURL: String(x.baseURL || '')
+    };
   }
 
   function defaultPlayers() {
-    var list = ((cfg && SUGGEST[cfg.provider]) || []).filter(Boolean);
-    if (cfg && cfg.model && list.indexOf(cfg.model) < 0) list = [cfg.model].concat(list);
-    return [
-      (cfg && cfg.model) || list[0] || '',
-      list[1] || list[0] || '',
-      list[2] || list[1] || list[0] || ''
-    ];
+    var list = [];
+    if (cfg && cfg.model) list.push(cfg.model);
+    provOf(cfg && cfg.provider).models.forEach(function (m) {
+      if (list.indexOf(m) < 0) list.push(m);
+    });
+    if (!list.length) list = [''];
+    while (list.length < 3) list.push(list[0]);
+    return list.slice(0, 3).map(function (m) { return blankPlayer(m); });
   }
 
   function loadState() {
     try {
       var p = JSON.parse(localStorage.getItem(LS_PLAYERS) || 'null');
-      if (p && p.length === 3) players = p.map(String);
-      var r = JSON.parse(localStorage.getItem(LS_RANK) || 'null');
-      if (r && typeof r === 'object') rank = r;
+      if (Array.isArray(p) && p.length >= 2 && p.length <= 4) players = p.map(normalizePlayer);
+      var h = JSON.parse(localStorage.getItem(LS_HIST) || 'null');
+      if (Array.isArray(h)) hist = h.filter(function (x) { return x && x.entries; });
       var u = localStorage.getItem(LS_USE);
       if (u === 'image' || u === 'video') use = u;
+      var c = Number(localStorage.getItem(LS_COLS));
+      if (c >= 2 && c <= 4) cols = c;
     } catch (e) { /* ignore */ }
-    if (!players[0] && !players[1] && !players[2]) players = defaultPlayers();
+    if (!players.length) players = defaultPlayers();
+    if (players.length !== cols) cols = players.length;
   }
 
   function savePlayers() {
     try { localStorage.setItem(LS_PLAYERS, JSON.stringify(players)); } catch (e) { /* ignore */ }
   }
-  function saveRank() {
-    try { localStorage.setItem(LS_RANK, JSON.stringify(rank)); } catch (e) { /* ignore */ }
+  function saveHist() {
+    try { localStorage.setItem(LS_HIST, JSON.stringify(hist)); } catch (e) { /* ignore */ }
+  }
+
+  // 这一栏到底用哪个地址 / Key / 模型名
+  function resolveCfg(p, i) {
+    var prov = provOf(p.provider);
+    var base, key;
+    if (p.provider === 'inherit' || !p.provider) {
+      if (!cfg) return { err: '还没配模型。先回首页配一个，或点第 ' + (i + 1) + ' 栏的齿轮单独填' };
+      base = cfg.baseURL;
+      key = cfg.apiKey;
+    } else {
+      base = (p.baseURL || '').trim() || prov.base;
+      key = (p.apiKey || '').trim();
+      if (!key && cfg && cfg.baseURL && cfg.baseURL.replace(/\/+$/, '') === base.replace(/\/+$/, '')) key = cfg.apiKey;
+      if (!key) return { err: '这栏用的是' + prov.name + '，要填它家的 Key' };
+    }
+    if (!base) return { err: '这栏没填接口地址' };
+    if (!p.model || !p.model.trim()) return { err: '这栏没填模型名' };
+    return { baseURL: base, apiKey: key, model: p.model.trim(), label: prov.name };
+  }
+
+  // 榜单上的唯一标识：服务商 + 模型名，避免同名模型串在一起
+  function playerKey(p) {
+    var provId = (p.provider === 'inherit' || !p.provider) ? ((cfg && cfg.provider) || 'custom') : p.provider;
+    return provId + '::' + (p.model || '').trim();
   }
 
   /* ---------- 系统提示词 ---------- */
@@ -389,67 +540,365 @@
     return s;
   }
 
-  /* ---------- 渲染 ---------- */
+  /* ---------- 渲染：栏 ---------- */
   function renderLanes() {
-    $('lanes').innerHTML = players.map(function (m, i) {
+    $('lanes').style.setProperty('--cols', String(cols));
+    $('lanes').dataset.cols = cols;
+
+    $('lanes').innerHTML = players.map(function (p, i) {
+      var prov = provOf(p.provider);
+      var ph = prov.models.length ? prov.models.slice(0, 3).join(' / ') : '填模型名';
       return '<div class="lane" data-i="' + i + '">' +
         '<div class="lhead">' +
           '<span class="lnum">' + (i + 1) + '</span>' +
-          '<input class="lmodel" list="modelList" spellcheck="false" value="' + esc(m) + '" placeholder="填模型名">' +
+          '<input class="lmodel" spellcheck="false" value="' + esc(p.model) + '" placeholder="' + esc(ph) + '">' +
+          '<button class="lcfg-btn" data-cfg title="服务商 / Key / 接口地址">&#9881;</button>' +
           '<span class="lstat" data-stat>待跑</span>' +
         '</div>' +
+
+        '<div class="lcfg" hidden>' +
+          '<div class="row">' +
+            '<select data-prov>' + PROVIDERS.map(function (x) {
+              return '<option value="' + x.id + '"' + (x.id === p.provider ? ' selected' : '') + '>' + esc(x.name) + '</option>';
+            }).join('') + '</select>' +
+            '<input data-key type="password" autocomplete="off" placeholder="Key（空=用首页那个）" value="' + esc(p.apiKey) + '">' +
+          '</div>' +
+          '<input data-base placeholder="接口地址（一般不用填）" value="' + esc(p.baseURL) + '">' +
+          '<div class="hint" data-hint></div>' +
+        '</div>' +
+
         '<textarea class="lout" spellcheck="false" placeholder="结果会出现在这里"></textarea>' +
+
         '<div class="lfoot">' +
           '<span class="lmeta" data-meta></span>' +
           '<span class="spacer"></span>' +
           '<button class="link" data-copy>复制</button>' +
+          '<button class="link" data-score>评分</button>' +
           '<button class="link win" data-win>这版最好</button>' +
+        '</div>' +
+
+        '<div class="lscore" hidden>' +
+          SCORE_DIM.map(function (d) {
+            return '<div class="srow"><span class="slab">' + d.label + '</span><span class="dots" data-d="' + d.k + '">' +
+              [1, 2, 3, 4, 5].map(function (v) {
+                return '<button class="dotb" data-v="' + v + '" title="' + v + ' 分"></button>';
+              }).join('') + '</span></div>';
+          }).join('') +
         '</div>' +
       '</div>';
     }).join('');
 
     Array.prototype.forEach.call($('lanes').querySelectorAll('.lane'), function (lane) {
       var i = Number(lane.dataset.i);
-      lane.querySelector('.lmodel').addEventListener('input', function () {
-        players[i] = this.value.trim();
-        savePlayers();
+      bindLane(lane, i);
+    });
+
+    $('run').textContent = cols === 2 ? '两栏一起跑' : (cols === 4 ? '四栏一起跑' : '三栏一起跑');
+    $('cost').textContent = '每栏各算一次调用，就是 ' + cols + ' 份额度';
+
+    // 栏数变了以后，把还在的评分重新画上
+    players.forEach(function (_, i) { paintScore(i); });
+  }
+
+  function bindLane(lane, i) {
+    var p = players[i];
+    var provSel = lane.querySelector('[data-prov]');
+    var keyIn = lane.querySelector('[data-key]');
+    var baseIn = lane.querySelector('[data-base]');
+    var hint = lane.querySelector('[data-hint]');
+    var modelIn = lane.querySelector('.lmodel');
+
+    function paintHint() {
+      var prov = provOf(p.provider);
+      if (p.provider === 'inherit') {
+        hint.innerHTML = cfg
+          ? '用首页那套：' + esc(cfg.baseURL) + '（' + esc(cfg.label || cfg.model) + '）'
+          : '<b>首页还没配模型</b>，要在这里单独填服务商和 Key。';
+      } else if (p.apiKey.trim()) {
+        hint.innerHTML = '用 ' + esc(prov.name) + ' 自己的 Key，只有这个浏览器知道。';
+      } else if (cfg && cfg.baseURL && cfg.baseURL.replace(/\/+$/, '') === ((p.baseURL || prov.base) || '').replace(/\/+$/, '')) {
+        hint.innerHTML = '和首页同一家，直接用首页的 Key。';
+      } else {
+        hint.innerHTML = '<b>' + esc(prov.name) + ' 需要单独的 Key</b>，不填这一栏会跑不起来。';
+      }
+      baseIn.hidden = p.provider === 'inherit';
+      if (!baseIn.hidden) baseIn.placeholder = prov.base ? ('默认 ' + prov.base) : '接口地址（必填）';
+    }
+
+    modelIn.addEventListener('input', function () {
+      players[i].model = this.value.trim();
+      savePlayers();
+    });
+
+    lane.querySelector('[data-cfg]').addEventListener('click', function () {
+      var box = lane.querySelector('.lcfg');
+      box.hidden = !box.hidden;
+      this.classList.toggle('on', !box.hidden);
+      if (!box.hidden) paintHint();
+    });
+
+    provSel.addEventListener('change', function () {
+      var oldList = provOf(players[i].provider).models;
+      var cur = players[i].model;
+      players[i].provider = this.value;
+      var prov = provOf(this.value);
+      // 只有当前模型名属于「上一家的型号」或者空着，才换成新家的默认，手填的模型名不动
+      if (!cur || oldList.indexOf(cur) >= 0) {
+        if (prov.models.length) {
+          players[i].model = prov.models[0];
+          modelIn.value = prov.models[0];
+        }
+      }
+      modelIn.placeholder = prov.models.length ? prov.models.slice(0, 3).join(' / ') : '填模型名';
+      savePlayers();
+      paintHint();
+    });
+
+    keyIn.addEventListener('input', function () {
+      players[i].apiKey = this.value.trim();
+      savePlayers();
+    });
+    baseIn.addEventListener('input', function () {
+      players[i].baseURL = this.value.trim();
+      savePlayers();
+    });
+
+    lane.querySelector('[data-copy]').addEventListener('click', function () {
+      var v = lane.querySelector('.lout').value.trim();
+      if (!v) return toast('这栏还没内容');
+      clipboard(v).then(function () { toast('第 ' + (i + 1) + ' 栏已复制'); },
+        function () { toast('复制失败，手动选中吧'); });
+    });
+
+    // 打分：点一下开面板，点同一个分再点一次取消
+    var scoreBtn = lane.querySelector('[data-score]');
+    var scoreBox = lane.querySelector('.lscore');
+    scoreBtn.addEventListener('click', function () {
+      scoreBox.hidden = !scoreBox.hidden;
+    });
+    Array.prototype.forEach.call(lane.querySelectorAll('.dotb'), function (dot) {
+      dot.addEventListener('click', function () {
+        var dim = dot.parentNode.dataset.d;
+        var v = Number(dot.dataset.v);
+        var cur = getScore(i);
+        cur[dim] = (cur[dim] === v) ? 0 : v;
+        setScore(i, cur);
       });
-      lane.querySelector('[data-copy]').addEventListener('click', function () {
-        var v = lane.querySelector('.lout').value.trim();
-        if (!v) return toast('这栏还没内容');
-        clipboard(v).then(function () { toast('第 ' + (i + 1) + ' 栏已复制'); },
-          function () { toast('复制失败，手动选中吧'); });
+    });
+
+    lane.querySelector('[data-win]').addEventListener('click', function () {
+      var out = lane.querySelector('.lout').value.trim();
+      if (!out) return toast('这栏还没有结果，没法评');
+      if (!current) return toast('先跑一轮再评');
+      current.winnerIdx = i;
+      commitRound();
+      Array.prototype.forEach.call($('lanes').querySelectorAll('.lane'), function (l) {
+        l.classList.remove('won');
       });
-      lane.querySelector('[data-win]').addEventListener('click', function () {
-        var name = (players[i] || '').trim() || ('第 ' + (i + 1) + ' 位');
-        var out = lane.querySelector('.lout').value.trim();
-        if (!out) return toast('这栏还没有结果，没法评');
-        rank[name] = (rank[name] || 0) + 1;
-        saveRank();
-        paintRank();
-        Array.prototype.forEach.call($('lanes').querySelectorAll('.lane'), function (l) {
-          l.classList.remove('won');
-        });
-        lane.classList.add('won');
-        toast('记上了：' + name + ' 加一胜');
+      lane.classList.add('won');
+      toast('记上了：' + (players[i].model || ('第 ' + (i + 1) + ' 位')) + ' 赢一次');
+    });
+
+    paintHint();
+  }
+
+  /* ---------- 打分 ---------- */
+  function getScore(i) {
+    if (current && current.entries[i]) return current.entries[i].score || { fit: 0, useful: 0, expr: 0 };
+    return { fit: 0, useful: 0, expr: 0 };
+  }
+
+  function setScore(i, s) {
+    if (!current || !current.entries[i]) return toast('先跑一轮才能打分');
+    current.entries[i].score = s;
+    paintScore(i);
+    if (current.winnerIdx != null) {
+      commitRound();   // 已经评过最好，顺手把分数更新进去
+    } else if (!current.warned) {
+      current.warned = true;
+      toast('分数先记着；点「这版最好」才会连同这一轮存进历史');
+    }
+  }
+
+  function paintScore(i) {
+    var lane = $('lanes').querySelector('.lane[data-i="' + i + '"]');
+    if (!lane) return;
+    var s = getScore(i);
+    Array.prototype.forEach.call(lane.querySelectorAll('.dots'), function (group) {
+      var dim = group.dataset.d;
+      Array.prototype.forEach.call(group.querySelectorAll('.dotb'), function (b) {
+        b.classList.toggle('on', Number(b.dataset.v) <= (s[dim] || 0));
+      });
+    });
+    var btn = lane.querySelector('[data-score]');
+    var avg = avgScore(s);
+    btn.textContent = avg == null ? '评分' : '评分 ' + avg.toFixed(1);
+    btn.title = '贴合 ' + (s.fit || 0) + ' · 可用 ' + (s.useful || 0) + ' · 表达 ' + (s.expr || 0);
+  }
+
+  function avgScore(s) {
+    if (!s) return null;
+    var v = [s.fit, s.useful, s.expr].filter(function (x) { return x > 0; });
+    if (!v.length) return null;
+    return v.reduce(function (a, b) { return a + b; }, 0) / v.length;
+  }
+
+  /* ---------- 一轮的结果 ---------- */
+  function newRound(idea, extra) {
+    current = {
+      id: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+      ts: Date.now(),
+      use: use,
+      idea: idea,
+      extra: extra,
+      winnerIdx: null,
+      entries: players.map(function (p) {
+        return {
+          key: playerKey(p),
+          model: (p.model || '').trim(),
+          prov: p.provider === 'inherit' ? ((cfg && cfg.provider) || 'custom') : p.provider,
+          text: '',
+          ms: 0,
+          chars: 0,
+          score: { fit: 0, useful: 0, expr: 0 }
+        };
+      })
+    };
+  }
+
+  function commitRound() {
+    if (!current) return;
+    var row = {
+      id: current.id,
+      ts: current.ts,
+      use: current.use,
+      idea: current.idea,
+      extra: current.extra,
+      winner: current.winnerIdx,
+      entries: current.entries.map(function (e) {
+        return {
+          key: e.key, model: e.model, prov: e.prov,
+          text: String(e.text || '').slice(0, 1500),
+          ms: e.ms, chars: e.chars,
+          score: e.score
+        };
+      })
+    };
+    var at = -1;
+    for (var i = 0; i < hist.length; i++) if (hist[i].id === row.id) { at = i; break; }
+    if (at >= 0) hist[at] = row; else hist.unshift(row);
+    if (hist.length > MAX_HIST) hist = hist.slice(0, MAX_HIST);
+    saveHist();
+    rebuildElo();
+    paintRank();
+    paintHist();
+  }
+
+  /* ---------- Elo：全部从历史重算，改判/删记录都不会算错 ---------- */
+  function rebuildElo() {
+    var m = {};
+    function get(e) {
+      if (!m[e.key]) {
+        m[e.key] = { r: 1500, n: 0, w: 0, l: 0, ss: 0, sn: 0, name: e.model, prov: e.prov };
+      }
+      return m[e.key];
+    }
+    hist.slice().reverse().forEach(function (h) {   // 按时间正序重放
+      if (h.winner == null || !h.entries || !h.entries[h.winner]) return;
+      var we = get(h.entries[h.winner]);
+      we.n++; we.w++;            // 一轮只算一次参赛、一次胜
+      h.entries.forEach(function (e, i) {
+        var o = get(e);
+        var a = avgScore(e.score);
+        if (a != null) { o.ss += a; o.sn += 1; }
+        if (i === h.winner) return;
+        var ea = 1 / (1 + Math.pow(10, (o.r - we.r) / 400));
+        var d = Math.round(K * (1 - ea));
+        we.r += d;
+        o.r -= d;
+        o.n++; o.l++;
+      });
+    });
+    eloMap = m;
+  }
+
+  function paintRank() {
+    var keys = Object.keys(eloMap);
+    if (!keys.length) { $('rankWrap').hidden = true; return; }
+    $('rankWrap').hidden = false;
+    keys.sort(function (a, b) { return eloMap[b].r - eloMap[a].r; });
+    var top = eloMap[keys[0]].r;
+    var low = eloMap[keys[keys.length - 1]].r;
+    var span = Math.max(1, top - low);
+
+    $('rank').innerHTML = keys.map(function (k, i) {
+      var e = eloMap[k];
+      var w = keys.length === 1 ? 100 : 14 + Math.round((e.r - low) / span * 86);
+      var avg = e.sn ? (e.ss / e.sn).toFixed(1) : '—';
+      var provName = provOf(e.prov).name;
+      return '<div class="rrow">' +
+        '<span class="rpos">' + (i + 1) + '</span>' +
+        '<span class="rname" title="' + esc(e.name) + ' · ' + esc(provName) + '">' + esc(e.name || '(空)') + '</span>' +
+        '<span class="rtrack"><span class="rbar" style="width:' + w + '%"></span></span>' +
+        '<span class="rscore">' + Math.round(e.r) + '</span>' +
+        '<span class="rmeta">' + e.w + '胜' + e.l + '负 · ' + avg + '</span>' +
+        '</div>';
+    }).join('');
+  }
+
+  /* ---------- 历史 ---------- */
+  function paintHist() {
+    if (!hist.length) { $('histWrap').hidden = true; return; }
+    $('histWrap').hidden = false;
+    $('hist').innerHTML = hist.map(function (h) {
+      var win = (h.winner != null && h.entries[h.winner]) ? h.entries[h.winner].model : '没评';
+      return '<div class="hitem" data-id="' + esc(h.id) + '">' +
+        '<div class="hhead" data-toggle>' +
+          '<span class="htime">' + fmtTime(h.ts) + '</span>' +
+          '<span class="huse">' + useLabel(h.use) + '</span>' +
+          '<span class="hideal">' + esc(h.idea) + '</span>' +
+          '<span class="hwin">' + (h.winner != null ? esc(win) + ' 胜' : '<span style="color:var(--dim);font-weight:400">未评</span>') + '</span>' +
+          '<button class="link" data-del title="删掉这条" style="font-size:12px;padding:2px 6px">&times;</button>' +
+        '</div>' +
+        '<div class="hbody">' +
+          h.entries.map(function (e, i) {
+            var a = avgScore(e.score);
+            return '<div class="hcell">' +
+              '<div class="hname"><b>' + esc(e.model || '(空)') + '</b>' +
+                '<span>' + esc(provOf(e.prov).name) + '</span>' +
+                (i === h.winner ? '<span class="badge">这版最好</span>' : '') +
+                (a != null ? '<span>' + a.toFixed(1) + ' 分</span>' : '') +
+                (e.ms ? '<span>' + (e.ms / 1000).toFixed(1) + ' 秒 · ' + e.chars + ' 字</span>' : '') +
+              '</div>' +
+              '<div class="htext">' + esc(e.text || '（没跑出来）') + '</div>' +
+            '</div>';
+          }).join('') +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    Array.prototype.forEach.call($('hist').querySelectorAll('.hitem'), function (item) {
+      item.querySelector('[data-toggle]').addEventListener('click', function () {
+        item.classList.toggle('open');
+      });
+      var del = item.querySelector('[data-del]');
+      if (del) del.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        deleteHist(item.dataset.id);
+        toast('删掉了这一轮');
       });
     });
   }
 
-  function paintRank() {
-    var keys = Object.keys(rank).filter(function (k) { return rank[k] > 0; });
-    if (!keys.length) { $('rankWrap').hidden = true; return; }
-    $('rankWrap').hidden = false;
-    keys.sort(function (a, b) { return rank[b] - rank[a]; });
-    var max = rank[keys[0]] || 1;
-    $('rank').innerHTML = keys.map(function (k) {
-      var w = Math.max(6, Math.round(rank[k] / max * 100));
-      return '<div class="rrow"><span class="rname" title="' + esc(k) + '">' + esc(k) + '</span>' +
-        '<span class="rbar" style="width:' + w + '%"></span>' +
-        '<span class="rwin">' + rank[k] + ' 胜</span></div>';
-    }).join('');
+  function deleteHist(id) {
+    hist = hist.filter(function (h) { return h.id !== id; });
+    saveHist();
+    rebuildElo();
+    paintRank();
+    paintHist();
   }
 
+  /* ---------- 模式 ---------- */
   function setUse(u) {
     use = u;
     Array.prototype.forEach.call($('usecase').querySelectorAll('button'), function (b) {
@@ -458,13 +907,13 @@
     try { localStorage.setItem(LS_USE, u); } catch (e) { /* ignore */ }
     if (u === 'image') {
       $('idea').placeholder = '比如：一个大学生在图书馆熬夜赶论文，桌上全是咖啡杯，想要一张有故事感的图';
-      $('cost').textContent = '三栏各算一次调用；画图提示词会写得更贴画面描述';
+      $('cost').textContent = '每栏一次调用，共 ' + cols + ' 份额度；画图提示词会写得更贴画面描述';
     } else if (u === 'video') {
       $('idea').placeholder = '比如：女生在雨天公交站台撑着透明伞抬头看天，想要有电影感的短镜头';
-      $('cost').textContent = '三栏各算一次调用；视频提示词会强调动作和镜头运动';
+      $('cost').textContent = '每栏一次调用，共 ' + cols + ' 份额度；视频提示词会强调动作和镜头运动';
     } else {
       $('idea').placeholder = '比如：帮我写一条提示词，做一个关于熬夜赶论文的短视频';
-      $('cost').textContent = '三栏各算一次调用，就是三份额度';
+      $('cost').textContent = '每栏一次调用，共 ' + cols + ' 份额度';
     }
   }
 
@@ -479,9 +928,18 @@
   function runAll() {
     var idea = $('idea').value.trim();
     if (!idea) { $('idea').focus(); return toast('先说要比什么'); }
-    if (!cfg) { toast('还没配模型，先回首页配一个'); return; }
-    var missing = players.filter(function (p) { return !p.trim(); });
-    if (missing.length) { toast('有栏没填模型名'); return; }
+
+    var plans = players.map(function (p, i) { return resolveCfg(p, i); });
+    var bad = null;
+    for (var k = 0; k < plans.length; k++) if (plans[k].err) { bad = { i: k, err: plans[k].err }; break; }
+    if (bad) {
+      var lane = $('lanes').querySelector('.lane[data-i="' + bad.i + '"]');
+      if (lane) {
+        var box = lane.querySelector('.lcfg');
+        if (box.hidden) lane.querySelector('[data-cfg]').click();
+      }
+      return toast(bad.err);
+    }
 
     var extra = $('extra').value.trim();
     var msgs = [
@@ -490,6 +948,7 @@
     ];
 
     stopAll();
+    newRound(idea, extra);
     $('run').disabled = true;
     $('stop').hidden = false;
 
@@ -501,26 +960,36 @@
       out.value = '';
       stat.textContent = '跑起来了';
       meta.textContent = '';
+      lane.querySelector('.lscore').hidden = true;
+      lane.querySelector('[data-score]').textContent = '评分';
+      paintScore(i);
+
       var t0 = Date.now();
       var ctrl = new AbortController();
       running.push(ctrl);
-      var model = players[i].trim();
+      var plan = plans[i];
 
-      stream(cfg, model, msgs, function (full) {
+      stream(plan, plan.model, msgs, function (full) {
         out.value = tidy(full);
         out.scrollTop = out.scrollHeight;
         stat.textContent = '写…';
       }, ctrl.signal).then(function (full) {
         var t = tidy(full);
         out.value = t;
-        var n = t.length;
         stat.textContent = '完成';
-        meta.textContent = secs(t0) + ' · ' + n + ' 字';
+        meta.textContent = secs(t0) + ' · ' + t.length + ' 字';
+        if (current && current.entries[i]) {
+          current.entries[i].text = t;
+          current.entries[i].ms = Date.now() - t0;
+          current.entries[i].chars = t.length;
+        }
         if (running.indexOf(ctrl) >= 0) running.splice(running.indexOf(ctrl), 1);
         if (!running.length) { $('run').disabled = false; $('stop').hidden = true; }
       }).catch(function (e) {
         if (e && e.name === 'AbortError') {
           stat.textContent = '已停下';
+          if (running.indexOf(ctrl) >= 0) running.splice(running.indexOf(ctrl), 1);
+          if (!running.length) { $('run').disabled = false; $('stop').hidden = true; }
           return;
         }
         lane.classList.add('err');
@@ -533,32 +1002,61 @@
     });
   }
 
+  /* ---------- 栏数 ---------- */
+  // 新加的栏优先挑一个还没上场的模型，别一上来就和自己比
+  function pickFreshModel() {
+    var used = players.map(function (p) { return p.model; });
+    var seed = (players[0] && players[0].provider !== 'inherit') ? players[0].provider : (cfg && cfg.provider);
+    var list = provOf(seed).models;
+    for (var i = 0; i < list.length; i++) if (used.indexOf(list[i]) < 0) return list[i];
+    return '';
+  }
+
+  function setCols(n) {
+    n = Math.max(2, Math.min(4, n));
+    if (n === players.length && n === cols) return;
+    while (players.length < n) players.push(blankPlayer(pickFreshModel()));
+    if (players.length > n) players = players.slice(0, n);
+    cols = n;
+    current = null;   // 栏都换了，上一轮的评分不再对应当前这几栏
+    try { localStorage.setItem(LS_COLS, String(n)); } catch (e) { /* ignore */ }
+    savePlayers();
+    Array.prototype.forEach.call($('cols').querySelectorAll('button'), function (b) {
+      b.setAttribute('aria-pressed', String(Number(b.dataset.c) === n));
+    });
+    renderLanes();
+    setUse(use);
+    toast('换成 ' + n + ' 栏，这一轮的结果清掉了');
+  }
+
   /* ---------- wiring ---------- */
   loadCfg();
   loadState();
   paintPill();
-  fillSuggest();
   renderLanes();
-  paintRank();
+  Array.prototype.forEach.call($('cols').querySelectorAll('button'), function (b) {
+    b.setAttribute('aria-pressed', String(Number(b.dataset.c) === cols));
+    b.addEventListener('click', function () { setCols(Number(b.dataset.c)); });
+  });
   setUse(use);
-
-  // 没有选手名时，等配置就绪再补一次默认
-  if (!players.some(Boolean)) {
-    players = defaultPlayers();
-    renderLanes();
-  }
+  rebuildElo();
+  paintRank();
+  paintHist();
 
   Array.prototype.forEach.call($('usecase').querySelectorAll('button'), function (b) {
     b.addEventListener('click', function () { setUse(b.dataset.u); });
   });
   $('run').addEventListener('click', runAll);
   $('stop').addEventListener('click', function () { stopAll(); });
-  $('resetRank').addEventListener('click', function () {
-    rank = {};
-    saveRank();
+  $('clearHist').addEventListener('click', function () {
+    if (!hist.length) return toast('还没有记录');
+    if (!confirm('删掉全部 ' + hist.length + ' 条对战记录？积分榜会跟着清空，删了找不回来。')) return;
+    hist = [];
+    saveHist();
+    rebuildElo();
     paintRank();
-    Array.prototype.forEach.call($('lanes').querySelectorAll('.lane'), function (l) { l.classList.remove('won'); });
-    toast('战绩清零了');
+    paintHist();
+    toast('历史清空了');
   });
   $('idea').addEventListener('keydown', function (e) {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runAll(); }
