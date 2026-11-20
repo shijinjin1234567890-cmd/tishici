@@ -108,6 +108,11 @@
   .lmodel{flex:1;min-width:0;border:none;outline:none;background:transparent;font-size:12.5px;
           font-weight:600;letter-spacing:-.01em;padding:2px 0}
   .lmodel:focus{color:var(--accent)}
+  .lpick{width:18px;height:18px;flex:none;border:none;background:transparent;color:var(--dim);
+         font-size:10px;line-height:1;cursor:pointer;border-radius:4px;display:flex;align-items:center;justify-content:center;
+         opacity:.75}
+  .lpick:hover{color:var(--accent);background:var(--accent-soft);opacity:1}
+  .lpick[hidden]{display:none}
   .lcfg-btn{width:22px;height:22px;border-radius:6px;color:var(--dim);display:flex;align-items:center;
             justify-content:center;flex:none;font-size:13px;line-height:1}
   .lcfg-btn:hover{background:var(--card);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
@@ -136,6 +141,7 @@
   .lcfg select{flex:none;max-width:104px}
   .lcfg input{flex:1}
   .lcfg .hint{font-size:10.5px;color:var(--dim);line-height:1.55}
+  .tiny-note{color:color-mix(in srgb,var(--dim) 82%,transparent);font-size:10px;line-height:1.5}
   .lcfg .hint b{color:var(--warn);font-weight:600}
 
   /* 打分 */
@@ -286,18 +292,25 @@
   var PROVIDERS = [
     { id: 'inherit', name: '沿用首页', base: '', models: [] },
     { id: 'zhipu', name: '智谱', base: 'https://open.bigmodel.cn/api/paas/v4',
-      models: ['glm-4-flash', 'glm-4-air', 'glm-4-plus', 'glm-4-long'] },
+      models: ['glm-4-flash', 'glm-4-air', 'glm-4-plus', 'glm-4-long'],
+      note: 'glm-4-flash 长期免费；air / plus 效果更好，按量计费' },
     { id: 'siliconflow', name: '硅基流动', base: 'https://api.siliconflow.cn/v1',
-      models: ['Qwen/Qwen3-8B', 'deepseek-ai/DeepSeek-V3', 'THUDM/GLM-4-9B-0414', 'Qwen/Qwen2.5-72B-Instruct'] },
+      models: ['Qwen/Qwen3-8B', 'deepseek-ai/DeepSeek-V3', 'THUDM/GLM-4-9B-0414', 'Qwen/Qwen2.5-72B-Instruct'],
+      note: '一个 Key 能调几十个开源模型，型号以它家模型广场为准' },
     { id: 'deepseek', name: 'DeepSeek', base: 'https://api.deepseek.com/v1',
-      models: ['deepseek-chat', 'deepseek-reasoner'] },
+      models: ['deepseek-chat', 'deepseek-reasoner'],
+      note: 'chat 是 V3，快、便宜；reasoner 是 R1，先想再答，慢一些也贵一些' },
     { id: 'dashscope', name: '通义千问', base: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
-      models: ['qwen-plus', 'qwen-turbo', 'qwen-max'] },
+      models: ['qwen-plus', 'qwen-turbo', 'qwen-max'],
+      note: 'turbo 最快最便宜，plus 均衡，max 最强' },
     { id: 'moonshot', name: 'Kimi', base: 'https://api.moonshot.cn/v1',
-      models: ['kimi-k2-turbo-preview', 'moonshot-v1-8k'] },
-    { id: 'volc', name: '火山方舟', base: 'https://ark.cn-beijing.volces.com/api/v3', models: [] },
+      models: ['kimi-k2-turbo-preview', 'moonshot-v1-8k'],
+      note: 'kimi-k2 最新；moonshot-v1-8k 便宜但能读的上下文短' },
+    { id: 'volc', name: '火山方舟', base: 'https://ark.cn-beijing.volces.com/api/v3', models: [],
+      note: '模型名要填控制台里的接入点 ID（ep- 开头），不是模型名' },
     { id: 'openai', name: 'OpenAI', base: 'https://api.openai.com/v1',
-      models: ['gpt-4o-mini', 'gpt-4o'] },
+      models: ['gpt-4o-mini', 'gpt-4o'],
+      note: 'mini 便宜，4o 更强；国内要外网' },
     { id: 'custom', name: '自定义', base: '', models: [] }
   ];
 
@@ -551,7 +564,11 @@
       return '<div class="lane" data-i="' + i + '">' +
         '<div class="lhead">' +
           '<span class="lnum">' + (i + 1) + '</span>' +
-          '<input class="lmodel" spellcheck="false" value="' + esc(p.model) + '" placeholder="' + esc(ph) + '">' +
+          '<input class="lmodel" list="lm-' + i + '" spellcheck="false" value="' + esc(p.model) + '" placeholder="' + esc(ph) + '">' +
+          '<datalist id="lm-' + i + '">' + prov.models.map(function (m) {
+            return '<option value="' + esc(m) + '"></option>';
+          }).join('') + '</datalist>' +
+          '<button class="lpick" data-pick title="选型号（也能直接手打）"' + (prov.models.length ? '' : ' hidden') + '>&#9662;</button>' +
           '<button class="lcfg-btn" data-cfg title="服务商 / Key / 接口地址">&#9881;</button>' +
           '<span class="lstat" data-stat>待跑</span>' +
         '</div>' +
@@ -607,6 +624,24 @@
     var baseIn = lane.querySelector('[data-base]');
     var hint = lane.querySelector('[data-hint]');
     var modelIn = lane.querySelector('.lmodel');
+    var modelList = lane.querySelector('datalist');
+    var pickBtn = lane.querySelector('[data-pick]');
+
+    // 模型名既能下拉选，也能手打：datalist 给建议，不给限制
+    function paintModels() {
+      var pv = provOf(p.provider);
+      modelList.innerHTML = pv.models.map(function (m) {
+        return '<option value="' + esc(m) + '"></option>';
+      }).join('');
+      pickBtn.hidden = !pv.models.length;
+      modelIn.placeholder = pv.models.length ? '选一个，或手打' : '填模型名';
+    }
+
+    pickBtn.addEventListener('click', function () {
+      // showPicker 对 datalist 不一定支持，失败就退回普通聚焦
+      try { modelIn.showPicker(); } catch (e) { /* ignore */ }
+      modelIn.focus();
+    });
 
     function paintHint() {
       var prov = provOf(p.provider);
@@ -623,6 +658,8 @@
       }
       baseIn.hidden = p.provider === 'inherit';
       if (!baseIn.hidden) baseIn.placeholder = prov.base ? ('默认 ' + prov.base) : '接口地址（必填）';
+      // 这家有哪些型号、差别在哪，顺手写一句
+      if (prov.note) hint.innerHTML += '<br><span class="tiny-note">' + esc(prov.note) + '</span>';
     }
 
     modelIn.addEventListener('input', function () {
@@ -649,7 +686,7 @@
           modelIn.value = prov.models[0];
         }
       }
-      modelIn.placeholder = prov.models.length ? prov.models.slice(0, 3).join(' / ') : '填模型名';
+      paintModels();
       savePlayers();
       paintHint();
     });

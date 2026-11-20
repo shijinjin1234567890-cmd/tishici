@@ -446,8 +446,9 @@
       </div>
       <div class="field">
         <label>模型名</label>
-        <input id="mdl" placeholder="deepseek-chat">
-        <div class="hint">一般不用改。填错了会报「model not found」。</div>
+        <input id="mdl" list="mdlList" placeholder="deepseek-chat" autocomplete="off">
+        <datalist id="mdlList"></datalist>
+        <div class="hint" id="mdlHint">一般不用改。点输入框能挑型号，填错了会报「model not found」。</div>
       </div>
       <div class="field" id="baseField" hidden>
         <label>接口地址</label>
@@ -584,22 +585,39 @@
   ];
 
   // 每个服务商都标明「要不要花钱」，第一项是长期免费的
+  // models 是给「模型名」输入框做候选用的，留空就让用户自己填
   var PROVIDERS = [
     { id: 'zhipu', name: '智谱 GLM-4-Flash —— 0 元，长期免费', base: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4-flash', url: 'https://bigmodel.cn/usercenter/proj-mgmt/apikeys', free: true,
+      models: ['glm-4-flash', 'glm-4-air', 'glm-4-plus', 'glm-4-long'],
+      modelsTip: 'flash 免费；air / plus 效果更好但按量计费；long 能一次读很长的材料。',
       note: '这一档永久免费，注册还送 2000 万 tokens，不用充钱。注册 → 实名 → 创建 API Key，复制过来即可。' },
     { id: 'deepseek', name: 'DeepSeek —— 效果更好，要充值', base: 'https://api.deepseek.com/v1', model: 'deepseek-chat', url: 'https://platform.deepseek.com/api_keys', free: false,
+      models: ['deepseek-chat', 'deepseek-reasoner'],
+      modelsTip: 'chat 是 V3：快、便宜，改提示词够用；reasoner 是 R1：先推理再写，慢一些也贵一些。',
       note: '需要先充值，最低约 10 元，按用量扣。优化提示词这种用法，10 元够你用很久（一次几分钱）。' },
     { id: 'dashscope', name: '阿里通义千问 —— 新用户有免费额度', base: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus', url: 'https://bailian.console.aliyun.com/', free: true,
+      models: ['qwen-plus', 'qwen-turbo', 'qwen-max'],
+      modelsTip: 'turbo 最快最便宜，plus 均衡（默认），max 最强但也最贵。',
       note: '开通百炼后每个模型送 100 万 tokens 试用，90 天有效，够试很久。' },
     { id: 'siliconflow', name: '硅基流动 —— 新用户送额度', base: 'https://api.siliconflow.cn/v1', model: 'Qwen/Qwen3-8B', url: 'https://cloud.siliconflow.cn/account/ak', free: true,
+      models: ['Qwen/Qwen3-8B', 'deepseek-ai/DeepSeek-V3', 'Qwen/Qwen2.5-72B-Instruct', 'THUDM/GLM-4-9B-0414'],
+      modelsTip: '一个 Key 能调几十个开源模型；型号要连厂商前缀一起写，比如 Qwen/Qwen3-8B。',
       note: '注册实名送 2000 万 tokens，一个 Key 能调 50 多个模型。' },
     { id: 'moonshot', name: '月之暗面 Kimi —— 新用户送 15 元', base: 'https://api.moonshot.cn/v1', model: 'kimi-k2-turbo-preview', url: 'https://platform.moonshot.cn/console/api-keys', free: true,
+      models: ['kimi-k2-turbo-preview', 'moonshot-v1-8k'],
+      modelsTip: 'kimi-k2 最新；moonshot-v1-8k 便宜，但一次能读的材料短。',
       note: '新账号有 15 元额度，长文档处理比较强。' },
     { id: 'volc', name: '火山方舟 —— 每天 200 万 tokens 免费', base: 'https://ark.cn-beijing.volces.com/api/v3', model: '', url: 'https://console.volcengine.com/ark', free: true,
+      models: [],
+      modelsTip: '这里没有候选：要填控制台里「接入点」的 ID（ep- 开头），不是模型名。',
       note: '额度最大，但坑多：必须在控制台「开通模型」，且模型名要填接入点 ID（ep-xxxx 开头），不是模型名。' },
     { id: 'openai', name: 'OpenAI —— 要充美元且需外网', base: 'https://api.openai.com/v1', model: 'gpt-4o-mini', url: 'https://platform.openai.com/api-keys', free: false,
+      models: ['gpt-4o-mini', 'gpt-4o'],
+      modelsTip: 'mini 便宜，4o 更强；国内要外网。',
       note: '需要国外手机号和信用卡，国内用起来比较麻烦。' },
     { id: 'custom', name: '其它（任何 OpenAI 兼容接口）', base: '', model: '', url: '', free: true,
+      models: [],
+      modelsTip: '学校或实验室自建的接口，模型名照对方给的写。',
       note: '学校或实验室自建的接口、中转站等，填地址 + Key + 模型名即可。' }
   ];
 
@@ -1149,6 +1167,10 @@
     sel.value = preferred;
     if (!sel.value) sel.value = 'zhipu';
     syncProviderFields();
+    // 已经配过就回填他自己的型号，别一开弹窗就被默认值冲掉
+    if (state.model && state.model.model && state.model.provider === sel.value) {
+      $('mdl').value = state.model.model;
+    }
     $('key').value = '';
     $('key').placeholder = 'sk-...';
     var legacy = state.legacy;
@@ -1171,6 +1193,10 @@
     if (p.id !== 'custom') $('base').value = p.base;
     $('mdl').value = p.model;
     $('mdl').placeholder = p.model || 'model-name';
+    $('mdlList').innerHTML = (p.models || []).map(function (m) {
+      return '<option value="' + esc(m) + '"></option>';
+    }).join('');
+    $('mdlHint').textContent = p.modelsTip || '一般不用改。填错了会报「model not found」。';
     $('keyHint').innerHTML = p.url
       ? (p.id === 'zhipu'
         ? '去 <a href="' + p.url + '" target="_blank" rel="noopener">智谱控制台</a> 点「新建 API Key」，' +
