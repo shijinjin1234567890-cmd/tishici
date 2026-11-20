@@ -1376,6 +1376,12 @@
 
     // 胶囊：点开看这一栏这个 Key 的余额明细
     lane.querySelector('[data-qbtn]').addEventListener('click', function () { openQuota(i); });
+    // 说明文字也能点：查不了的时候在手机上也能看到原因
+    lane.querySelector('[data-qnote]').addEventListener('click', function () {
+      var c = laneCred(i);
+      if (c.short) toast(c.why || c.short);
+      else openQuota(i);
+    });
 
     provSel.addEventListener('change', function () {
       var oldList = provOf(players[i].provider).models;
