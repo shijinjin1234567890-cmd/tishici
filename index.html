@@ -171,6 +171,34 @@
   .note{font-size:12px;line-height:1.65;padding:9px 11px;border-radius:8px;border:1px solid transparent}
   .note.free{background:rgba(16,185,129,.09);border-color:rgba(16,185,129,.26);color:#0f766e}
   .note.paid{background:rgba(217,119,6,.09);border-color:rgba(217,119,6,.26);color:#92400e}
+
+  /* ---------- 额度 ---------- */
+  .pill.qb{border-color:transparent;background:transparent;padding:6px 9px;max-width:none;gap:5px}
+  .pill.qb:hover{background:var(--card);border-color:var(--line);color:var(--text)}
+  .pill.qb b{font-variant-numeric:tabular-nums;font-weight:600}
+  .pill.qb.low b{color:#d97706}
+  .qbig{display:flex;align-items:baseline;gap:9px;padding:2px 0 6px;flex-wrap:wrap}
+  .qbig #qBig{font-size:30px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
+  .qbig small{font-size:12px;color:var(--dim)}
+  .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  @media(max-width:520px){.qgrid{grid-template-columns:1fr}}
+  .qcell{border:1px solid var(--line);border-radius:9px;padding:8px 11px;background:var(--card2)}
+  .qcell span{display:block;font-size:11.5px;color:var(--dim);margin-bottom:2px}
+  .qcell b{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+  .qpkg{border:1px solid var(--line);border-radius:9px;padding:9px 11px;margin-top:8px;background:var(--card2)}
+  .qpkg .p1{font-size:12.5px;font-weight:600;display:flex;justify-content:space-between;gap:10px}
+  .qpkg .p1 em{font-style:normal;color:var(--dim);font-weight:400;font-size:11.5px;flex:none}
+  .qpkg .p2{font-size:11.5px;color:var(--dim);margin-top:4px;font-variant-numeric:tabular-nums}
+  .qbar{height:6px;border-radius:999px;background:var(--line);overflow:hidden;margin-top:7px}
+  .qbar i{display:block;height:100%;border-radius:999px;background:var(--accent);transition:.3s}
+  .qbar i.low{background:#d97706}
+  .qempty{font-size:12.5px;color:var(--dim);line-height:1.7;padding:10px 12px;border:1px dashed var(--line);border-radius:9px}
+  #qRaw{margin:8px 0 0;font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-all;color:var(--dim);
+        max-height:220px;overflow:auto;background:var(--card2);border-radius:8px;padding:9px}
+  @media(max-width:620px){
+    .pill.qb{font-size:11px;padding:5px 7px}
+    .pill.qb b{display:none}   /* 手机顶栏放不下，只留图标，点开看数字 */
+  }
   @media (prefers-color-scheme:dark){
     .note.free{background:rgba(16,185,129,.13);border-color:rgba(16,185,129,.3);color:#6ee7b7}
     .note.paid{background:rgba(217,119,6,.15);border-color:rgba(217,119,6,.32);color:#fbbf24}
@@ -308,6 +336,10 @@
     <button class="pill" id="modelBtn" title="点这里配置模型">
       <span class="dot off" id="dot"></span><b id="modelName">未配置模型</b>
     </button>
+    <button class="pill qb" id="quotaBtn" title="查账户还剩多少额度" hidden>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="17" height="10" rx="2.5"/><path d="M22 10.5v3"/><path d="M5 11h5"/></svg>
+      <b id="quotaVal">额度</b>
+    </button>
     <button class="link" id="histBtn">历史</button>
     <a class="link" href="/arena" title="同一句话，三个模型各写一版，并排比谁写得好">竞技台</a>
     <a class="link" href="/brainstorm" title="没想法的时候来这儿，用 7 个镜头把可能性炸开">脑洞</a>
@@ -437,6 +469,32 @@
         <span class="spacer" style="flex:1"></span>
         <button class="btn ghost" id="mCancel">取消</button>
         <button class="btn primary" id="mSave">保存</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 额度 -->
+<div class="mask" id="quotaMask">
+  <div class="modal">
+    <div class="mhead">
+      <h3 id="qTitle">账户额度</h3>
+      <p id="qSub">现查的余额，不是估算。Key 只在本地用，不经过别人的服务器。</p>
+    </div>
+    <div class="mbody">
+      <div class="qbig"><span id="qBig">—</span><small id="qBigSub"></small></div>
+      <div class="qgrid" id="qGrid"></div>
+      <div id="qPkgs"></div>
+      <div class="qempty" id="qEmpty" hidden></div>
+      <details class="kb" id="qRawWrap" hidden>
+        <summary>接口原始返回（字段对不上时看这里）</summary>
+        <pre id="qRaw"></pre>
+      </details>
+      <div class="mfoot">
+        <button class="btn ghost" id="qRefresh">重新查</button>
+        <span class="spacer" style="flex:1"></span>
+        <span class="hint" id="qTime"></span>
+        <button class="btn primary" id="qClose">关闭</button>
       </div>
     </div>
   </div>
@@ -766,6 +824,296 @@
     $('modelName').textContent = m ? (m.label || m.model) : '未配置模型';
     $('dot').className = 'dot' + (m ? '' : ' off');
     $('modelBtn').title = m ? ('当前：' + m.model + '（点击更换）') : '点这里配置模型';
+    paintQuotaBadge(null);
+  }
+
+  /* ---------- 额度 ---------- */
+  // 智谱那几个余额接口没写进公开文档，是从控制台自己的请求里扒出来的，字段随时可能变。
+  // 所以这里多问几个端点，解析不动的部分退回去显示原始 JSON，至少不会一片空白。
+  var LS_QUOTA = 'po:simple:quota';
+  var QUOTA_TTL = 10 * 60 * 1000;
+  var QUOTA_NAME = { zhipu: '智谱', deepseek: 'DeepSeek', siliconflow: '硅基流动' };
+  var quotaBusy = false;
+
+  function quotaProv() {
+    var m = state.model;
+    if (!m || !m.apiKey) return '';
+    if (/bigmodel\.cn/i.test(m.baseURL || '')) return 'zhipu';
+    return QUOTA_NAME[m.provider] ? m.provider : '';
+  }
+
+  function num(v) {
+    if (v == null || v === '') return null;
+    var n = Number(v);
+    return isFinite(n) ? n : null;
+  }
+
+  function fmtMoney(n) {
+    if (n == null) return '—';
+    if (n === 0) return '¥0.00';
+    return '¥' + (Math.abs(n) >= 1 ? n.toFixed(2) : n.toFixed(4));
+  }
+
+  function fmtTokens(n) {
+    if (n == null) return '—';
+    if (n >= 1e8) return (n / 1e8).toFixed(2).replace(/\.?0+$/, '') + ' 亿';
+    if (n >= 1e4) return (n / 1e4).toFixed(1).replace(/\.0$/, '') + ' 万';
+    return String(Math.round(n));
+  }
+
+  function quotaKey() {
+    var m = state.model || {};
+    return (quotaProv() || '') + '|' + (m.baseURL || '') + '|' + (m.apiKey || '').slice(-8);
+  }
+
+  function readQuota() {
+    try {
+      var o = JSON.parse(localStorage.getItem(LS_QUOTA) || 'null');
+      if (!o || o.k !== quotaKey() || !o.data) return null;
+      return o;
+    } catch (e) { return null; }
+  }
+
+  // 把各家五花八门的返回，归一成几个能显示的数
+  function digestQuota(payload) {
+    var o = { cash: null, gift: null, voucher: null, recharge: null, spent: null, used: null, pkgs: [], limits: [] };
+    (payload.results || []).forEach(function (r) {
+      var j = r && r.json;
+      if (!j || typeof j !== 'object') return;
+      var d = (j.data && typeof j.data === 'object') ? j.data : j;
+
+      var bi = d.balanceInfo || j.balanceInfo;
+      if (bi) {
+        if (num(bi.balance) != null) o.cash = num(bi.balance);
+        if (num(bi.giftBalance) != null) o.gift = num(bi.giftBalance);
+        if (num(bi.voucherBalance) != null) o.voucher = num(bi.voucherBalance);
+        if (num(bi.usedTokens) != null) o.used = num(bi.usedTokens);
+      }
+      if (num(d.balance) != null && o.cash == null) o.cash = num(d.balance);
+      if (num(d.giveAmount) != null) o.gift = num(d.giveAmount);
+      if (num(d.chargeBalance) != null && o.recharge == null) o.recharge = num(d.chargeBalance);
+      if (num(d.rechargeAmount) != null) o.recharge = num(d.rechargeAmount);
+      if (num(d.totalSpendAmount) != null) o.spent = num(d.totalSpendAmount);
+      if (num(d.totalBalance) != null && o.cash == null) o.cash = num(d.totalBalance);
+
+      // DeepSeek：balance_infos[]
+      if (Array.isArray(d.balance_infos) && d.balance_infos.length) {
+        var b0 = d.balance_infos[0];
+        if (num(b0.total_balance) != null) o.cash = num(b0.total_balance);
+        if (num(b0.granted_balance) != null) o.gift = num(b0.granted_balance);
+        if (num(b0.topped_up_balance) != null) o.recharge = num(b0.topped_up_balance);
+      }
+
+      // 智谱资源包：packageInfo[]，用 points 计
+      var pk = d.packageInfo || j.packageInfo;
+      if (Array.isArray(pk)) {
+        pk.forEach(function (p) {
+          var left = num(p.remainingPoints), all = num(p.originPoints);
+          if (left == null && all == null) return;
+          o.pkgs.push({
+            name: p.packageName || p.name || '资源包',
+            left: left, all: all,
+            end: p.endTime || p.expireTime || ''
+          });
+        });
+      }
+
+      // 套餐配额（Coding Plan 一类）
+      var lm = d.limits || (d.data && d.data.limits) || j.limits;
+      if (Array.isArray(lm)) {
+        lm.forEach(function (x) {
+          var left = num(x.remainingValue), all = num(x.totalValue != null ? x.totalValue : x.maxValue);
+          var used = num(x.usedValue != null ? x.usedValue : x.currentValue);
+          var pct = num(x.percentage != null ? x.percentage : x.usedPercentage);
+          if (left == null && all == null && pct == null) return;
+          o.limits.push({ name: x.type || x.name || '套餐额度', left: left, all: all, used: used, pct: pct, reset: x.nextResetTime || x.resetTime || '' });
+        });
+      }
+    });
+    return o;
+  }
+
+  function pkgSum(d) {
+    var s = 0, has = false;
+    d.pkgs.forEach(function (p) { if (p.left != null) { s += p.left; has = true; } });
+    return has ? s : null;
+  }
+
+  function quotaError(payload) {
+    var msg = '';
+    (payload.results || []).forEach(function (r) {
+      if (msg || !r) return;
+      if (r.error) { msg = r.error; return; }
+      var j = r.json || {};
+      msg = j.msg || (j.error && (j.error.message || j.error.msg)) || j.message || '';
+    });
+    return msg;
+  }
+
+  function paintQuotaBadge(payload) {
+    var btn = $('quotaBtn'), v = $('quotaVal');
+    if (!quotaProv()) { btn.hidden = true; return; }
+    btn.hidden = false;
+    btn.classList.remove('low');
+    var data = payload;
+    if (!data) { var c = readQuota(); data = c && c.data; }
+    if (!data) { v.textContent = '额度'; btn.title = '点这里查账户还剩多少额度'; return; }
+
+    var d = digestQuota(data);
+    var txt = '额度', tip = '';
+    if (d.cash != null) { txt = fmtMoney(d.cash); tip = '账户余额 ' + fmtMoney(d.cash); }
+    else if (pkgSum(d) != null) { txt = fmtTokens(pkgSum(d)); tip = '资源包还剩 ' + fmtTokens(pkgSum(d)) + ' tokens'; }
+    else if (d.gift != null) { txt = fmtMoney(d.gift); tip = '赠金 ' + fmtMoney(d.gift); }
+
+    v.textContent = txt;
+    btn.title = tip ? tip + '，点开看明细' : '点这里查账户还剩多少额度';
+    if (d.cash != null && d.cash < 1) btn.classList.add('low');
+  }
+
+  function renderQuota(rec) {
+    var payload = rec.data, d = digestQuota(payload);
+    var results = payload.results || [];
+    var okAny = results.some(function (r) { return r && r.ok; });
+    var grid = $('qGrid'), pkgs = $('qPkgs'), empty = $('qEmpty'), wrap = $('qRawWrap');
+
+    $('qTitle').textContent = (QUOTA_NAME[rec.provider] || '账户') + ' 额度';
+    $('qTime').textContent = new Date(rec.at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) + ' 查到';
+
+    // 顶部大数字：优先现金余额，其次资源包 tokens
+    var big = '—', sub = '';
+    if (d.cash != null) { big = fmtMoney(d.cash); sub = '账户余额'; }
+    else if (pkgSum(d) != null) { big = fmtTokens(pkgSum(d)) + ' tokens'; sub = '资源包剩余'; }
+    else if (d.gift != null) { big = fmtMoney(d.gift); sub = '赠金余额'; }
+    $('qBig').textContent = big;
+    $('qBigSub').textContent = sub;
+    $('qBig').style.color = '';
+    if (d.cash != null && d.cash < 1) $('qBig').style.color = '#d97706';
+
+    // 明细
+    var cells = [];
+    if (d.gift != null) cells.push(['赠金余额', fmtMoney(d.gift), '平台送的钱，先用它']);
+    if (d.voucher != null) cells.push(['代金券', fmtMoney(d.voucher), '']);
+    if (d.recharge != null) cells.push(['累计充值', fmtMoney(d.recharge), '']);
+    if (d.spent != null) cells.push(['累计消费', fmtMoney(d.spent), '']);
+    if (d.used != null) cells.push(['已用 tokens', fmtTokens(d.used), '']);
+    grid.innerHTML = cells.map(function (c) {
+      return '<div class="qcell"><span>' + esc(c[0]) + '</span><b>' + esc(c[1]) + '</b></div>';
+    }).join('');
+    grid.hidden = !cells.length;
+
+    // 资源包 / 套餐
+    var blocks = [];
+    d.pkgs.forEach(function (p) {
+      var pct = (p.left != null && p.all) ? Math.max(0, Math.min(100, p.left / p.all * 100)) : null;
+      blocks.push(
+        '<div class="qpkg">' +
+        '<div class="p1"><span>' + esc(p.name) + '</span>' +
+        (p.end ? '<em>到期 ' + esc(String(p.end).slice(0, 10)) + '</em>' : '') + '</div>' +
+        '<div class="p2">' + (p.left != null ? '还剩 ' + fmtTokens(p.left) : '剩余未知') +
+        (p.all != null ? ' / 共 ' + fmtTokens(p.all) : '') + ' tokens</div>' +
+        (pct != null ? '<div class="qbar"><i class="' + (pct < 20 ? 'low' : '') + '" style="width:' + pct.toFixed(1) + '%"></i></div>' : '') +
+        '</div>'
+      );
+    });
+    d.limits.forEach(function (l) {
+      // 进度条统一画「还剩多少」：有剩余量按剩余算，只有百分比就翻过来
+      var pct = null;
+      if (l.left != null && l.all) pct = l.left / l.all * 100;
+      else if (l.pct != null) pct = 100 - l.pct;
+      var txt = l.left != null ? '还剩 ' + fmtTokens(l.left) : (l.used != null ? '已用 ' + fmtTokens(l.used) : '');
+      if (l.all != null) txt += (txt ? ' / 共 ' : '共 ') + fmtTokens(l.all);
+      if (l.left == null && l.pct != null) txt = '还剩 ' + Math.round(100 - l.pct) + '%';
+      blocks.push(
+        '<div class="qpkg">' +
+        '<div class="p1"><span>' + esc(l.name) + '</span>' +
+        (l.reset ? '<em>' + esc(String(l.reset).slice(0, 16).replace('T', ' ')) + ' 重置</em>' : '') + '</div>' +
+        '<div class="p2">' + esc(txt) + '</div>' +
+        (pct != null ? '<div class="qbar"><i class="' + (pct < 20 ? 'low' : '') + '" style="width:' + Math.max(0, Math.min(100, pct)).toFixed(1) + '%"></i></div>' : '') +
+        '</div>'
+      );
+    });
+    pkgs.innerHTML = blocks.join('');
+
+    // 全挂了就说清楚为什么
+    if (!okAny || (d.cash == null && d.gift == null && pkgSum(d) == null && !d.limits.length)) {
+      empty.hidden = false;
+      $('qBig').textContent = '—';
+      $('qBigSub').textContent = '没读到余额';
+      empty.textContent = '没读出余额：' + (quotaError(payload) || '接口没返回能识别的字段') +
+        '。Key 抄错、账户欠费、或者这是套餐专用 Key，都可能这样。';
+    } else {
+      empty.hidden = true;
+    }
+
+    $('qRaw').textContent = JSON.stringify(payload.results || payload, null, 2);
+    wrap.hidden = false;
+  }
+
+  function loadQuota(force) {
+    var prov = quotaProv();
+    if (!prov) return Promise.resolve(null);
+
+    var cached = readQuota();
+    if (!force && cached && Date.now() - cached.at < QUOTA_TTL) {
+      paintQuotaBadge(cached.data);
+      if ($('quotaMask').classList.contains('on')) renderQuota(cached);
+      return Promise.resolve(cached);
+    }
+    if (quotaBusy) return Promise.resolve(null);
+    quotaBusy = true;
+    $('quotaVal').textContent = '查询…';
+
+    return fetch('/api/quota', {
+      headers: { 'x-po-prov': prov, 'x-po-key': state.model.apiKey || '' }
+    }).then(function (r) {
+      return r.json().then(function (j) { return { ok: r.ok, j: j }; });
+    }).then(function (res) {
+      quotaBusy = false;
+      if (!res.ok || res.j.error) throw new Error(res.j.error || '查询失败');
+      var rec = { k: quotaKey(), at: Date.now(), provider: prov, data: res.j };
+      try { localStorage.setItem(LS_QUOTA, JSON.stringify(rec)); } catch (e) { /* ignore */ }
+      paintQuotaBadge(rec.data);
+      if ($('quotaMask').classList.contains('on')) renderQuota(rec);
+      return rec;
+    }).catch(function (err) {
+      quotaBusy = false;
+      paintQuotaBadge(null);
+      if ($('quotaMask').classList.contains('on')) {
+        $('qBig').textContent = '—';
+        $('qBigSub').textContent = '';
+        $('qGrid').innerHTML = '';
+        $('qPkgs').innerHTML = '';
+        $('qEmpty').hidden = false;
+        $('qEmpty').textContent = '查不到：' + err.message + '（服务没开、断网、或者 Key 不对）';
+        $('qTime').textContent = '';
+      }
+      return null;
+    });
+  }
+
+  function openQuota() {
+    if (!state.model) { openModelModal(); return toast('先接一个模型，才查得了额度'); }
+    var prov = quotaProv();
+    if (!prov) {
+      toast('这家服务商没给余额接口，去它自己的控制台看');
+      return;
+    }
+    var m = state.model;
+    $('qSub').textContent = (QUOTA_NAME[prov] || prov) + ' 账户 · ' + (m.model || '');
+    $('quotaMask').classList.add('on');
+    var cached = readQuota();
+    if (cached) {
+      renderQuota(cached);
+      // 缓存超过 10 分钟就在背后刷新，先把旧的显示出来
+      if (Date.now() - cached.at >= QUOTA_TTL) loadQuota(true);
+    } else {
+      $('qBig').textContent = '…';
+      $('qBigSub').textContent = '正在查';
+      $('qPkgs').innerHTML = '';
+      $('qGrid').innerHTML = '';
+      $('qRawWrap').hidden = true;
+      loadQuota(true);
+    }
   }
 
   function loadModel() {
@@ -933,6 +1281,8 @@
     $('modelMask').classList.remove('on');
     paintModelPill();
     toast('模型已保存');
+    // 换了 Key 就顺手把余额查了，缓存里的旧数不能用
+    if (quotaProv()) setTimeout(function () { loadQuota(true); }, 120);
   }
 
   /* ---------- prompt building ---------- */
@@ -2494,6 +2844,12 @@
   });
 
   $('modelBtn').addEventListener('click', openModelModal);
+  $('quotaBtn').addEventListener('click', openQuota);
+  $('qRefresh').addEventListener('click', function () { loadQuota(true); });
+  $('qClose').addEventListener('click', function () { $('quotaMask').classList.remove('on'); });
+  $('quotaMask').addEventListener('click', function (e) {
+    if (e.target === $('quotaMask')) $('quotaMask').classList.remove('on');
+  });
   $('prov').addEventListener('change', syncProviderFields);
   $('asrEngine').addEventListener('change', function () {
     setAsrEngine(this.value);
@@ -2534,6 +2890,7 @@
     }
     if (e.key === 'Escape') {
       $('modelMask').classList.remove('on');
+      $('quotaMask').classList.remove('on');
       $('drawer').classList.remove('on');
       $('drawerMask').classList.remove('on');
     }
@@ -2541,6 +2898,8 @@
 
   modelReady.then(function () {
     try { state.askEnabled = localStorage.getItem('po:noask') !== '1'; } catch (e) { /* ignore */ }
+    // 打开页面顺手把余额对一下，10 分钟内不重复查
+    if (state.model && quotaProv()) setTimeout(function () { loadQuota(false); }, 900);
     if (window.__imported && state.model) { toast('旧版的 Key 和历史已经搬过来了'); return; }
     if (!state.model) setTimeout(function () { toast('第一次用选「智谱」（免费）；换过地址就点模型→搬旧版配置'); }, 700);
     else if (state.model.fromFull) toast('已自动用上你之前配的模型');

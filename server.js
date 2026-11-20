@@ -196,6 +196,86 @@ function handleAsr(req, res) {
   });
 }
 
+// ---- 额度查询：GET /api/quota ----
+// 各家都没把这几个接口写进公开文档，是从控制台自己的请求里扒出来的，字段可能变。
+// 所以这里只负责「把原样 JSON 拿回来」，怎么解读交给页面，字段对不上也不至于全废。
+const QUOTA_TARGETS = {
+  zhipu: [
+    { id: 'balance', label: '余额', url: 'https://open.bigmodel.cn/api/paas/v4/users/me/balance', auth: 'bearer' },
+    { id: 'report', label: '账户报告', url: 'https://open.bigmodel.cn/api/biz/account/query-customer-account-report', auth: 'raw' },
+    { id: 'limit', label: '套餐配额', url: 'https://open.bigmodel.cn/api/monitor/usage/quota/limit', auth: 'bearer' }
+  ],
+  deepseek: [
+    { id: 'balance', label: '余额', url: 'https://api.deepseek.com/user/balance', auth: 'bearer' }
+  ],
+  siliconflow: [
+    { id: 'info', label: '账户', url: 'https://api.siliconflow.cn/v1/user/info', auth: 'bearer' }
+  ]
+};
+
+function quotaGet(target, key) {
+  return new Promise((resolve) => {
+    let u;
+    try { u = new URL(target.url); } catch (e) {
+      return resolve({ id: target.id, label: target.label, ok: false, error: '接口地址不正确' });
+    }
+    const base = { id: target.id, label: target.label };
+    const mod = u.protocol === 'https:' ? https : http;
+    const headers = {
+      'Accept': 'application/json',
+      'Accept-Encoding': 'identity',
+      'User-Agent': 'prompt-first-aid/1.0',
+      'Authorization': target.auth === 'raw' ? key : 'Bearer ' + key
+    };
+    const req = mod.request({
+      hostname: u.hostname,
+      port: u.port || (u.protocol === 'https:' ? 443 : 80),
+      path: u.pathname + u.search,
+      method: 'GET',
+      headers
+    }, (up) => {
+      const chunks = [];
+      let size = 0;
+      up.on('data', (c) => {
+        size += c.length;
+        if (size <= 512 * 1024) chunks.push(c);
+      });
+      up.on('end', () => {
+        const text = Buffer.concat(chunks).toString('utf8');
+        let json = null;
+        try { json = JSON.parse(text); } catch (e) { /* 不是 JSON 就留着原文 */ }
+        // 有的接口鉴权失败也返 200，靠 body 里的 code 判断
+        const bad = !json || json.error ||
+          (json.code != null && json.code !== 200 && json.code !== 0 && json.success !== true);
+        resolve(Object.assign({}, base, {
+          status: up.statusCode,
+          ok: up.statusCode === 200 && !bad,
+          json: json || undefined,
+          text: json ? undefined : text.slice(0, 400)
+        }));
+      });
+    });
+    req.on('error', (err) => resolve(Object.assign({}, base, { ok: false, error: err.message })));
+    req.setTimeout(9000, () => req.destroy(new Error('超时')));
+    req.end();
+  });
+}
+
+function handleQuota(req, res) {
+  const prov = String(req.headers['x-po-prov'] || 'zhipu').trim().toLowerCase();
+  const key = String(req.headers['x-po-key'] || '').trim();
+  if (!key) return sendJson(res, 400, { error: '还没填 API Key' });
+  const targets = QUOTA_TARGETS[prov];
+  if (!targets) return sendJson(res, 400, { error: '这家服务商没有公开的余额接口，只能去它的控制台看' });
+
+  Promise.all(targets.map((t) => quotaGet(t, key))).then((results) => {
+    sendJson(res, 200, { provider: prov, at: Date.now(), results: results });
+  }).catch((err) => {
+    log('quota error: ' + err.message);
+    sendJson(res, 502, { error: '查询失败：' + err.message });
+  });
+}
+
 const server = http.createServer((req, res) => {
   let pathname;
   try {
@@ -214,6 +294,11 @@ const server = http.createServer((req, res) => {
   if (pathname === '/api/asr') {
     if (req.method !== 'POST') return sendJson(res, 405, { error: '只支持 POST' });
     return handleAsr(req, res);
+  }
+
+  if (pathname === '/api/quota') {
+    if (req.method !== 'GET') return sendJson(res, 405, { error: '只支持 GET' });
+    return handleQuota(req, res);
   }
 
   // 页面心跳：只要还有窗口开着，服务就留着；全关掉 10 分钟没人来，自己退出
