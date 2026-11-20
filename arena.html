@@ -165,10 +165,26 @@
   .rtrack{flex:1;min-width:40px;height:7px;border-radius:999px;background:var(--line);overflow:hidden}
   .rbar{display:block;height:7px;border-radius:999px;background:var(--accent);opacity:.85;min-width:3px;transition:.3s}
   .rscore{width:44px;flex:none;text-align:right;font-weight:650;font-variant-numeric:tabular-nums}
-  .rmeta{width:104px;flex:none;text-align:right;font-size:11px;color:var(--dim)}
+  .rmeta{width:118px;flex:none;text-align:right;font-size:11px;color:var(--dim);
+         font-variant-numeric:tabular-nums}
   @media(max-width:620px){
     .rname{width:86px}.rmeta{width:0;display:none}.rscore{width:38px}
   }
+  .rank .slabel{flex-wrap:wrap}
+  .rank .slabel .seg button{font-size:11.5px;padding:4px 10px}
+  .rankhint{font-size:11px;color:var(--dim);margin-top:7px;line-height:1.6}
+  /* 场次太少的分先灰着，别让人拿两场的分数当真 */
+  .rrow.thin .rscore,.rrow.thin .rbar{opacity:.5}
+
+  /* 判定条：这一轮怎么判，写完就摆在这儿，不用往上翻 */
+  .verdict{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding:9px 12px;
+           border-radius:11px;border:1px solid var(--accent-line);background:var(--accent-soft);font-size:12.5px}
+  .verdict.done{background:var(--card);border-color:var(--line);color:var(--dim)}
+  .verdict .vstat{min-width:0}
+  .verdict .vstat b{color:var(--text);font-weight:650}
+  .verdict.done .vstat b{color:var(--text)}
+  .btn.sm{padding:6px 12px;font-size:12.5px;border-radius:8px}
+  .verdict .btn.sm{background:var(--card)}
 
   /* 历史 */
   .hist{margin-top:30px}
@@ -257,16 +273,29 @@
 
   <section class="lanes" id="lanes" data-cols="3"></section>
 
+  <div class="verdict" id="verdict" hidden>
+    <span class="vstat" id="vstat"></span>
+    <span class="spacer"></span>
+    <button class="btn ghost sm" id="tieBtn">判平局</button>
+    <button class="btn ghost sm" id="noneBtn">都不行</button>
+    <button class="link" id="undoJudge" hidden>撤销判定</button>
+  </div>
+
   <section class="rank" id="rankWrap" hidden>
     <div class="slabel"><span class="num">3</span>积分榜
-      <span class="tiny" style="font-weight:400">赢强的加分多，输弱的扣得多</span>
+      <span class="spacer"></span>
+      <div class="seg" id="scope"></div>
     </div>
     <div class="rankbox" id="rank"></div>
+    <div class="rankhint" id="rankhint"></div>
   </section>
 
   <section class="hist" id="histWrap" hidden>
     <div class="slabel"><span class="num">4</span>历史对战
+      <span class="tiny" id="histCount" style="font-weight:400"></span>
       <span class="spacer"></span>
+      <button class="link" id="expMd" style="font-size:11.5px">导出 .md</button>
+      <button class="link" id="expCsv" style="font-size:11.5px">导出 .csv</button>
       <button class="link" id="clearHist" style="font-size:11.5px">全部删掉</button>
     </div>
     <div class="hlist" id="hist"></div>
@@ -285,6 +314,7 @@
   var LS_HIST = 'po:arena:history';
   var LS_USE = 'po:arena:use';
   var LS_COLS = 'po:arena:cols';
+  var LS_SCOPE = 'po:arena:scope';
   var MAX_HIST = 100;
   var K = 32;
 
@@ -320,6 +350,14 @@
     { k: 'expr', label: '表达清楚' }
   ];
 
+  // 榜单的分区。写提示词 / 画图 / 视频考的不是同一种本事，混着算会互相拉分
+  var SCOPE_LIST = [
+    { k: 'text', label: '写提示词' },
+    { k: 'image', label: '画图' },
+    { k: 'video', label: '视频' },
+    { k: 'all', label: '全部' }
+  ];
+
   var cfg = null;
   var use = 'text';
   var cols = 3;
@@ -327,7 +365,8 @@
   var running = [];
   var current = null;   // 当前这一轮
   var hist = [];
-  var eloMap = {};
+  var scope = 'text';   // 榜单现在看的是哪个范围
+  var eloByUse = {};    // { all:{key:rank}, text:{}, image:{}, video:{} }
 
   /* ---------- utils ---------- */
   function esc(s) {
@@ -418,6 +457,9 @@
       if (u === 'image' || u === 'video') use = u;
       var c = Number(localStorage.getItem(LS_COLS));
       if (c >= 2 && c <= 4) cols = c;
+      var sc = localStorage.getItem(LS_SCOPE);
+      scope = use;   // 没存过就跟当前用途走
+      if (sc === 'all' || sc === 'text' || sc === 'image' || sc === 'video') scope = sc;
     } catch (e) { /* ignore */ }
     if (!players.length) players = defaultPlayers();
     if (players.length !== cols) cols = players.length;
@@ -589,6 +631,7 @@
         '<div class="lfoot">' +
           '<span class="lmeta" data-meta></span>' +
           '<span class="spacer"></span>' +
+          '<button class="link" data-again title="只重跑这一栏，其它栏的结果和额度都留着">重跑</button>' +
           '<button class="link" data-copy>复制</button>' +
           '<button class="link" data-score>评分</button>' +
           '<button class="link win" data-win>这版最好</button>' +
@@ -727,13 +770,29 @@
       var out = lane.querySelector('.lout').value.trim();
       if (!out) return toast('这栏还没有结果，没法评');
       if (!current) return toast('先跑一轮再评');
-      current.winnerIdx = i;
-      commitRound();
-      Array.prototype.forEach.call($('lanes').querySelectorAll('.lane'), function (l) {
-        l.classList.remove('won');
-      });
-      lane.classList.add('won');
-      toast('记上了：' + (players[i].model || ('第 ' + (i + 1) + ' 位')) + ' 赢一次');
+      judge(i);
+    });
+
+    lane.querySelector('[data-again]').addEventListener('click', function () { rerunLane(i); });
+
+    // 结果框是 textarea，看着能改，那就得真能改：改完同步回这一轮，判定过的顺手更新历史
+    var outEl = lane.querySelector('.lout');
+    var editTm = null;
+    outEl.addEventListener('input', function () {
+      if (!current || !current.entries[i]) return;
+      var e = current.entries[i];
+      e.text = this.value;
+      e.chars = this.value.trim().length;
+      e.edited = true;
+      clearTimeout(editTm);
+      editTm = setTimeout(function () {
+        if (!current || !current.entries[i]) return;
+        var cur = current.entries[i];
+        var tim = cur.ms ? ((cur.ms / 1000).toFixed(1) + ' 秒 · ') : '';
+        lane.querySelector('[data-meta]').textContent = cur.text.trim() ? (tim + cur.chars + ' 字 · 已改') : '';
+        if (!hasText()) return;
+        commitRound();
+      }, 400);
     });
 
     paintHint();
@@ -749,11 +808,12 @@
     if (!current || !current.entries[i]) return toast('先跑一轮才能打分');
     current.entries[i].score = s;
     paintScore(i);
-    if (current.winnerIdx != null) {
-      commitRound();   // 已经评过最好，顺手把分数更新进去
-    } else if (!current.warned) {
+    if (!hasText()) return;        // 还没出结果，先记在内存里
+    // 打完分就落盘：不点「这版最好」也不会丢。判定为空时只是不进积分榜
+    commitRound();
+    if (verdictOf(current) === 'unrated' && !current.warned) {
       current.warned = true;
-      toast('分数先记着；点「这版最好」才会连同这一轮存进历史');
+      toast('分数已经存下了；再判一次胜负才会算进积分榜');
     }
   }
 
@@ -781,6 +841,21 @@
   }
 
   /* ---------- 一轮的结果 ---------- */
+  function hasText() {
+    return !!(current && current.entries.some(function (e) { return (e.text || '').trim(); }));
+  }
+
+  // winner 现在可能是：下标 / 'tie'（平局）/ 'none'（都不行）/ null（还没判）
+  // 当前这一轮用 winnerIdx，历史记录用 winner，两个都认
+  function verdictOf(h) {
+    if (!h) return 'unrated';
+    var w = (h.winner === undefined) ? h.winnerIdx : h.winner;
+    if (w === 'tie') return 'tie';
+    if (w === 'none') return 'none';
+    if (typeof w === 'number' && h.entries && h.entries[w]) return 'win';
+    return 'unrated';
+  }
+
   function newRound(idea, extra) {
     current = {
       id: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
@@ -793,7 +868,7 @@
         return {
           key: playerKey(p),
           model: (p.model || '').trim(),
-          prov: p.provider === 'inherit' ? ((cfg && cfg.provider) || 'custom') : p.provider,
+          prov: provFor(p),
           text: '',
           ms: 0,
           chars: 0,
@@ -801,10 +876,11 @@
         };
       })
     };
+    current.warned = false;
   }
 
   function commitRound() {
-    if (!current) return;
+    if (!current || !hasText()) return;
     var row = {
       id: current.id,
       ts: current.ts,
@@ -829,72 +905,201 @@
     rebuildElo();
     paintRank();
     paintHist();
+    paintVerdict();
+  }
+
+  // 定胜负：赢的那栏 / 平局 / 都不行，三种都写进同一条记录
+  function judge(v) {
+    if (!current) return toast('先跑一轮再评');
+    if (!hasText()) return toast('还没有结果可以评');
+    if (v === 'tie' || v === 'none') {
+      var cnt = current.entries.filter(function (e) { return (e.text || '').trim(); }).length;
+      if (cnt < 2) return toast('只有一栏有结果，判不了平局');
+    }
+    current.winnerIdx = v;
+    commitRound();
+    paintWon();
+    if (v === 'tie') toast('记成平局了：各得半分');
+    else if (v === 'none') toast('记成「都不行」了：这轮不进积分榜');
+    else toast('记上了：' + ((players[v] && players[v].model) || ('第 ' + (v + 1) + ' 栏')) + ' 胜');
+  }
+
+  function paintWon() {
+    var v = verdictOf(current);
+    Array.prototype.forEach.call($('lanes').querySelectorAll('.lane'), function (l) {
+      l.classList.toggle('won', v === 'win' && Number(l.dataset.i) === current.winnerIdx);
+    });
+  }
+
+  // 判定条常驻在栏下面：不点「这版最好」也行，但得让人知道现在是什么状态
+  function paintVerdict() {
+    var bar = $('verdict');
+    if (!current || !hasText()) { if (bar) bar.hidden = true; return; }
+    bar.hidden = false;
+    var v = verdictOf(current);
+    var s;
+    if (v === 'win') {
+      var m = current.entries[current.winnerIdx].model || ('第 ' + (current.winnerIdx + 1) + ' 栏');
+      s = '已记：<b>' + esc(m) + '</b> 胜。改结果、改分数都会自动更新这一轮。';
+    } else if (v === 'tie') {
+      s = '已记：<b>平局</b>。两两各得半分，谁也没赢。';
+    } else if (v === 'none') {
+      s = '已记：<b>都不行</b>。这轮只留记录，不进积分榜。';
+    } else {
+      s = '这轮还没定胜负 —— 分数已经存进记录，但不算进积分榜。';
+    }
+    $('vstat').innerHTML = s;
+    bar.classList.toggle('done', v !== 'unrated');
+    $('undoJudge').hidden = v === 'unrated';
   }
 
   /* ---------- Elo：全部从历史重算，改判/删记录都不会算错 ---------- */
+  // 同时算四份：全用途一份，三个用途各一份。分数不另存，永远从 hist 重放
   function rebuildElo() {
-    var m = {};
-    function get(e) {
-      if (!m[e.key]) {
-        m[e.key] = { r: 1500, n: 0, w: 0, l: 0, ss: 0, sn: 0, name: e.model, prov: e.prov };
+    var groups = { all: {}, text: {}, image: {}, video: {} };
+
+    function get(g, e) {
+      var key = e.key || ((e.prov || 'custom') + '::' + (e.model || ''));
+      if (!g[key]) {
+        g[key] = { r: 1500, n: 0, w: 0, l: 0, d: 0, ss: 0, sn: 0, name: e.model || '', prov: e.prov || 'custom' };
       }
-      return m[e.key];
+      return g[key];
     }
+
     hist.slice().reverse().forEach(function (h) {   // 按时间正序重放
-      if (h.winner == null || !h.entries || !h.entries[h.winner]) return;
-      var we = get(h.entries[h.winner]);
-      we.n++; we.w++;            // 一轮只算一次参赛、一次胜
-      h.entries.forEach(function (e, i) {
-        var o = get(e);
-        var a = avgScore(e.score);
-        if (a != null) { o.ss += a; o.sn += 1; }
-        if (i === h.winner) return;
-        var ea = 1 / (1 + Math.pow(10, (o.r - we.r) / 400));
-        var d = Math.round(K * (1 - ea));
-        we.r += d;
-        o.r -= d;
-        o.n++; o.l++;
+      if (!h.entries || !h.entries.length) return;
+      var v = verdictOf(h);
+      if (v === 'unrated') return;                  // 没判过的轮次不进榜，分数照样留在记录里
+      if (v === 'none') return;                     // 都不行：只留记录。既没赢也没平，对排位毫无信息
+      var gs = [groups.all];
+      var u = (h.use === 'image' || h.use === 'video') ? h.use : 'text';
+      gs.push(groups[u]);
+
+      gs.forEach(function (g) {
+        // 参赛场次：分出结果才算一场（平局算）
+        h.entries.forEach(function (e) {
+          var o = get(g, e);
+          var a = avgScore(e.score);
+          if (a != null) { o.ss += a; o.sn += 1; }
+          o.n++;
+        });
+
+        if (v === 'tie') {
+          // 平局按「每对选手各得半分」结算，零和，不会凭空造分
+          for (var i = 0; i < h.entries.length; i++) {
+            for (var j = i + 1; j < h.entries.length; j++) {
+              var A = h.entries[i], B = h.entries[j];
+              if (A === B) continue;
+              var ka = A.key || ((A.prov || '') + '::' + (A.model || ''));
+              var kb = B.key || ((B.prov || '') + '::' + (B.model || ''));
+              if (ka === kb) continue;              // 同一栏被重复选了，自己和自己不平局
+              var ra = get(g, A), rb = get(g, B);
+              var ea = 1 / (1 + Math.pow(10, (rb.r - ra.r) / 400));
+              var dd = Math.round(K * (0.5 - ea));
+              ra.r += dd; rb.r -= dd;
+              ra.d++; rb.d++;
+            }
+          }
+          return;
+        }
+
+        var we = get(g, h.entries[h.winner]);
+        we.w++;
+        h.entries.forEach(function (e, i) {
+          if (i === h.winner) return;
+          var o = get(g, e);
+          var ea2 = 1 / (1 + Math.pow(10, (o.r - we.r) / 400));
+          var d = Math.round(K * (1 - ea2));
+          we.r += d;
+          o.r -= d;
+          o.l++;
+        });
       });
     });
-    eloMap = m;
+    eloByUse = groups;
+  }
+
+  function roundsOf(k) {
+    return hist.filter(function (h) {
+      return k === 'all' || ((h.use === 'image' || h.use === 'video') ? h.use : 'text') === k;
+    }).length;
+  }
+
+  function setScope(k) {
+    if (k !== 'all' && k !== 'text' && k !== 'image' && k !== 'video') return;
+    scope = k;
+    try { localStorage.setItem(LS_SCOPE, k); } catch (e) { /* ignore */ }
+    paintRank();
+  }
+
+  function paintScopeTabs() {
+    $('scope').innerHTML = SCOPE_LIST.map(function (s) {
+      var n = roundsOf(s.k);
+      return '<button data-s="' + s.k + '" aria-pressed="' + (scope === s.k) + '" title="' +
+        (n ? n + ' 轮' : '还没有记录') + '">' + esc(s.label) + '</button>';
+    }).join('');
+    Array.prototype.forEach.call($('scope').querySelectorAll('button'), function (b) {
+      b.addEventListener('click', function () { setScope(b.dataset.s); });
+    });
   }
 
   function paintRank() {
-    var keys = Object.keys(eloMap);
-    if (!keys.length) { $('rankWrap').hidden = true; return; }
+    paintScopeTabs();
+    if (!hist.length) { $('rankWrap').hidden = true; return; }
     $('rankWrap').hidden = false;
-    keys.sort(function (a, b) { return eloMap[b].r - eloMap[a].r; });
-    var top = eloMap[keys[0]].r;
-    var low = eloMap[keys[keys.length - 1]].r;
+
+    var g = eloByUse[scope] || {};
+    var keys = Object.keys(g);
+    if (!keys.length) {
+      $('rank').innerHTML = '<div class="hempty" style="padding:10px">这个用途还没有判过胜负的记录</div>';
+      $('rankhint').textContent = '赢了、平了、或者判「都不行」之后，才会在这里出现。';
+      return;
+    }
+    keys.sort(function (a, b) { return (g[b].r - g[a].r) || (g[b].n - g[a].n); });
+    var top = g[keys[0]].r;
+    var low = g[keys[keys.length - 1]].r;
     var span = Math.max(1, top - low);
 
     $('rank').innerHTML = keys.map(function (k, i) {
-      var e = eloMap[k];
+      var e = g[k];
       var w = keys.length === 1 ? 100 : 14 + Math.round((e.r - low) / span * 86);
-      var avg = e.sn ? (e.ss / e.sn).toFixed(1) : '—';
-      var provName = provOf(e.prov).name;
-      return '<div class="rrow">' +
+      var avg = e.sn ? (e.ss / e.sn).toFixed(1) + ' 分' : '没打分';
+      var thin = e.n < 3;
+      var tip = e.name + ' · ' + provOf(e.prov).name +
+        '\n' + e.n + ' 场 ' + e.w + ' 胜 ' + e.l + ' 负 ' + e.d + ' 平' +
+        (thin ? '\n场次不到 3 场，这个分数还站不住' : '');
+      return '<div class="rrow' + (thin ? ' thin' : '') + '" title="' + esc(tip) + '">' +
         '<span class="rpos">' + (i + 1) + '</span>' +
-        '<span class="rname" title="' + esc(e.name) + ' · ' + esc(provName) + '">' + esc(e.name || '(空)') + '</span>' +
+        '<span class="rname">' + esc(e.name || '(空)') + '</span>' +
         '<span class="rtrack"><span class="rbar" style="width:' + w + '%"></span></span>' +
         '<span class="rscore">' + Math.round(e.r) + '</span>' +
-        '<span class="rmeta">' + e.w + '胜' + e.l + '负 · ' + avg + '</span>' +
+        '<span class="rmeta">' + e.n + ' 场 · ' + avg + '</span>' +
         '</div>';
     }).join('');
+
+    $('rankhint').textContent = scope === 'all'
+      ? '全都混在一起算：一个模型擅长的方向会被别的方向拉低，想看单一用途请切上面的标签。'
+      : '只算「' + useLabel(scope) + '」的对战。灰显的场次不到 3 场，分数还站不住。';
   }
 
   /* ---------- 历史 ---------- */
   function paintHist() {
     if (!hist.length) { $('histWrap').hidden = true; return; }
     $('histWrap').hidden = false;
+    $('histCount').textContent = hist.length + ' 轮';
     $('hist').innerHTML = hist.map(function (h) {
-      var win = (h.winner != null && h.entries[h.winner]) ? h.entries[h.winner].model : '没评';
+      var v = verdictOf(h);
+      var wl;
+      if (v === 'win') wl = '<span class="hwin">' + esc(h.entries[h.winner].model || '(空)') + ' 胜</span>';
+      else if (v === 'tie') wl = '<span class="hwin" style="font-weight:400">平局</span>';
+      else if (v === 'none') wl = '<span class="hwin" style="font-weight:400">都不行</span>';
+      else wl = '<span class="hwin" style="color:var(--dim);font-weight:400">未评</span>';
       return '<div class="hitem" data-id="' + esc(h.id) + '">' +
         '<div class="hhead" data-toggle>' +
           '<span class="htime">' + fmtTime(h.ts) + '</span>' +
           '<span class="huse">' + useLabel(h.use) + '</span>' +
           '<span class="hideal">' + esc(h.idea) + '</span>' +
-          '<span class="hwin">' + (h.winner != null ? esc(win) + ' 胜' : '<span style="color:var(--dim);font-weight:400">未评</span>') + '</span>' +
+          wl +
           '<button class="link" data-del title="删掉这条" style="font-size:12px;padding:2px 6px">&times;</button>' +
         '</div>' +
         '<div class="hbody">' +
@@ -903,7 +1108,7 @@
             return '<div class="hcell">' +
               '<div class="hname"><b>' + esc(e.model || '(空)') + '</b>' +
                 '<span>' + esc(provOf(e.prov).name) + '</span>' +
-                (i === h.winner ? '<span class="badge">这版最好</span>' : '') +
+                (v === 'win' && i === h.winner ? '<span class="badge">这版最好</span>' : '') +
                 (a != null ? '<span>' + a.toFixed(1) + ' 分</span>' : '') +
                 (e.ms ? '<span>' + (e.ms / 1000).toFixed(1) + ' 秒 · ' + e.chars + ' 字</span>' : '') +
               '</div>' +
@@ -935,13 +1140,119 @@
     paintHist();
   }
 
+  /* ---------- 导出 ---------- */
+  // 评完要给老师看，截屏讲不清；导出成 md 能直接贴进报告，csv 能拿去自己排
+  function pad2(n) { return ('0' + n).slice(-2); }
+  function stamp() {
+    var d = new Date();
+    return d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '-' + pad2(d.getHours()) + pad2(d.getMinutes());
+  }
+  function saveFile(name, text, mime) {
+    var blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+  }
+  function verdictPlain(h) {
+    var v = verdictOf(h);
+    if (v === 'win') return (h.entries[h.winner].model || '(空)') + ' 胜';
+    if (v === 'tie') return '平局';
+    if (v === 'none') return '都不行';
+    return '未评';
+  }
+  function mdCell(s) { return String(s == null ? '' : s).replace(/\|/g, '\\|').replace(/\r?\n/g, ' '); }
+  function csvCell(s) {
+    return '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"';
+  }
+
+  function toMarkdown() {
+    var L = [];
+    L.push('# 竞技台对战记录');
+    L.push('');
+    L.push('- 导出时间：' + new Date().toLocaleString('zh-CN'));
+    L.push('- 共 ' + hist.length + ' 轮，按时间从新到旧');
+    L.push('- 分数：每栏各自 1–5 分，平均分只算打过的那几项');
+    L.push('');
+    hist.forEach(function (h, idx) {
+      L.push('## ' + (idx + 1) + '. ' + fmtTime(h.ts) + ' · ' + useLabel(h.use) + ' · ' + verdictPlain(h));
+      L.push('');
+      L.push('**题目**：' + String(h.idea || '').replace(/\r?\n/g, ' '));
+      if (h.extra) {
+        L.push('');
+        L.push('**补充要求**：' + String(h.extra).replace(/\r?\n/g, ' '));
+      }
+      L.push('');
+      L.push('| 模型 | 服务商 | 耗时 | 字数 | 平均分 | 判定 |');
+      L.push('| --- | --- | --- | --- | --- | --- |');
+      h.entries.forEach(function (e, i) {
+        var a = avgScore(e.score);
+        var mark = verdictOf(h) === 'win' ? (h.winner === i ? '胜' : '')
+          : (verdictOf(h) === 'tie' ? '平局' : (verdictOf(h) === 'none' ? '都不行' : ''));
+        L.push('| ' + mdCell(e.model || '(空)') + ' | ' + mdCell(provOf(e.prov).name) +
+          ' | ' + (e.ms ? (e.ms / 1000).toFixed(1) + ' 秒' : '—') +
+          ' | ' + (e.chars || '—') +
+          ' | ' + (a != null ? a.toFixed(1) : '—') +
+          ' | ' + mark + ' |');
+      });
+      L.push('');
+      h.entries.forEach(function (e) {
+        L.push('### ' + (e.model || '(空)') + '（' + provOf(e.prov).name + '）');
+        L.push('');
+        String(e.text || '（没跑出来）').split(/\r?\n/).forEach(function (line) { L.push('    ' + line); });
+        L.push('');
+      });
+    });
+    return '\ufeff' + L.join('\r\n');
+  }
+
+  function toCsv() {
+    var rows = [['时间', '用途', '题目', '补充要求', '模型', '服务商', '判定', '平均分', '贴合', '可用', '表达', '耗时秒', '字数', '正文']];
+    hist.forEach(function (h) {
+      var v = verdictOf(h);
+      h.entries.forEach(function (e, i) {
+        var a = avgScore(e.score);
+        var mark = v === 'win' ? (h.winner === i ? '胜' : '') : (v === 'tie' ? '平局' : (v === 'none' ? '都不行' : '未评'));
+        rows.push([
+          new Date(h.ts).toLocaleString('zh-CN'), useLabel(h.use), h.idea || '', h.extra || '',
+          e.model || '', provOf(e.prov).name, mark,
+          a != null ? a.toFixed(1) : '',
+          (e.score && e.score.fit) || '', (e.score && e.score.useful) || '', (e.score && e.score.expr) || '',
+          e.ms ? (e.ms / 1000).toFixed(1) : '', e.chars || '', e.text || ''
+        ]);
+      });
+    });
+    return '\ufeff' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
+  }
+
+  function exportMd() {
+    if (!hist.length) return toast('还没有记录可导');
+    saveFile('竞技台-' + stamp() + '.md', toMarkdown(), 'text/markdown;charset=utf-8');
+    toast('导出了 ' + hist.length + ' 轮记录');
+  }
+  function exportCsv() {
+    if (!hist.length) return toast('还没有记录可导');
+    saveFile('竞技台-' + stamp() + '.csv', toCsv(), 'text/csv;charset=utf-8');
+    toast('导出了 ' + hist.length + ' 轮记录');
+  }
+
   /* ---------- 模式 ---------- */
-  function setUse(u) {
+  function setUse(u, followScope) {
     use = u;
     Array.prototype.forEach.call($('usecase').querySelectorAll('button'), function (b) {
       b.setAttribute('aria-pressed', String(b.dataset.u === u));
     });
     try { localStorage.setItem(LS_USE, u); } catch (e) { /* ignore */ }
+    // 换用途就换榜：画图和写文字本来就不是一个赛道。手动选了「全部」的就不动它
+    if (followScope !== false && scope !== 'all') {
+      scope = u;
+      try { localStorage.setItem(LS_SCOPE, u); } catch (e) { /* ignore */ }
+    }
+    paintRank();
     if (u === 'image') {
       $('idea').placeholder = '比如：一个大学生在图书馆熬夜赶论文，桌上全是咖啡杯，想要一张有故事感的图';
       $('cost').textContent = '每栏一次调用，共 ' + cols + ' 份额度；画图提示词会写得更贴画面描述';
@@ -955,11 +1266,97 @@
   }
 
   /* ---------- 跑 ---------- */
+  function laneEl(i) { return $('lanes').querySelector('.lane[data-i="' + i + '"]'); }
+
+  function provFor(p) {
+    return (p.provider === 'inherit' || !p.provider) ? ((cfg && cfg.provider) || 'custom') : p.provider;
+  }
+
+  function msgsFor(idea, extra) {
+    return [
+      { role: 'system', content: buildSystem() },
+      { role: 'user', content: idea + (extra ? '\n补充要求：' + extra : '') }
+    ];
+  }
+
   function stopAll() {
     running.forEach(function (c) { try { c.abort(); } catch (e) { /* ignore */ } });
     running = [];
     $('stop').hidden = true;
     $('run').disabled = false;
+    Array.prototype.forEach.call($('lanes').querySelectorAll('[data-again]'), function (b) { b.disabled = false; });
+  }
+
+  // 一栏的执行体。全量跑和单栏重跑都走这里，免得两份逻辑慢慢长歪
+  function startLane(i, plan, msgs) {
+    var lane = laneEl(i);
+    if (!lane) return;
+    var out = lane.querySelector('.lout');
+    var stat = lane.querySelector('[data-stat]');
+    var meta = lane.querySelector('[data-meta]');
+    var again = lane.querySelector('[data-again]');
+    var round = current;          // 这一栏当时属于哪一轮；中途换轮了就别往新轮写
+
+    lane.classList.remove('won', 'err');
+    out.value = '';
+    stat.textContent = '跑起来了';
+    meta.textContent = '';
+    lane.querySelector('.lscore').hidden = true;
+    paintScore(i);
+
+    var t0 = Date.now();
+    var ctrl = new AbortController();
+    running.push(ctrl);
+    if (again) again.disabled = true;
+
+    function done() {
+      if (again) again.disabled = false;
+      var at = running.indexOf(ctrl);
+      if (at >= 0) running.splice(at, 1);
+      if (!running.length) { $('run').disabled = false; $('stop').hidden = true; }
+    }
+    function put(text, ms) {
+      if (!round || current !== round) return;
+      var e = round.entries[i];
+      if (!e) return;
+      e.text = text;
+      e.ms = ms;
+      e.chars = text.length;
+      e.edited = false;
+    }
+
+    stream(plan, plan.model, msgs, function (full) {
+      out.value = tidy(full);
+      out.scrollTop = out.scrollHeight;
+      stat.textContent = '写…';
+    }, ctrl.signal).then(function (full) {
+      var t = tidy(full);
+      out.value = t;
+      stat.textContent = '完成';
+      meta.textContent = secs(t0) + ' · ' + t.length + ' 字';
+      put(t, Date.now() - t0);
+      done();
+      paintVerdict();
+    }).catch(function (e) {
+      if (e && e.name === 'AbortError') {
+        stat.textContent = '已停下';
+        done();
+        return;
+      }
+      lane.classList.add('err');
+      stat.textContent = '出错';
+      out.value = '';
+      meta.innerHTML = '<span style="color:var(--warn)">' + esc(e.message || '失败了') + '</span>' +
+        ' <button class="link" data-retry style="font-size:11.5px;padding:2px 6px">只重跑这栏</button>';
+      var rt = meta.querySelector('[data-retry]');
+      if (rt) rt.addEventListener('click', function () { rerunLane(i); });
+      if (round && current === round && round.entries[i]) {
+        round.entries[i].text = '';
+        round.entries[i].chars = 0;
+      }
+      done();
+      paintVerdict();
+    });
   }
 
   function runAll() {
@@ -967,76 +1364,55 @@
     if (!idea) { $('idea').focus(); return toast('先说要比什么'); }
 
     var plans = players.map(function (p, i) { return resolveCfg(p, i); });
-    var bad = null;
-    for (var k = 0; k < plans.length; k++) if (plans[k].err) { bad = { i: k, err: plans[k].err }; break; }
-    if (bad) {
-      var lane = $('lanes').querySelector('.lane[data-i="' + bad.i + '"]');
-      if (lane) {
-        var box = lane.querySelector('.lcfg');
-        if (box.hidden) lane.querySelector('[data-cfg]').click();
+    for (var k = 0; k < plans.length; k++) {
+      if (plans[k].err) {
+        var lane = laneEl(k);
+        if (lane && lane.querySelector('.lcfg').hidden) lane.querySelector('[data-cfg]').click();
+        return toast(plans[k].err);
       }
-      return toast(bad.err);
     }
 
     var extra = $('extra').value.trim();
-    var msgs = [
-      { role: 'system', content: buildSystem() },
-      { role: 'user', content: idea + (extra ? '\n补充要求：' + extra : '') }
-    ];
+    var msgs = msgsFor(idea, extra);
 
     stopAll();
     newRound(idea, extra);
     $('run').disabled = true;
     $('stop').hidden = false;
+    paintVerdict();
 
-    Array.prototype.forEach.call($('lanes').querySelectorAll('.lane'), function (lane, i) {
-      var out = lane.querySelector('.lout');
-      var stat = lane.querySelector('[data-stat]');
-      var meta = lane.querySelector('[data-meta]');
-      lane.classList.remove('won', 'err');
-      out.value = '';
-      stat.textContent = '跑起来了';
-      meta.textContent = '';
-      lane.querySelector('.lscore').hidden = true;
-      lane.querySelector('[data-score]').textContent = '评分';
-      paintScore(i);
+    players.forEach(function (_, i) { startLane(i, plans[i], msgs); });
+  }
 
-      var t0 = Date.now();
-      var ctrl = new AbortController();
-      running.push(ctrl);
-      var plan = plans[i];
+  // 只重跑一栏：一栏 429 或者超时，没必要把另外几栏的额度再烧一遍
+  function rerunLane(i) {
+    var idea = $('idea').value.trim();
+    var extra = $('extra').value.trim();
+    if (!idea) { $('idea').focus(); return toast('先说要比什么'); }
+    if (!current) return toast('先点「一起跑」开一轮，才能单独重跑');
+    if (current.idea !== idea || (current.extra || '') !== extra) {
+      return toast('题目或补充要求改过了，点「一起跑」重新开一轮');
+    }
+    if (current.use !== use) return toast('用途换了，点「一起跑」重新开一轮');
 
-      stream(plan, plan.model, msgs, function (full) {
-        out.value = tidy(full);
-        out.scrollTop = out.scrollHeight;
-        stat.textContent = '写…';
-      }, ctrl.signal).then(function (full) {
-        var t = tidy(full);
-        out.value = t;
-        stat.textContent = '完成';
-        meta.textContent = secs(t0) + ' · ' + t.length + ' 字';
-        if (current && current.entries[i]) {
-          current.entries[i].text = t;
-          current.entries[i].ms = Date.now() - t0;
-          current.entries[i].chars = t.length;
-        }
-        if (running.indexOf(ctrl) >= 0) running.splice(running.indexOf(ctrl), 1);
-        if (!running.length) { $('run').disabled = false; $('stop').hidden = true; }
-      }).catch(function (e) {
-        if (e && e.name === 'AbortError') {
-          stat.textContent = '已停下';
-          if (running.indexOf(ctrl) >= 0) running.splice(running.indexOf(ctrl), 1);
-          if (!running.length) { $('run').disabled = false; $('stop').hidden = true; }
-          return;
-        }
-        lane.classList.add('err');
-        stat.textContent = '出错';
-        out.value = '';
-        meta.innerHTML = '<span style="color:var(--warn)">' + esc(e.message || '失败了') + '</span>';
-        if (running.indexOf(ctrl) >= 0) running.splice(running.indexOf(ctrl), 1);
-        if (!running.length) { $('run').disabled = false; $('stop').hidden = true; }
-      });
-    });
+    var plan = resolveCfg(players[i], i);
+    if (plan.err) {
+      var lane = laneEl(i);
+      if (lane && lane.querySelector('.lcfg').hidden) lane.querySelector('[data-cfg]').click();
+      return toast(plan.err);
+    }
+    var e = current.entries[i];
+    if (!e) return toast('这一栏不在这一轮里，点「一起跑」');
+
+    // 模型可能被改过，先按新的记，别让榜单串号
+    e.key = playerKey(players[i]);
+    e.model = (players[i].model || '').trim();
+    e.prov = provFor(players[i]);
+    e.score = { fit: 0, useful: 0, expr: 0 };   // 结果换新的了，旧分不能留着
+    paintScore(i);
+
+    startLane(i, plan, msgsFor(idea, extra));
+    toast('只重跑第 ' + (i + 1) + ' 栏');
   }
 
   /* ---------- 栏数 ---------- */
@@ -1063,6 +1439,7 @@
     });
     renderLanes();
     setUse(use);
+    paintVerdict();
     toast('换成 ' + n + ' 栏，这一轮的结果清掉了');
   }
 
@@ -1075,16 +1452,28 @@
     b.setAttribute('aria-pressed', String(Number(b.dataset.c) === cols));
     b.addEventListener('click', function () { setCols(Number(b.dataset.c)); });
   });
-  setUse(use);
+  setUse(use, false);
   rebuildElo();
   paintRank();
   paintHist();
+  paintVerdict();
 
   Array.prototype.forEach.call($('usecase').querySelectorAll('button'), function (b) {
     b.addEventListener('click', function () { setUse(b.dataset.u); });
   });
   $('run').addEventListener('click', runAll);
   $('stop').addEventListener('click', function () { stopAll(); });
+  $('tieBtn').addEventListener('click', function () { judge('tie'); });
+  $('noneBtn').addEventListener('click', function () { judge('none'); });
+  $('undoJudge').addEventListener('click', function () {
+    if (!current) return;
+    current.winnerIdx = null;
+    commitRound();
+    paintWon();
+    toast('判定撤销了，分数还留着');
+  });
+  $('expMd').addEventListener('click', exportMd);
+  $('expCsv').addEventListener('click', exportCsv);
   $('clearHist').addEventListener('click', function () {
     if (!hist.length) return toast('还没有记录');
     if (!confirm('删掉全部 ' + hist.length + ' 条对战记录？积分榜会跟着清空，删了找不回来。')) return;

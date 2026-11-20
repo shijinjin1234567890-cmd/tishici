@@ -154,30 +154,64 @@
              border:1px solid var(--accent-line);font-weight:650;font-variant-numeric:tabular-nums}
   .rchip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:650}
 
-  /* question cards */
-  .qlist{display:grid;gap:11px}
-  .qcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 15px 12px;
-         box-shadow:var(--shadow);animation:up .34s ease both}
+  /* 题目头与正文（擂台页的选镜头 / 小结也在用） */
   @keyframes up{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
   .qhead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
   .lens{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:680;letter-spacing:.06em;
         padding:3px 8px;border-radius:6px;background:var(--accent-soft);color:var(--accent);
         border:1px solid var(--accent-line);flex:none}
-  .qno{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums;margin-left:auto;letter-spacing:.06em}
   .qt{font-size:15px;font-weight:600;line-height:1.5;letter-spacing:-.01em;margin-bottom:3px}
   .qwhy{font-size:12px;color:var(--dim);line-height:1.55;margin-bottom:11px}
-  .opts{display:grid;gap:6px}
-  .opt{text-align:left;padding:10px 13px 10px 35px;border-radius:10px;border:1px solid var(--line);
-       background:var(--card2);font-size:13.5px;line-height:1.55;color:var(--text);transition:.12s;position:relative}
-  .opt:before{content:"";position:absolute;left:13px;top:14px;width:11px;height:11px;border-radius:3.5px;
-              border:1.6px solid color-mix(in srgb,var(--dim) 45%,transparent)}
-  .opt:hover{border-color:var(--accent-line);background:var(--accent-soft)}
-  .opt[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);font-weight:550}
-  .opt[aria-pressed="true"]:before{background:var(--accent);border-color:var(--accent);
-      box-shadow:inset 0 0 0 2px var(--card)}
-  .own{width:100%;margin-top:7px;padding:9px 12px;border-radius:9px;border:1px dashed var(--line);
-       background:transparent;outline:none;font-size:13px}
-  .own:focus{border-color:var(--accent);border-style:solid;background:var(--card2)}
+
+  /* 擂台：一次只摆一场，两张大卡任选一边 */
+  .dprog{display:flex;align-items:center;gap:9px;margin-bottom:12px;flex-wrap:wrap}
+  .dsegs{display:flex;gap:3px}
+  .dsegs button{padding:5px 1px;border-radius:3px;background:none;display:block}
+  .dsegs i{display:block;width:22px;height:4px;border-radius:2px;background:var(--line);transition:.14s}
+  .dsegs button[data-on="1"] i{background:var(--accent)}
+  .dsegs button[data-cur="1"] i{background:var(--accent);opacity:.5}
+  .dsegs button:hover i{background:var(--accent-line)}
+  .dprog .dnum{font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .daxis{display:flex;justify-content:center;margin:2px 0 13px}
+  .daxis span{font-size:12px;color:var(--dim);border:1px solid var(--line);border-radius:999px;
+              padding:4px 13px;background:var(--card2)}
+  .daxis b{color:var(--text);font-weight:650}
+  .daxis em{font-style:normal;color:var(--accent);margin:0 5px}
+  .duel{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+  .dside{position:relative;text-align:left;background:var(--card);border:1px solid var(--line);
+         border-radius:15px;padding:16px 16px 13px;box-shadow:var(--shadow);transition:.14s;animation:up .3s ease both}
+  .dside:hover{border-color:var(--accent-line);transform:translateY(-1px)}
+  .dside:active{transform:none}
+  .dside:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .dside .dend{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--dim);margin-bottom:9px}
+  .dside .dend i{font-style:normal;width:17px;height:17px;border-radius:50%;background:var(--accent-soft);
+       color:var(--accent);font-size:10px;display:grid;place-items:center;font-weight:700}
+  .dside h4{margin:0 0 7px;font-size:15px;font-weight:650;line-height:1.45;letter-spacing:-.01em}
+  .dside p{margin:0 0 11px;font-size:12.5px;line-height:1.6;color:var(--dim)}
+  .dside .dmean{font-size:11px;color:var(--dim);opacity:.82;border-top:1px dashed var(--line);padding-top:9px}
+  .dside[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),var(--shadow)}
+  .dside[aria-pressed="true"] .dend,.dside[aria-pressed="true"] .dend i{color:var(--accent)}
+  .dside .dtick{position:absolute;right:12px;top:12px;width:19px;height:19px;border-radius:50%;
+      background:var(--accent);color:#fff;font-size:11px;display:none;place-items:center;font-weight:700}
+  .dside[aria-pressed="true"] .dtick{display:grid}
+  .dfoot{display:flex;align-items:center;gap:10px;margin-top:13px;flex-wrap:wrap}
+  @media (max-width:760px){ .duel{grid-template-columns:1fr} .kbhint{display:none} }
+
+  /* 选擂台：12 个镜头当菜单 */
+  .lenspick{display:grid;grid-template-columns:repeat(auto-fill,minmax(226px,1fr));gap:8px;margin-top:12px}
+  .lp{text-align:left;padding:11px 13px;border-radius:11px;border:1px solid var(--line);
+      background:var(--card2);transition:.12s}
+  .lp:hover{border-color:var(--accent-line)}
+  .lp b{display:block;font-size:13px;font-weight:650;margin-bottom:2px}
+  .lp em{display:block;font-style:normal;font-size:11.5px;color:var(--dim);line-height:1.55}
+  .lp[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+  .lp[aria-pressed="true"] b{color:var(--accent)}
+
+  /* 这轮打完的小结 */
+  .dsummary{display:grid;gap:8px;margin:13px 0 15px}
+  .dsrow{display:flex;gap:9px;align-items:baseline;font-size:12.5px;line-height:1.6}
+  .dsrow .dsax{color:var(--dim);flex:none;font-variant-numeric:tabular-nums}
+  .dsrow .dsval{color:var(--text);min-width:0}
 
   /* wall */
   .wall{position:sticky;top:72px;background:var(--card);border:1px solid var(--line);border-radius:16px;
@@ -311,8 +345,8 @@
 <main>
   <div class="hero">
     <h1>不知道想要什么？<em>先让它问你。</em></h1>
-    <p>AI 不会读心。这里用 7 个「思维镜头」轮番砸向你——每个镜头都逼出一个你可能没想到的方向。
-       挑中的想法会钉在右边墙上，攒够了，它们就是你的提示词。墙和每一轮的题都替你存着，关掉页面再回来还在。</p>
+    <p>AI 不会读心。这里把 12 个「思维镜头」摆成擂台：每个镜头只摆一场二选一，你点你觉得更像的那一边就行。
+       选中的会钉到右边墙上，攒够了，它们就是你的提示词。墙和每一轮的擂台都替你存着，关掉页面再回来还在。</p>
   </div>
 
   <!-- step 1 -->
@@ -352,7 +386,7 @@
   <div class="layout" id="main2" hidden>
     <div style="min-width:0">
       <div class="roundhead">
-        <span class="rt"><span class="rnum" id="rnum">ROUND 1</span><span id="rtitle">七个镜头</span></span>
+        <span class="rt"><span class="rnum" id="rnum">ROUND 1</span><span id="rtitle">擂台</span></span>
         <span class="sub" id="rsub"></span>
         <span class="center"></span>
         <button class="mobcnt" id="mobcnt">想法墙 0</button>
@@ -360,12 +394,12 @@
       </div>
       <div class="rounds" id="rounds" hidden></div>
       <div id="qwrap"></div>
-      <div class="row" style="margin-top:14px">
+      <div class="row" id="roundFoot" style="margin-top:14px">
         <button class="btn ghost" id="more">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
-          再来一轮（换角度）
+          再来一组擂台
         </button>
-        <span class="hint">每轮都避开会重复的东西，越往后越深。</span>
+        <span class="hint" id="moreHint">换几个镜头，重新摆一遍；前面选过的位置越往后会越深。</span>
       </div>
     </div>
 
@@ -450,15 +484,24 @@
   var state = {
     model: null, legacy: null,
     wild: 2, round: 0, seed: '',
-    picked: {},      // key -> {text, lens, round, mix, own, edited}
+    picked: {},      // key 'r{轮}d{序号}A/B' -> {text, detail, lens, round, axis, side, mix, own, edited}
     order: [],       // 墙上顺序（key 数组）
     marks: [],       // 待焊接的两个
-    rounds: [],      // 每一轮的题目 {n, qs, note, at}；换轮之后仍然翻得回去
+    rounds: [],      // 每一轮 {n, duels, lenses, note, at}；换轮之后仍然翻得回去
     view: 0,         // 正在看第几轮（小于 round 就是回看旧的一轮）
+    di: 0,           // 正在看第几个擂台
+    pick: [],        // 选擂台面板里勾中的镜头
     result: null,    // 上次合成的提示词，刷新后还在
+    migrated: false, // 是不是从旧版问卷数据搬过来的
     busy: false
   };
   var editingKey = null;   // 墙上正在编辑的那一条
+
+  function duelKey(n, i, side) { return 'r' + n + 'd' + i + side; }
+  function parseDuelKey(k) {
+    var m = /^r(\d+)d(\d+)([AB])$/.exec(String(k));
+    return m ? { round: +m[1], i: +m[2], side: m[3] } : null;
+  }
 
   /* ---------- utils ---------- */
   var toastTimer = null;
@@ -491,16 +534,16 @@
   }
 
   /* ---------- 存住这一次发散 ---------- */
-  // 以前想法墙只活在内存里，刷新一下全没了。现在整份 state 落到 localStorage：
-  // 墙的顺序、每条的来源、每一轮的题目、上次合成的成品，全都存。
-  // 只存这一件事，键名单独一个，不跟首页的模型配置混。
-  var LS_STATE = 'po:brainstorm:v1';
+  // 整份 state 落到 localStorage：墙的顺序、每条的来源、每一轮的擂台、上次合成的成品。
+  // v2 = 擂台版；v1 是问卷版，老数据只把「墙」搬过来，旧题目不再兼容。
+  var LS_STATE = 'po:brainstorm:v2';
+  var LS_V1 = 'po:brainstorm:v1';
   var saveTimer = null;
 
   function snapshot() {
     return {
-      v: 1, at: Date.now(),
-      wild: state.wild, seed: state.seed, round: state.round, view: state.view,
+      v: 2, at: Date.now(),
+      wild: state.wild, seed: state.seed, round: state.round, view: state.view, di: state.di,
       picked: state.picked, order: state.order, rounds: state.rounds, result: state.result
     };
   }
@@ -509,15 +552,23 @@
     try { localStorage.setItem(LS_STATE, JSON.stringify(snapshot())); } catch (e) { /* 存不下也不能卡住页面 */ }
   }
   function save() {
-    // 手填选项时每敲一个字都会重画墙，攒 400ms 再写一次，别每次都序列化
+    // 手填内容时每敲一个字都会重画墙，攒 400ms 再写一次，别每次都序列化
     if (saveTimer) return;
     saveTimer = setTimeout(saveNow, 400);
   }
 
+  function readRaw(key) {
+    try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; }
+  }
+
   function restore() {
-    var raw = null;
-    try { raw = JSON.parse(localStorage.getItem(LS_STATE) || 'null'); } catch (e) { raw = null; }
-    if (!raw || raw.v !== 1) return false;
+    var raw = readRaw(LS_STATE);
+    if (!raw || raw.v !== 2) {
+      var old = readRaw(LS_V1);
+      if (!old || old.v !== 1) return false;
+      raw = old;                    // 问卷时代的数据：墙留着，题目丢掉
+      state.migrated = true;
+    }
 
     state.wild = WILD[raw.wild] ? +raw.wild : 2;
     state.seed = typeof raw.seed === 'string' ? raw.seed : '';
@@ -530,24 +581,46 @@
       if (!s || typeof s.text !== 'string' || !s.text) return;
       state.picked[k] = {
         text: s.text,
+        detail: typeof s.detail === 'string' ? s.detail : '',
         lens: typeof s.lens === 'string' ? s.lens : '',
         round: +s.round || 1,
+        axis: typeof s.axis === 'string' ? s.axis : '',
+        side: s.side === 'A' || s.side === 'B' ? s.side : '',
         mix: !!s.mix, own: !!s.own, edited: !!s.edited
       };
     });
     state.order = (Array.isArray(raw.order) ? raw.order : []).filter(function (k) { return state.picked[k]; });
 
-    state.rounds = (Array.isArray(raw.rounds) ? raw.rounds : []).filter(function (r) {
-      return r && +r.n > 0 && Array.isArray(r.qs) && r.qs.length;
-    }).map(function (r) {
-      return { n: +r.n, qs: r.qs, note: typeof r.note === 'string' ? r.note : '', at: +r.at || 0 };
-    });
+    state.rounds = state.migrated ? [] : (Array.isArray(raw.rounds) ? raw.rounds : []).map(function (r) {
+      if (!r || !(+r.n > 0) || !Array.isArray(r.duels)) return null;
+      var duels = r.duels.filter(function (d) {
+        return d && d.a && d.b && typeof d.a.t === 'string' && d.a.t && typeof d.b.t === 'string' && d.b.t;
+      }).map(function (d) {
+        return {
+          lens: String(d.lens || '镜头').slice(0, 8),
+          axis: (Array.isArray(d.axis) && d.axis.length === 2)
+            ? [String(d.axis[0]).slice(0, 8), String(d.axis[1]).slice(0, 8)]
+            : ['一头', '另一头'],
+          a: { t: String(d.a.t).slice(0, 90), d: String(d.a.d || '').slice(0, 120) },
+          b: { t: String(d.b.t).slice(0, 90), d: String(d.b.d || '').slice(0, 120) },
+          fallback: !!d.fallback
+        };
+      });
+      if (!duels.length) return null;
+      return {
+        n: +r.n, duels: duels,
+        lenses: Array.isArray(r.lenses) ? r.lenses.slice(0, 8) : [],
+        note: typeof r.note === 'string' ? r.note : '',
+        at: +r.at || 0
+      };
+    }).filter(Boolean);
 
     state.round = 0;
     state.rounds.forEach(function (r) { if (r.n > state.round) state.round = r.n; });
     // 回来时停在用户离开前看的那一轮，而不是最新一轮
     state.view = state.round;
     state.rounds.forEach(function (r) { if (r.n === +raw.view) state.view = r.n; });
+    state.di = Math.max(0, +raw.di || 0);
     state.marks = [];
     state.result = (raw.result && typeof raw.result.text === 'string' && raw.result.text)
       ? { text: raw.result.text, n: +raw.result.n || state.order.length, at: +raw.result.at || 0 }
@@ -558,7 +631,8 @@
   function resetSession() {
     // 只清「这一次发散」的东西；起点和野度留着，改天再跑还能接着用
     state.picked = {}; state.order = []; state.marks = [];
-    state.rounds = []; state.round = 0; state.view = 0; state.result = null;
+    state.rounds = []; state.round = 0; state.view = 0; state.di = 0;
+    state.pick = []; state.migrated = false; state.result = null;
     editingKey = null;
     $('qwrap').innerHTML = '';
     $('resultWrap').hidden = true;
@@ -871,20 +945,27 @@
   }
 
   /* ---------- lens library ---------- */
+  // 12 个镜头 = 12 个擂台的主题。每个镜头预置几条「对撞轴」：
+  // 轴由我们定，模型只负责把两端写成具体的话——这样两边不会变成一对近义词。
   var LENSES = [
-    ['反向镜', '把目的或做法整个倒过来'],
-    ['极端镜', '放大一百倍，或缩小到百分之一'],
-    ['换位镜', '换成另一类人、另一个物种来做'],
-    ['杂交镜', '和一件八竿子打不着的事硬拼'],
-    ['限制镜', '只剩一个条件（一天、零预算、一个人）'],
-    ['荒谬镜', '离谱到能被记住，再想想居然有道理'],
-    ['时间镜', '十年后回看，或者一百年前的做法'],
-    ['删除镜', '去掉它最核心的部分，还剩下什么'],
-    ['移植镜', '完全不相干的行业怎么解决同类问题'],
-    ['感官镜', '如果它不是看的，是听的、闻的、摸的'],
-    ['失败镜', '怎样才能保证它彻底失败，然后反着做'],
-    ['最小镜', '小到不能再小，一个人一小时能做完的版本']
+    { n:'反向镜', d:'把目的或做法整个倒过来', axes:[['劝退','招揽'],['反着来','顺着来'],['先给结果','先说过程']] },
+    { n:'极端镜', d:'放大一百倍，或缩到百分之一', axes:[['稀缺','恒定'],['放大','缩小'],['全给','全砍']] },
+    { n:'换位镜', d:'换成另一类人、另一种身份来做', axes:[['内行','外行'],['新人','老手'],['给的人','收的人']] },
+    { n:'杂交镜', d:'和一件八竿子打不着的事硬拼', axes:[['守本行','跨出去'],['正经','玩起来'],['私下的','当众的']] },
+    { n:'限制镜', d:'只剩一个条件（一天、零预算、一个人）', axes:[['极简','繁复'],['零成本','舍得花'],['限时','不限时']] },
+    { n:'荒谬镜', d:'离谱到能被记住，再想想居然有道理', axes:[['端庄','荒唐'],['按规矩','乱来'],['认真解释','故意不解释']] },
+    { n:'时间镜', d:'十年后回看，或者一百年前的做法', axes:[['怀旧','超前'],['一次性','长期'],['慢','快']] },
+    { n:'删除镜', d:'去掉它最核心的部分，还剩下什么', axes:[['留住核心','抽走核心'],['给解释','零解释'],['靠人','全自动']] },
+    { n:'移植镜', d:'完全不相干的行业怎么解决同类问题', axes:[['照搬别行','自创一套'],['走流程','凭感觉'],['排队','取号']] },
+    { n:'感官镜', d:'如果它不是看的，是听的、闻的、摸的', axes:[['看得见','听得见'],['文字','实物'],['热闹','安静']] },
+    { n:'失败镜', d:'怎样才能保证它彻底失败，然后反着做', axes:[['求成','求败'],['让人留下','让人跑掉'],['降低门槛','抬高门槛']] },
+    { n:'最小镜', d:'小到不能再小，一个人一小时能做完', axes:[['做大','做小'],['一句话','一整本'],['一个人','一群人']] }
   ];
+
+  function lensByName(name) {
+    for (var i = 0; i < LENSES.length; i++) if (LENSES[i].n === name) return LENSES[i];
+    return null;
+  }
 
   var WILD = {
     1: { t: 0.75, label: '稳一点', desc: '选项要落地，明天就能动手' },
@@ -914,20 +995,70 @@
     '给老师写一封「我这次没考好」的说明信'
   ];
 
-  var FALLBACK = {
-    '反向镜': ['专门做砸它，当反面教材', '把它最怕的那件事写成卖点', '只服务最不想要它的那群人', '先给结果，再倒推过程', '做成一份「千万别这么做」清单'],
-    '极端镜': ['做到 100 倍那么大，看会坏在哪', '缩到 1/100，只留最核心的一句', '一天之内必须做完的版本', '让完全不懂的人也能一遍上手', '做到极致简单：只剩一个按钮'],
-    '换位镜': ['让一个十岁小孩来主持这件事', '让最挑剔的那个人来设计', '让退休的爷爷奶奶来使用', '让一个从没接触过的人评价', '让对手公司来做，他会怎么做'],
-    '杂交镜': ['和一家便利店拼在一起', '和一场婚礼拼在一起', '和一档综艺节目的规则拼在一起', '和一本科普书的结构拼在一起', '和一个健身打卡机制拼在一起'],
-    '限制镜': ['只用一张 A4 纸说清', '零预算，全靠人情', '一个人、一周内做完', '不许用任何文字解释', '只在深夜十二点能用'],
-    '荒谬镜': ['做成一个需要排队三小时的东西', '必须让人第一次看到就笑', '做成一个反着用的工具', '给它一个完全不合逻辑的规则', '让所有说明都用反问句'],
-    '时间镜': ['按一百年前的方式重做一遍', '假设十年后的人来看它', '只保留最后十秒钟', '倒着讲：先给结局', '当成一件出土文物来介绍'],
-    '删除镜': ['删掉最核心的功能，看还剩什么', '不用任何形容词来描述', '去掉所有解释，只留动作', '去掉人，全自动', '只留一张图，没有文字'],
-    '移植镜': ['照搬急诊室的分诊流程', '照搬菜市场的讲价逻辑', '照搬游戏的存档机制', '照搬寺庙的仪式感', '照搬快递驿站的自取模式'],
-    '感官镜': ['做成一段可以听的音频', '做成一种气味', '做成一个可以摸的实物', '做成一张不用读的海报', '做成一段十秒的沉默'],
-    '失败镜': ['列出让人立刻放弃的五个理由', '设计成一个一定会后悔的选择', '故意把说明写得很绕', '让流程多三步，看谁会坚持', '做成一个必须靠运气的东西'],
-    '最小镜': ['一句话版本，不超过二十字', '一个动作就能完成', '一个人一小时能做完', '只写三条规则', '用一张便利贴装下全部']
+  // 模型罢工时的兜底：每个镜头一对固定的正反话，用的是该镜头的第一条轴
+  var DUEL_FALLBACK = {
+    '反向镜': [
+      { t:'写一份「什么时候别来」的避坑表', d:'把不该来的时间、不该点的菜，老老实实列出来' },
+      { t:'把最好的一条放大到路口就看得见', d:'只挑一样最值得的，放大到不用解释' }
+    ],
+    '极端镜': [
+      { t:'今天只做 30 份，卖完就停', d:'窗口挂块手写牌子，卖完当场划掉' },
+      { t:'十年不换，每天都一模一样', d:'把「永远是这几个价、这几样」贴在门口' }
+    ],
+    '换位镜': [
+      { t:'让做了十年的老师傅来写说明', d:'他嘴里那句「其实关键是……」通常就是最好的文案' },
+      { t:'让第一次听说的人上手，卡在哪就改哪', d:'把新人卡住的每一步都记下来，那就是要改的地方' }
+    ],
+    '杂交镜': [
+      { t:'只用本行的老办法，做到比谁都熟', d:'不借外力，把手上这套打磨到极致' },
+      { t:'借一个完全不相干行业的规矩', d:'比如照搬急诊分诊、菜场讲价的逻辑' }
+    ],
+    '限制镜': [
+      { t:'一张便利贴写完，多一个字都不行', d:'写完贴在最显眼的地方，让所有人每天看见' },
+      { t:'写成一整套手册，连意外情况都列上', d:'厚到没人读完，但遇到问题一定翻得到' }
+    ],
+    '荒谬镜': [
+      { t:'正经八百地做，像在办一场典礼', d:'流程、称谓、仪式一步不少，严肃到有点好笑' },
+      { t:'荒唐到让人先笑，再觉得有道理', d:'故意用一个没道理的形式，装着最有道理的内容' }
+    ],
+    '时间镜': [
+      { t:'按一百年前的做法原样来一遍', d:'工具、称呼、节奏都退回去，看看会丢什么' },
+      { t:'假设十年后回头看今天这一版', d:'只留下十年后还站得住的那部分' }
+    ],
+    '删除镜': [
+      { t:'把最核心的那块做得更狠', d:'资源全压在最关键的地方，其他地方将就' },
+      { t:'把最核心的那块整个删掉', d:'看看剩下的东西还能不能成立' }
+    ],
+    '移植镜': [
+      { t:'照搬另一个行业的流程', d:'连排队、取号、叫号这些细节一起搬' },
+      { t:'谁都不学，自己长出一套', d:'不管别人怎么做，按这件事的性子来' }
+    ],
+    '感官镜': [
+      { t:'做成一张不用读的海报', d:'一眼看懂，不靠一个字解释' },
+      { t:'做成一段十秒的声音', d:'闭着眼听也知道在说什么' }
+    ],
+    '失败镜': [
+      { t:'列出必须成功的三个条件', d:'缺一个就白做，先把这三条守住' },
+      { t:'先设计一个保证失败的版本', d:'再把它一条条反过来改' }
+    ],
+    '最小镜': [
+      { t:'做成一件能撑起场面的大事', d:'大到别人不得不认真对待' },
+      { t:'缩到一个人一小时能做完', d:'小到今晚就能交出去' }
+    ]
   };
+
+  function fallbackDuel(lensName, axis) {
+    var L = lensByName(lensName);
+    if (!L) return null;
+    var ax = axis || L.axes[0];
+    var pair = DUEL_FALLBACK[L.n] || DUEL_FALLBACK['反向镜'];
+    return {
+      lens: L.n, axis: ax,
+      a: { t: pair[0].t, d: pair[0].d },
+      b: { t: pair[1].t, d: pair[1].d },
+      fallback: true
+    };
+  }
 
   /* ---------- spark wall ---------- */
   function sparkCount() { return state.order.length; }
@@ -982,12 +1113,6 @@
     save();
   }
 
-  function syncOpts() {
-    Array.prototype.forEach.call(document.querySelectorAll('.opt'), function (b) {
-      b.setAttribute('aria-pressed', state.picked[b.dataset.key] ? 'true' : 'false');
-    });
-  }
-
   function dropPick(key) {
     delete state.picked[key];
     state.order = state.order.filter(function (x) { return x !== key; });
@@ -1010,9 +1135,10 @@
 
   function removeSpark(key) {
     dropPick(key);
-    syncOpts();
     renderWall();
-    toast('删掉了，对应的选项也一起取消');
+    var dk = parseDuelKey(key);
+    if (dk && dk.round === state.view) renderDuel();   // 刚删的是当前这场，把卡片恢复成没选
+    toast('删掉了，这场擂台回到没选的状态');
   }
 
   function startEdit(key) {
@@ -1052,140 +1178,275 @@
     if (changed) toast('改好了，合成时用新的说法');
   }
 
-  /* ---------- questions ---------- */
-  function questionSystem() {
+  /* ---------- 擂台：让模型把两端写成具体的话 ---------- */
+  function duelSystem() {
     return [
       '你是创意发散教练。用户有一个模糊的念头，你的工作不是帮他润色，而是把它炸开。',
       '',
-      '你要从给定的「思维镜头」里挑 7 个，每个镜头问一个问题，每个问题给 5 个选项。',
+      '你要摆一组「二选一擂台」：每个擂台配一个思维镜头，用我指定的那条「对撞轴」，把两端各写成一个具体的做法。',
       '',
-      '选项的最高标准：看完能想象出画面。它必须是一个具体的做法、一个具体的场景、一句具体的话，',
-      '而不是一个类别、一种风格、一个形容词。',
+      '最高标准：看完能想象出画面。必须是具体的做法、场景，或一句具体的话，不是风格、类别、形容词。',
       '',
       '反面例子（绝对禁止）：',
       '· 更有创意的方式',
       '· 专业严谨的风格',
       '· 提升用户体验',
       '· 结合多种元素',
-      '· 让它更有趣',
       '',
-      '正面例子（种子：校园咖啡店；镜头：反向镜；问题：如果它根本不是为了卖咖啡呢）：',
-      '· 自习室，咖啡只是入场券',
-      '· 相亲角，用咖啡因心跳当测谎仪',
-      '· 失物招领站，每杯配一张捡到的东西的照片',
-      '· 凌晨四点的心理热线，只卖美式',
-      '· 咖啡渣换绿植的循环站',
+      '正面例子（种子：给食堂做宣传；镜头：极端镜；轴：稀缺 ↔ 恒定）：',
+      'A：今天只卖 30 份，卖完就摘牌子',
+      'B：十年不换菜单，每天都一样',
       '',
       '规则：',
-      '1. 7 个问题必须来自 7 个不同镜头，不要两个镜头问同一件事。',
-      '2. 每个问题问的必须是「一种可能」，不是「一个偏好」。不要问「你想要什么风格」，要问「如果它是……呢」。',
-      '3. 问题短，18 字以内，可以用「如果……呢」「要是……会怎样」的句式。',
-      '4. 每个选项 10-30 字，一句话，不加句号，不要编号。',
-      '5. 5 个选项之间差异要明显，最好让用户难以取舍；不要有一个明显是废话。',
-      '6. 每个问题配一句 why，20 字内，说这个镜头在干什么——这是给用户学的，让他知道原来还能这么想。',
-      '7. 全程中文，口语，别端着。',
+      '1. 每个擂台只能用我给出的那条轴，两端必须真的相反：一边站轴的前一端，一边站轴的后一端。',
+      '2. 两边不许是一对近义词，不许都在同一端，不许一边是「做」一边是「不做」。',
+      '3. 两边都必须挂在这句种子上；换成任何别的事都成立的空话，算不合格。',
+      '4. 每边标题 10-24 字，一句话，不加句号、不编号；细节 18-45 字，说清具体怎么做。',
+      '5. 两边要让人犹豫：都有道理，才值得选。',
+      '6. 全程中文，口语，别端着。',
       '',
       '只输出 JSON，不要代码块，不要任何解释：',
-      '{"questions":[{"lens":"反向镜","q":"如果它根本不是为了卖咖啡呢","why":"把目的倒过来，常能挖到真需求","options":["句子一","句子二","句子三","句子四","句子五"]}]}'
+      '{"duels":[{"lens":"极端镜","axis":["稀缺","恒定"],"a":{"t":"今天只卖 30 份，卖完就摘牌子","d":"窗口挂块手写黑板，卖完当场划掉"},"b":{"t":"十年不换菜单，每天都一样","d":"把「永远是这几个价、这几样」贴在门口"}}]}'
     ].join('\n');
   }
 
-  function parseLenses(text) {
+  // 近义词检测：两句话的双字重合率太高，说明模型把两边写成了一回事
+  function simScore(a, b) {
+    function grams(s) {
+      var t = String(s).replace(/[，。、；：！？（）「」『』“”‘’…—·\s,.!?;:"'()\-]/g, '');
+      var seen = {}, out = [];
+      for (var i = 0; i < t.length - 1; i++) {
+        var g = t.slice(i, i + 2);
+        if (!seen[g]) { seen[g] = 1; out.push(g); }
+      }
+      return out;
+    }
+    var A = grams(a), B = grams(b);
+    if (!A.length || !B.length) return 0;
+    var hit = 0;
+    for (var i = 0; i < A.length; i++) if (B.indexOf(A[i]) >= 0) hit++;
+    return hit / Math.min(A.length, B.length);
+  }
+
+  function cleanSide(x) {
+    if (!x) return null;
+    var t = String(x.t || x.title || '').replace(/\s+/g, ' ').trim().replace(/[。；;]+$/, '').slice(0, 40);
+    var d = String(x.d || x.detail || '').replace(/\s+/g, ' ').trim().slice(0, 70);
+    if (t.length < 3) return null;
+    return { t: t, d: d };
+  }
+
+  function pickAxis(L, ax) {
+    if (!L) return null;
+    if (Array.isArray(ax) && ax.length === 2) {
+      for (var i = 0; i < L.axes.length; i++) {
+        if (L.axes[i][0] === String(ax[0]) && L.axes[i][1] === String(ax[1])) return L.axes[i];
+      }
+    }
+    return null;
+  }
+
+  function parseDuels(text, lenses) {
     var s = String(text || '');
     var a = s.indexOf('{'), b = s.lastIndexOf('}');
     if (a < 0 || b <= a) return null;
     var j;
     try { j = JSON.parse(s.slice(a, b + 1)); } catch (e) { return null; }
-    if (!j || !Array.isArray(j.questions)) return null;
-    var out = [];
-    j.questions.forEach(function (x) {
-      if (!x || !x.q || !Array.isArray(x.options)) return;
-      var opts = x.options
-        .filter(function (o) { return o && String(o).trim(); })
-        .map(function (o) { return String(o).trim().replace(/^[\s·•\-—0-9.、)）]+/, '').slice(0, 46); })
-        .filter(function (o) { return o.length >= 2; });
-      if (opts.length < 4) return;
-      out.push({
-        lens: String(x.lens || '镜头').trim().slice(0, 8),
-        q: String(x.q).replace(/[。？?]+$/, '').trim().slice(0, 60),
-        why: String(x.why || '').trim().slice(0, 46),
-        options: opts.slice(0, 5)
-      });
+    if (!j || !Array.isArray(j.duels)) return null;
+
+    var out = [], seen = {};
+    j.duels.forEach(function (x) {
+      if (!x) return;
+      var L = lensByName(String(x.lens || '').trim());
+      if (!L || seen[L.n]) return;
+      var ax = pickAxis(L, x.axis) || L.axes[0];
+      var A = cleanSide(x.a), B = cleanSide(x.b);
+      if (!A || !B) return;
+      if (simScore(A.t, B.t) >= 0.45) return;   // 一对近义词，宁可这条不用
+      seen[L.n] = 1;
+      out.push({ lens: L.n, axis: [ax[0], ax[1]], a: A, b: B });
     });
-    return out.length >= 4 ? out.slice(0, 7) : null;
+    return out.length ? out : null;
   }
 
-  function fallbackQuestions() {
-    var used = state.order.map(function (k) { return state.picked[k].lens; });
-    var pool = LENSES.filter(function (l) { return used.indexOf(l[0]) < 0; });
-    if (pool.length < 7) pool = LENSES.slice(0, 7);
-    // 每轮起点错开，避免每次都是同一批
-    var off = (state.round - 1) % 5;
-    var pick = pool.slice(off).concat(pool.slice(0, off)).slice(0, 7);
-    return pick.map(function (l) {
-      return {
-        lens: l[0],
-        q: l[1],
-        why: '这个镜头专门用来撬开没想到的地方',
-        options: (FALLBACK[l[0]] || []).slice(0, 5)
-      };
+  // 模型少给了几个镜头就用兜底补上，顺序照用户勾选的来
+  function fillDuels(list, lenses) {
+    var have = {};
+    list.forEach(function (d) { have[d.lens] = 1; });
+    lenses.forEach(function (n) {
+      if (have[n]) return;
+      var f = fallbackDuel(n);
+      if (f) list.push(f);
     });
+    list.sort(function (x, y) { return lenses.indexOf(x.lens) - lenses.indexOf(y.lens); });
+    return list;
   }
 
-  function askQuestions() {
-    var seen = state.order.map(function (k) { return state.picked[k].text; });
+  function askDuels(lenses, axisHint) {
+    var done = state.order.map(function (k) { return state.picked[k] && state.picked[k].text; }).filter(Boolean);
+    var spec = lenses.map(function (n) {
+      var L = lensByName(n);
+      if (!L) return '';
+      var axes = L.axes;
+      if (axisHint && axisHint.lens === n) {
+        var alt = axes.filter(function (p) { return p[0] !== axisHint.axis[0] || p[1] !== axisHint.axis[1]; });
+        if (alt.length) axes = alt;
+      }
+      return '· ' + L.n + '（' + L.d + '）\n  可选轴：' + axes.map(function (p) { return p[0] + ' ↔ ' + p[1]; }).join('；');
+    }).filter(Boolean).join('\n');
+
     var user = [
       '种子：' + state.seed,
       '野度：' + WILD[state.wild].label + '——' + WILD[state.wild].desc,
-      '这是第 ' + state.round + ' 轮发散。',
-      seen.length
-        ? '他已经挑中的想法（绝对不要重复，要往这些没覆盖到的方向推，而且要更深一层）：\n- ' + seen.join('\n- ')
-        : '他还没挑中任何想法。',
-      '可用镜头（只能从这里挑 7 个，每个用一次）：' + LENSES.map(function (l) { return l[0] + '（' + l[1] + '）'; }).join('；'),
-      state.round > 1 ? '注意：这是第二轮以后了，要比上一轮更深入、更具体，不要泛泛而谈。' : ''
+      '这是第 ' + state.round + ' 轮。',
+      done.length
+        ? '他已经站过的位置（不要重复，要往更具体、更深一层推）：\n- ' + done.join('\n- ')
+        : '他还没站过任何位置。',
+      '这轮要摆这些擂台，一个镜头一个，顺序照抄：\n' + spec,
+      '每个擂台从该镜头的轴里挑一条（优先挑还没用过的），两边各写一个具体做法。'
     ].filter(Boolean).join('\n');
 
     return once([
-      { role: 'system', content: questionSystem() },
+      { role: 'system', content: duelSystem() },
       { role: 'user', content: user }
-    ], { t: WILD[state.wild].t, max_tokens: 2000 });
+    ], { t: WILD[state.wild].t, max_tokens: 2200 });
   }
 
-  /* ---------- render questions ---------- */
-  // n 是这组题属于第几轮。key 里带轮次，所以翻回第 1 轮勾选项，
-  // 不会和现在的第 3 轮串味。
-  function renderQuestions(qs, note, n) {
+  /* ---------- 擂台：选镜头 ---------- */
+  function renderLensPick() {
+    if (!state.pick.length) {
+      var off = (((state.round || 1) - 1) * 3) % LENSES.length;
+      state.pick = [
+        LENSES[off].n,
+        LENSES[(off + 1) % LENSES.length].n,
+        LENSES[(off + 2) % LENSES.length].n
+      ];
+    }
     var h = [];
-    if (note) h.push('<div class="hint" style="margin-bottom:9px">' + esc(note) + '</div>');
-    h.push('<div class="qlist">');
-    qs.forEach(function (q, i) {
-      h.push('<div class="qcard" style="animation-delay:' + (i * 45) + 'ms">');
-      h.push('<div class="qhead">' +
-        '<span class="lens">' +
-          '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">' +
-          '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>' +
-          esc(q.lens) + '</span>' +
-        '<span class="qno">' + String(i + 1).padStart(2, '0') + ' / ' + String(qs.length).padStart(2, '0') + '</span>' +
-        '</div>');
-      h.push('<div class="qt">' + esc(q.q) + '</div>');
-      if (q.why) h.push('<div class="qwhy">' + esc(q.why) + '</div>');
-      h.push('<div class="opts">');
-      q.options.forEach(function (o, oi) {
-        var key = n + ':' + i + ':' + oi;
-        h.push('<button type="button" class="opt" data-key="' + esc(key) + '" data-lens="' + esc(q.lens) + '"' +
-          ' aria-pressed="' + (state.picked[key] ? 'true' : 'false') + '">' + esc(o) + '</button>');
-      });
-      h.push('</div>');
-      // 手填过的内容要还原，否则翻回旧的一轮会看到空输入框
-      var ownVal = (state.picked[n + ':' + i + ':own'] || {}).text || '';
-      h.push('<input class="own" data-key="' + n + ':' + i + '" data-lens="' + esc(q.lens) + '"' +
-        ' value="' + esc(ownVal) + '"' +
-        ' placeholder="都不满意？写一个你自己的…">');
-      h.push('</div>');
+    h.push('<div class="panel">');
+    h.push('<div class="qhead" style="margin-bottom:7px"><span class="lens">选擂台</span>' +
+      '<span class="hint" style="margin-left:auto">最多 5 个</span></div>');
+    h.push('<div class="qt">想在哪些角度上较劲？</div>');
+    h.push('<div class="qwhy">一个镜头摆一场二选一。已经替你勾了 3 个，不想要的点掉就行。</div>');
+    h.push('<div class="lenspick">');
+    LENSES.forEach(function (L) {
+      var on = state.pick.indexOf(L.n) >= 0;
+      h.push('<button type="button" class="lp" data-lens="' + esc(L.n) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+        '<b>' + esc(L.n) + '</b><em>' + esc(L.d) + '</em></button>');
     });
     h.push('</div>');
+    h.push('<div class="dfoot">' +
+      '<button class="btn primary" id="lensGo">开打（' + state.pick.length + ' 个擂台）</button>' +
+      '<button class="btn ghost" id="lensShuffle">换一组推荐</button>' +
+      '<span class="hint">一场只选一边，选完自动过下一个。</span>' +
+      '</div>');
+    h.push('</div>');
+
+    $('rnum').textContent = 'ROUND ' + (state.round || 1);
+    $('rtitle').textContent = '选擂台';
+    $('rsub').textContent = '从 12 个镜头里挑 3-5 个';
+    $('roundFoot').hidden = true;
     $('qwrap').innerHTML = h.join('');
-    syncOpts();
+  }
+
+  /* ---------- 擂台：一场一屏 ---------- */
+  function currentDuels() {
+    var r = getRound(state.view);
+    return r ? r.duels : [];
+  }
+
+  function firstOpen(r) {
+    for (var i = 0; i < r.duels.length; i++) {
+      if (!state.picked[duelKey(r.n, i, 'A')] && !state.picked[duelKey(r.n, i, 'B')]) return i;
+    }
+    return r.duels.length;
+  }
+
+  function sideHtml(key, side, end, s, on) {
+    return '<button type="button" class="dside" data-key="' + esc(key) + '" data-side="' + side + '"' +
+      ' aria-pressed="' + (on ? 'true' : 'false') + '">' +
+      '<span class="dtick">✓</span>' +
+      '<span class="dend"><i>' + side + '</i>' + esc(end) + '这端</span>' +
+      '<h4>' + esc(s.t) + '</h4>' +
+      '<p>' + esc(s.d || '') + '</p>' +
+      '<span class="dmean">选它 = 站「' + esc(end) + '」这头</span>' +
+      '</button>';
+  }
+
+  function renderDuel() {
+    var r = getRound(state.view);
+    if (!r) return;
+    $('roundFoot').hidden = false;
+    if (!r.duels.length) return;
+    if (state.di >= r.duels.length) { showSummary(); return; }
+
+    var i = state.di, d = r.duels[i];
+    var keyA = duelKey(r.n, i, 'A'), keyB = duelKey(r.n, i, 'B');
+
+    $('rnum').textContent = 'ROUND ' + r.n;
+    $('rtitle').textContent = r.n === latestRound() ? '擂台' : '回看第 ' + r.n + ' 轮';
+    $('rsub').textContent = r.duels.length + ' 个擂台' + (r.n === latestRound() ? '' : ' · 点一边就补进墙');
+
+    var segs = r.duels.map(function (x, ix) {
+      var on = state.picked[duelKey(r.n, ix, 'A')] || state.picked[duelKey(r.n, ix, 'B')];
+      return '<button type="button" data-i="' + ix + '" data-on="' + (on ? 1 : 0) + '"' +
+        ' data-cur="' + (ix === i ? 1 : 0) + '" title="第 ' + (ix + 1) + ' 个擂台"></button>';
+    }).join('');
+
+    var h = '';
+    h += '<div class="dprog"><span class="dsegs">' + segs + '</span>' +
+      '<span class="dnum">第 ' + (i + 1) + ' / ' + r.duels.length + ' 个擂台</span>' +
+      '<span class="lens">' + esc(d.lens) + '</span>' +
+      '<span class="center"></span></div>';
+    h += '<div class="daxis"><span>对撞轴<em>·</em><b>' + esc(d.axis[0]) + '</b><em>↔</em><b>' +
+      esc(d.axis[1]) + '</b></span></div>';
+    h += '<div class="duel">' +
+      sideHtml(keyA, 'A', d.axis[0], d.a, !!state.picked[keyA]) +
+      sideHtml(keyB, 'B', d.axis[1], d.b, !!state.picked[keyB]) +
+      '</div>';
+    h += '<div class="dfoot">' +
+      '<button class="btn ghost" id="dOther">都不对，换一个</button>' +
+      '<span class="hint kbhint">点卡片就选它，也可以按 <span class="kbd">←</span><span class="kbd">→</span></span>' +
+      '<span class="center"></span>' +
+      '<span class="hint">已定 ' + pickedIn(r.n) + ' 条 · 墙上 ' + state.order.length + ' 条</span>' +
+      '</div>';
+
+    $('qwrap').innerHTML = h;
+  }
+
+  function showSummary() {
+    var r = getRound(state.view);
+    if (!r) return;
+    $('roundFoot').hidden = true;
+
+    var rows = r.duels.map(function (d, ix) {
+      var kA = duelKey(r.n, ix, 'A'), kB = duelKey(r.n, ix, 'B');
+      var s = state.picked[kA] || state.picked[kB] || null;
+      var val = s
+        ? '<span class="dsval">' + esc(s.axis || (s.side === 'A' ? d.axis[0] : d.axis[1])) + ' ＞ ' +
+          esc(s.side === 'B' ? d.axis[0] : d.axis[1]) + '　' + esc(s.text) + '</span>'
+        : '<span class="dsval" style="color:var(--dim)">这场没选</span>';
+      return '<div class="dsrow"><span class="dsax">' + (ix + 1) + '. ' + esc(d.lens) + '</span>' + val + '</div>';
+    }).join('');
+
+    var h = '';
+    h += '<div class="panel">';
+    h += '<div class="qhead" style="margin-bottom:7px"><span class="lens">第 ' + r.n + ' 轮</span>' +
+      '<span class="hint" style="margin-left:auto">' + pickedIn(r.n) + ' / ' + r.duels.length + ' 场选了边</span></div>';
+    h += '<div class="qt">这轮打完了。</div>';
+    h += '<div class="qwhy">你站过的位置会作为「方向坐标」写进最后的提示词——比一堆零散的点子更像你自己的主意。</div>';
+    h += '<div class="dsummary">' + rows + '</div>';
+    h += '<div class="dfoot">' +
+      '<button class="btn primary" id="dNext">再来一组擂台</button>' +
+      '<button class="btn ghost" id="dReview">回看这一轮</button>' +
+      '<button class="btn ghost" id="dCompose">合成提示词</button>' +
+      '</div>';
+    h += '</div>';
+
+    $('rnum').textContent = 'ROUND ' + r.n;
+    $('rtitle').textContent = '小结';
+    $('rsub').textContent = '';
+    $('qwrap').innerHTML = h;
   }
 
   function showThinking(text) {
@@ -1236,12 +1497,8 @@
     var r = getRound(n);
     if (!r) return;
     state.view = n;
-    $('rnum').textContent = 'ROUND ' + n;
-    $('rtitle').textContent = n === 1 ? '七个镜头' : '换七个角度';
-    $('rsub').textContent = r.qs.length + ' 个问题 · 可多选';
-    var note = r.note || '';
-    if (n !== latestRound()) note = '你在回看第 ' + n + ' 轮，勾选的东西照样进墙。' + (note ? ' ' + note : '');
-    renderQuestions(r.qs, note, n);
+    state.di = firstOpen(r);      // 翻回去就停在还没选的那一场
+    renderDuel();
     renderRounds();
     save();
   }
@@ -1255,22 +1512,54 @@
       b.setAttribute('aria-pressed', String(+b.dataset.w === state.wild));
     });
     if (state.seed) $('seed').value = state.seed;
+    renderWall();
 
     var cur = getRound(state.view);
-    if (!state.seed || !cur) { renderWall(); return false; }
+    if (!state.seed || !cur) {
+      // 问卷时代的老数据：墙还在，题目没了，直接摆到擂台页让他重开一组
+      if (state.migrated && state.order.length) {
+        $('main2').hidden = false;
+        showSeedArea(false);
+        $('rnum').textContent = 'ROUND ' + Math.max(1, state.round);
+        $('rtitle').textContent = '换成擂台了';
+        $('rsub').textContent = '';
+        $('roundFoot').hidden = false;
+        $('qwrap').innerHTML = '<div class="panel">' +
+          '<div class="qt">墙上的想法还在，题目换成了擂台。</div>' +
+          '<div class="qwhy">旧版的问卷不再兼容；点下面「再来一组擂台」，用选边的方式接着攒。</div>' +
+          '</div>';
+        renderRounds();
+      }
+      return false;
+    }
 
     $('main2').hidden = false;
     showSeedArea(false);
-    viewRound(state.view);
+    // 恢复到离开时那一场，而不是一路跳回第一个没选的
+    state.di = Math.min(Math.max(0, state.di), cur.duels.length);
+    renderDuel();
+    renderRounds();
     renderWall();
     if (state.result) showResult(state.result.n, state.result.text);
     return true;
   }
 
-  function startRound(isFirst) {
+  // 第一步：挑镜头（D）。挑完才让模型摆擂台。
+  function openLensPick() {
     if (state.busy) return;
     if (!state.model) { openModelModal(); return toast('先接一个模型，不然它没法想'); }
     if (!state.seed.trim()) return toast('先写一句你想做的事');
+    $('main2').hidden = false;
+    showSeedArea(false);
+    renderLensPick();
+    renderWall();
+  }
+
+  function startRound(lenses) {
+    if (state.busy) return;
+    if (!state.model) { openModelModal(); return toast('先接一个模型，不然它没法想'); }
+    if (!state.seed.trim()) return toast('先写一句你想做的事');
+    if (!lenses || !lenses.length) return toast('至少挑一个镜头');
 
     state.busy = true;
     $('go').disabled = true;
@@ -1278,56 +1567,85 @@
     $('main2').hidden = false;
     showSeedArea(false);
     state.view = state.round;
+    state.di = 0;
     $('rnum').textContent = 'ROUND ' + state.round;
-    $('rtitle').textContent = (isFirst || state.round === 1) ? '七个镜头' : '换七个角度';
+    $('rtitle').textContent = '擂台';
     $('rsub').textContent = '';
+    $('roundFoot').hidden = false;
     renderRounds();
-    showThinking(isFirst ? '正在为你的那句话想七个角度…' : '换个方向再想七个…');
+    showThinking('正在摆 ' + lenses.length + ' 个擂台…');
 
-    askQuestions().then(function (text) {
-      var qs = parseLenses(text);
-      if (qs) return { qs: qs, fallback: false };
-      return { qs: fallbackQuestions(), fallback: true };
+    askDuels(lenses).then(function (text) {
+      var ds = parseDuels(text, lenses);
+      return { duels: fillDuels(ds || [], lenses), bad: !ds };
     }).catch(function (e) {
       console.warn(e);
-      return { qs: fallbackQuestions(), fallback: true, err: e.message };
+      return { duels: fillDuels([], lenses), bad: true, err: e.message };
     }).then(function (r) {
       state.busy = false;
       $('go').disabled = false;
       $('more').disabled = false;
-      var note = r.fallback
-        ? (r.err ? '模型那边出了点问题，先用内置题库顶上：' : '模型没答成标准格式，先用内置题库顶上：')
+      var note = r.bad
+        ? (r.err ? '模型那边出了点问题，先用内置的对立对顶上：' : '模型没答成标准格式，先用内置的对立对顶上：')
         : '';
-      // 每一轮都留在 state.rounds 里：换轮之后还能翻回去捡漏
+      // 每一轮都留在 state.rounds 里：换轮之后还能翻回去把没选的补上
       state.rounds = state.rounds.filter(function (x) { return x.n !== state.round; });
-      state.rounds.push({ n: state.round, qs: r.qs, note: note, at: Date.now() });
+      state.rounds.push({ n: state.round, duels: r.duels, lenses: lenses.slice(), note: note, at: Date.now() });
       if (state.rounds.length > 20) state.rounds.shift();   // 别让 localStorage 无限长，20 轮足够用了
       state.view = state.round;
-      $('rsub').textContent = r.qs.length + ' 个问题 · 可多选';
-      renderQuestions(r.qs, note, state.round);
+      state.di = 0;
+      renderDuel();
       renderRounds();
       renderWall();
-      if (r.fallback && r.err) toast('模型报错了，先用内置题库跑通');
+      if (r.bad && r.err) toast('模型报错了，先用内置的擂台跑通');
     });
   }
 
   function moreRound() {
     if (state.busy) return;
     if (!state.model) { openModelModal(); return; }
-    // 从最新那轮往后数，不要从「正在看的那轮」数，不然回看旧轮会覆盖掉后面的题
+    // 从最新那轮往后数，不要从「正在看的那轮」数，不然回看旧轮会覆盖掉后面的擂台
     state.round = latestRound() + 1;
     state.view = state.round;
-    startRound(false);
+    state.di = 0;
+    state.pick = [];               // 让面板重新推荐一组
+    $('main2').hidden = false;
+    showSeedArea(false);
+    renderLensPick();
+    renderWall();
+    $('main2').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   /* ---------- compose ---------- */
+  // 墙上每一条如果来自擂台，就带着「站在轴的哪一头」；按轮次和序号排出来就是一条方向坐标
+  function pathRows() {
+    var arr = [];
+    Object.keys(state.picked).forEach(function (k) {
+      var s = state.picked[k];
+      if (!s || !s.axis) return;
+      var dk = parseDuelKey(k);
+      arr.push({
+        sort: dk ? dk.round * 1000 + dk.i : 999999,
+        axis: s.axis,
+        text: s.text
+      });
+    });
+    arr.sort(function (a, b) { return a.sort - b.sort; });
+    return arr;
+  }
+
   function composePrompt() {
     if (!state.model) { openModelModal(); return; }
     if (!sparkCount()) return toast('先在墙上挑几个想法');
 
     var list = state.order.map(function (k) { return state.picked[k].text; });
+    var path = pathRows();
     var corpus =
       '用户想做的事：' + state.seed + '\n\n' +
+      (path.length
+        ? '他在一组组对立里站的位置（这是骨架，先按这个定调，再展开细节）：\n' +
+          path.map(function (p, i) { return (i + 1) + '. ' + p.axis + '：' + p.text; }).join('\n') + '\n\n'
+        : '') +
       '他已经挑定的设定，每一条都必须原样写进提示词，一个字都不许改：\n' +
       list.map(function (t, i) { return (i + 1) + '. ' + t; }).join('\n');
 
@@ -1335,11 +1653,12 @@
       '你是提示词工程师。用户把自己挑中的想法交给你，你要把它们组装成一条能直接复制给 AI 用的提示词。',
       '',
       '硬性规则：',
-      '1. 上面每一条设定都必须出现，不许合并、不许弱化、不许替换成近义词、不许擅自删减。',
-      '2. 用户没提到的具体信息（人名、数字、地点、日期、专有名词），一律写成 {{占位符}}，绝不许编造。',
-      '3. 结构：第一段说清任务和角色；中间分条列出硬性要求；最后一句话写清交付格式。',
-      '4. 300-600 字，中文。',
-      '5. 只输出提示词本身。不要解释、不要前言、不要「以下是」、不要 Markdown 代码块。'
+      '1. 如果给了「站位」那段，第一段先照它把方向定下来（谁的事、往哪边做），再往下写要求。',
+      '2. 后面每一条设定都必须出现，不许合并、不许弱化、不许替换成近义词、不许擅自删减。',
+      '3. 用户没提到的具体信息（人名、数字、地点、日期、专有名词），一律写成 {{占位符}}，绝不许编造。',
+      '4. 结构：第一段说清任务和角色；中间分条列出硬性要求；最后一句话写清交付格式。',
+      '5. 300-600 字，中文。',
+      '6. 只输出提示词本身。不要解释、不要前言、不要「以下是」、不要 Markdown 代码块。'
     ].join('\n');
 
     showResult(list.length);
@@ -1429,8 +1748,14 @@
 
   function exportSparks() {
     var list = state.order.map(function (k) { return state.picked[k]; });
-    var txt = '# 我想做：' + state.seed + '\n\n## 挑中的设定（' + list.length + ' 条）\n' +
-      list.map(function (s, i) { return (i + 1) + '. ' + s.text + (s.lens ? '  〔' + s.lens + '〕' : ''); }).join('\n');
+    var path = pathRows();
+    var txt = '# 我想做：' + state.seed + '\n\n' +
+      (path.length ? '## 方向坐标（站在对立面的哪一头）\n' +
+        path.map(function (p, i) { return (i + 1) + '. ' + p.axis + '：' + p.text; }).join('\n') + '\n\n' : '') +
+      '## 挑中的设定（' + list.length + ' 条）\n' +
+      list.map(function (s, i) {
+        return (i + 1) + '. ' + s.text + (s.lens ? '  〔' + s.lens + '〕' : '');
+      }).join('\n');
     clipboard(txt).then(function () { toast('想法清单已复制'); })
       .catch(function () { toast('复制失败'); });
   }
@@ -1476,6 +1801,102 @@
     body.scrollTop = body.scrollHeight;
   }
 
+  /* ---------- 擂台交互 ---------- */
+  // 点哪边就站哪边：另一边的选择自动作废，选完自动过下一个
+  function chooseSide(key) {
+    var dk = parseDuelKey(key);
+    if (!dk) return;
+    var r = getRound(dk.round);
+    if (!r || !r.duels[dk.i]) return;
+    var d = r.duels[dk.i];
+    var other = duelKey(dk.round, dk.i, dk.side === 'A' ? 'B' : 'A');
+    var was = !!state.picked[key];
+
+    delete state.picked[other];
+    state.order = state.order.filter(function (x) { return x !== other; });
+
+    if (was) {
+      dropPick(key);                     // 再点一次 = 收回
+    } else {
+      var side = d[dk.side === 'A' ? 'a' : 'b'];
+      state.picked[key] = {
+        text: side.t,
+        detail: side.d || '',
+        lens: d.lens,
+        round: dk.round,
+        axis: d.axis[dk.side === 'A' ? 0 : 1],
+        side: dk.side
+      };
+      if (state.order.indexOf(key) < 0) state.order.push(key);
+    }
+
+    if (!was && dk.i === state.di) state.di = dk.i + 1;   // 过了这一场
+    renderDuel();
+    renderWall();
+    renderRounds();
+    save();
+  }
+
+  // 都不对：换一条轴重出一对，不是重新抽签
+  function swapDuel() {
+    if (state.busy) return;
+    var r = getRound(state.view);
+    if (!r || state.di >= r.duels.length) return;
+    if (!state.model) { openModelModal(); return toast('换一个也要模型，先接上'); }
+    var d = r.duels[state.di];
+    var L = lensByName(d.lens);
+    if (!L) return;
+    var alt = L.axes.filter(function (p) { return p[0] !== d.axis[0] || p[1] !== d.axis[1]; })[0] || L.axes[0];
+
+    state.busy = true;
+    var btn = $('dOther');
+    if (btn) { btn.disabled = true; btn.textContent = '换一个…'; }
+    showThinking('换一条轴，重新摆…');
+
+    askDuels([d.lens], { lens: d.lens, axis: alt }).then(function (text) {
+      var ds = parseDuels(text, [d.lens]);
+      var nd = (ds && ds[0]) || fallbackDuel(d.lens);
+      dropPick(duelKey(r.n, state.di, 'A'));
+      dropPick(duelKey(r.n, state.di, 'B'));
+      r.duels[state.di] = nd;
+    }).catch(function (e) {
+      var f = fallbackDuel(d.lens);
+      if (f) {
+        dropPick(duelKey(r.n, state.di, 'A'));
+        dropPick(duelKey(r.n, state.di, 'B'));
+        r.duels[state.di] = f;
+      }
+      toast('模型没换动，先给你一对内置的');
+      console.warn(e);
+    }).then(function () {
+      state.busy = false;
+      renderDuel();
+      renderWall();
+      save();
+    });
+  }
+
+  function toggleLens(name) {
+    var i = state.pick.indexOf(name);
+    if (i >= 0) state.pick.splice(i, 1);
+    else {
+      if (state.pick.length >= 5) return toast('最多 5 个，先点掉一个');
+      state.pick.push(name);
+    }
+    renderLensPick();
+  }
+
+  function shuffleLenses() {
+    var i = LENSES.map(function (L) { return L.n; }).indexOf(state.pick[0]);
+    var off = ((i < 0 ? 0 : i) + 3) % LENSES.length;
+    state.pick = [
+      LENSES[off].n,
+      LENSES[(off + 1) % LENSES.length].n,
+      LENSES[(off + 2) % LENSES.length].n
+    ];
+    renderLensPick();
+  }
+
   /* ---------- events ---------- */
   $('modelBtn').addEventListener('click', openModelModal);
   $('mCancel').addEventListener('click', function () { $('modelMask').classList.remove('on'); });
@@ -1511,11 +1932,11 @@
     // 墙会存住了，所以「重开一次」必须先问一句，别让人一条条攒的东西凭空消失
     if ((state.order.length || state.rounds.length) &&
         !window.confirm('这会开始新的一次发散：墙上 ' + state.order.length + ' 条想法、之前的 ' +
-          state.rounds.length + ' 轮题目都会清掉。\n\n想接着上一轮继续，就点下面那个「再来一轮（换角度）」。\n\n继续吗？')) return;
+          state.rounds.length + ' 轮擂台都会清掉。\n\n想接着上一轮继续，就点上面那个「再来一组擂台」。\n\n继续吗？')) return;
     resetSession();
     state.seed = s;
     state.round = 1;
-    startRound(true);
+    openLensPick();
   });
 
   $('seed').addEventListener('keydown', function (e) {
@@ -1543,41 +1964,40 @@
     $('wall').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
-  // 选项：可多选。轮次从 key 里取——回看第 1 轮时勾的东西要记在第 1 轮名下
+  // 擂台页里所有点击都走这一处：挑镜头、点卡片、换一个、翻页、小结按钮
   $('qwrap').addEventListener('click', function (e) {
-    var b = e.target.closest ? e.target.closest('.opt') : null;
-    if (!b) return;
-    var k = b.dataset.key;
-    if (state.picked[k]) {
-      dropPick(k);
-      b.setAttribute('aria-pressed', 'false');
-    } else {
-      state.picked[k] = { text: b.textContent.trim(), lens: b.dataset.lens, round: +String(k).split(':')[0] || 1 };
-      state.order.push(k);
-      b.setAttribute('aria-pressed', 'true');
-    }
-    renderWall();
-    renderRounds();
+    var t = e.target;
+    var closest = function (sel) { return t.closest ? t.closest(sel) : null; };
+
+    var lp = closest('.lp');
+    if (lp) return toggleLens(lp.dataset.lens);
+
+    var side = closest('.dside');
+    if (side) return chooseSide(side.dataset.key);
+
+    var seg = closest('.dsegs button');
+    if (seg) { state.di = +seg.dataset.i; renderDuel(); save(); return; }
+
+    var bt = closest('button');
+    var id = bt && bt.id;
+    if (id === 'lensGo') return startRound(state.pick.slice());
+    if (id === 'lensShuffle') return shuffleLenses();
+    if (id === 'dOther') return swapDuel();
+    if (id === 'dNext') return moreRound();
+    if (id === 'dReview') { state.di = 0; renderDuel(); save(); return; }
+    if (id === 'dCompose') return composePrompt();
   });
 
-  // 自填
-  $('qwrap').addEventListener('input', function (e) {
-    var inp = e.target.closest ? e.target.closest('.own') : null;
-    if (!inp) return;
-    var k = inp.dataset.key + ':own';
-    var v = inp.value.trim();
-    if (v) {
-      state.picked[k] = {
-        text: v, lens: inp.dataset.lens,
-        round: +String(inp.dataset.key).split(':')[0] || 1,
-        own: true
-      };
-      if (state.order.indexOf(k) < 0) state.order.push(k);
-    } else {
-      dropPick(k);
-    }
-    renderWall();
-    renderRounds();
+  // 键盘：← 站左边，→ 站右边
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if ($('main2').hidden) return;
+    var t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+    var r = getRound(state.view);
+    if (!r || state.di >= r.duels.length) return;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); chooseSide(duelKey(r.n, state.di, 'A')); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); chooseSide(duelKey(r.n, state.di, 'B')); }
   });
 
   // 想法墙：动作（改/删/挪）优先，剩下的点击才是「选中待焊」
