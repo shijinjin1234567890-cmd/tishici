@@ -211,23 +211,8 @@
   .sacts{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-top:13px}
   .sactl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1 1 auto;min-width:0}
   .sactr{display:flex;align-items:flex-end;gap:12px;flex:none;margin-left:auto}
-  .lever{position:relative;width:54px;height:62px;padding:0;border:0;background:transparent;box-shadow:none;
-         animation:none;display:block;flex:none}
-  .lever .lball{position:absolute;top:0;left:50%;transform:translateX(-50%);width:34px;height:34px;border-radius:50%;
-    background:radial-gradient(circle at 32% 28%, #f0c9b8 0%, #c0442e 36%, #a03a27 70%, #6b2417 100%);
-    box-shadow:inset -5px -7px 12px rgba(0,0,0,.30), inset 3px 5px 9px rgba(255,255,255,.5),
-      0 3px 0 #241f1a, 0 5px 9px rgba(0,0,0,.22);transition:transform .08s ease;
-    animation:ballglow 1.9s steps(1) infinite}
-  .lever .lstick{position:absolute;top:30px;left:50%;transform:translateX(-50%);width:8px;height:15px;border-radius:2px;
-    background:linear-gradient(90deg,#b5ada0,#f5efe2 45%,#8a8175);box-shadow:0 0 0 2px #241f1a}
-  .lever .ltxt{position:absolute;top:46px;left:0;right:0;text-align:center;font-size:11px;font-weight:800;line-height:1;
-    color:#241f1a;white-space:nowrap}
-  .lever:hover:not(:disabled) .lball{filter:brightness(1.06)}
-  .lever:active:not(:disabled) .lball{transform:translateX(-50%) translateY(8px)}
-  .lever:active:not(:disabled) .lstick{transform:translateX(-50%) translateY(8px)}
-  .lever:disabled{opacity:.45;cursor:not-allowed}
-  .lever:disabled .lball{animation:none;filter:saturate(.25)}
-  @keyframes ballglow{0%,100%{box-shadow:inset -5px -7px 12px rgba(0,0,0,.30), inset 3px 5px 9px rgba(255,255,255,.5), 0 3px 0 #241f1a, 0 5px 9px rgba(0,0,0,.22)}50%{box-shadow:inset -5px -7px 12px rgba(0,0,0,.30), inset 3px 5px 9px rgba(255,255,255,.5), 0 3px 0 #241f1a, 0 5px 9px rgba(0,0,0,.22), 0 0 0 3px rgba(52,97,90,.45), 0 0 14px rgba(52,97,90,.5)}}
+  /* 拉杆的立体外观（球头 / 杆身 / 底座 / 投影）在 theme.css 第 0 节，
+     那里跟着 --accent 走色，五套主题自动适配。 */
   .keep{width:56px;height:56px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;flex:none;
     font-size:11.5px;font-weight:800;line-height:1.2;color:#fff;text-align:center;white-space:nowrap;
     background:radial-gradient(circle at 32% 28%, #93c9a4 0%, #3f6b4a 50%, #2a5537 100%);
@@ -393,7 +378,7 @@
     .sacts{gap:9px}
     .sactl{gap:6px;flex:1 1 100%}
     .sactr{width:100%;margin-left:0;justify-content:flex-end;gap:10px}
-    .lever{width:54px}
+    .lever{width:64px}
     .keep{flex:none}
     .sactl .sbt{flex:1 1 0;justify-content:center;text-align:center}
     #slotHint{display:none}
@@ -669,6 +654,11 @@
         <input id="mdl" placeholder="glm-4-flash">
         <div class="hint">一般不用改。填错了会报「model not found」。</div>
       </div>
+      <div class="field">
+        <label>备用模型 <span style="font-weight:400;color:var(--dim)">（选填）</span></label>
+        <input id="alt" placeholder="glm-4-air, glm-4-plus">
+        <div class="hint">上面那个连不上、或者答得不成形，就按顺序换这里的。用同一个 Key，只换模型名；多个用逗号隔开。留空就只试一个。</div>
+      </div>
       <div class="field" id="baseField" hidden>
         <label>接口地址</label>
         <input id="base" placeholder="https://api.example.com/v1">
@@ -687,6 +677,7 @@
 
 <div class="toast" id="toast"></div>
 
+<script src="/fallback.js"></script>
 <script src="/brainstorm.js"></script>
 </body>
 </html>

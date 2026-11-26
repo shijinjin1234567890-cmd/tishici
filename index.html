@@ -460,6 +460,11 @@
         <datalist id="mdlList"></datalist>
         <div class="hint" id="mdlHint">一般不用改。点输入框能挑型号，填错了会报「model not found」。</div>
       </div>
+      <div class="field">
+        <label>备用模型 <span style="font-weight:400;color:var(--dim)">（选填）</span></label>
+        <input id="alt" placeholder="deepseek-reasoner">
+        <div class="hint">上面那个连不上、或者答得不成样子，就按顺序换这里的。用同一个 Key，只换模型名；多个用逗号隔开。留空就只试一个。</div>
+      </div>
       <div class="field" id="baseField" hidden>
         <label>接口地址</label>
         <input id="base" placeholder="https://api.example.com/v1">
@@ -520,6 +525,7 @@
 
 <div class="toast" id="toast"></div>
 
+<script src="/fallback.js"></script>
 <script>
 (function () {
   'use strict';
@@ -1207,6 +1213,8 @@
     if (state.model && state.model.model && state.model.provider === sel.value) {
       $('mdl').value = state.model.model;
     }
+    $('alt').value = (state.model && state.model.provider === sel.value && state.model.alts)
+      ? state.model.alts.join(', ') : '';
     $('key').value = '';
     $('key').placeholder = 'sk-...';
     var legacy = state.legacy;
@@ -1263,7 +1271,8 @@
       p: p,
       key: cleanKey($('key').value),
       base: $('base').value.trim().replace(/\/+$/, '') || (p && p.base) || '',
-      model: $('mdl').value.trim()
+      model: $('mdl').value.trim(),
+      alts: ($('alt') ? $('alt').value : '').split(/[,，、\s]+/).filter(function (x) { return !!x; })
     };
   }
 
@@ -1338,7 +1347,11 @@
     if (!model) return toast('请填模型名');
     if (!base) return toast('请填接口地址');
 
-    state.model = { baseURL: base, apiKey: key, model: model, label: p.name.split('—')[0].trim(), provider: p.id };
+    state.model = {
+      baseURL: base, apiKey: key, model: model,
+      label: p.name.split('—')[0].trim(), provider: p.id,
+      alts: f.alts.filter(function (x) { return x !== model; }).slice(0, 3)
+    };
     try { localStorage.setItem(LS_MODEL, JSON.stringify(state.model)); } catch (e) { /* ignore */ }
     $('modelMask').classList.remove('on');
     paintModelPill();
@@ -1462,13 +1475,11 @@
   function fetchQuestions(draft, extra) {
     var user = '场景：' + state.scene.t + '（' + state.scene.h + '）\n用户草稿：' + draft +
       (extra && extra.trim() ? '\n用户补充：' + extra.trim() : '');
-    return fetch('/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        baseURL: state.model.baseURL,
-        apiKey: state.model.apiKey,
-        model: state.model.model,
+    return FA.run(FA.chain(state.model), function (t) {
+      return FA.post({
+        baseURL: t.baseURL,
+        apiKey: t.apiKey,
+        model: t.model,
         messages: [
           { role: 'system', content: questionSystemPrompt() },
           { role: 'user', content: user }
@@ -1476,18 +1487,23 @@
         stream: false,
         temperature: 0.5,
         max_tokens: 1600
-      })
-    }).then(function (res) {
-      return res.text().then(function (t) {
-        if (!res.ok) throw new Error(upstreamMsg(res.status, t, state.model));
-        var j = JSON.parse(t);
+      }).then(function (res) {
+        return FA.readText(res, 60000);
+      }).then(function (txt) {
+        var j = JSON.parse(txt);
         var c = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
-        var qs = parseQs(c);
-        if (!qs) throw new Error('bad json');
-        return fillQuestions(qs);
+        return String(c || '');
+      }).catch(function (e) {
+        if (e && e.status) e.message = upstreamMsg(e.status, e.raw != null ? e.raw : e.message, t);
+        throw e;
       });
+    }, {
+      // 七问的 JSON 缺一项就是废的。这种失败必须换一家，别直接退到题库 —— 题库是最后手段，不是第一手段。
+      ok: function (text) { return !!parseQs(text); }
+    }).then(function (text) {
+      return fillQuestions(parseQs(text));
     }).catch(function () {
-      return presetQuestions();   // 问不出来就用兜底题库，绝不挡住主流程
+      return presetQuestions();   // 整条链都问不出来才用兜底题库，绝不挡住主流程
     });
   }
 
@@ -1673,49 +1689,48 @@
   }
 
   function chat(messages, onDelta) {
-    return fetch('/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        baseURL: state.model.baseURL,
-        apiKey: state.model.apiKey,
-        model: state.model.model,
+    var spoke = false;   // 已经吐出去半个字就不能再换家，否则会看见重复的两段
+    function delta(full) { spoke = true; onDelta(full); }
+    return FA.run(FA.chain(state.model), function (t) {
+      return FA.post({
+        baseURL: t.baseURL,
+        apiKey: t.apiKey,
+        model: t.model,
         messages: messages,
         stream: true,
         temperature: 0.6
-      })
-    }).then(function (res) {
-      if (!res.ok) {
-        return res.text().then(function (t) {
-          throw new Error(upstreamMsg(res.status, t));
-        });
-      }
-      var reader = res.body.getReader();
-      var decoder = new TextDecoder();
-      var buf = '';
-      var full = '';
-      function pump() {
-        return reader.read().then(function (r) {
-          if (r.done) return full;
-          buf += decoder.decode(r.value, { stream: true });
-          var lines = buf.split('\n');
-          buf = lines.pop();
-          for (var i = 0; i < lines.length; i++) {
-            var line = lines[i].trim();
-            if (!line || line.indexOf('data:') !== 0) continue;
-            var payload = line.slice(5).trim();
-            if (payload === '[DONE]') continue;
-            try {
-              var j = JSON.parse(payload);
-              var d = j.choices && j.choices[0] && j.choices[0].delta;
-              var c = d && (d.content || '');
-              if (c) { full += c; onDelta(full); }
-            } catch (e) { /* skip malformed chunk */ }
-          }
-          return pump();
-        });
-      }
-      return pump();
+      }, { timeout: 30000 }).then(function (res) {
+        var reader = res.body.getReader();
+        var decoder = new TextDecoder();
+        var buf = '';
+        var full = '';
+        function pump() {
+          return reader.read().then(function (r) {
+            if (r.done) return full;
+            buf += decoder.decode(r.value, { stream: true });
+            var lines = buf.split('\n');
+            buf = lines.pop();
+            for (var i = 0; i < lines.length; i++) {
+              var line = lines[i].trim();
+              if (!line || line.indexOf('data:') !== 0) continue;
+              var payload = line.slice(5).trim();
+              if (payload === '[DONE]') continue;
+              try {
+                var j = JSON.parse(payload);
+                var d = j.choices && j.choices[0] && j.choices[0].delta;
+                var c = d && (d.content || '');
+                if (c) { full += c; delta(full); }
+              } catch (e) { /* skip malformed chunk */ }
+            }
+            return pump();
+          });
+        }
+        return pump();
+      }).catch(function (e) {
+        if (e && e.status) e.message = upstreamMsg(e.status, e.raw != null ? e.raw : e.message, t);
+        if (spoke) throw FA.cutFail(e && e.message);
+        throw e;
+      });
     });
   }
 
@@ -2977,7 +2992,10 @@
   $('quotaMask').addEventListener('click', function (e) {
     if (e.target === $('quotaMask')) $('quotaMask').classList.remove('on');
   });
-  $('prov').addEventListener('change', syncProviderFields);
+  $('prov').addEventListener('change', function () {
+    syncProviderFields();
+    if ($('alt')) $('alt').value = '';   // 换了服务商，上一家的备用模型名不再适用
+  });
   $('asrEngine').addEventListener('change', function () {
     setAsrEngine(this.value);
     paintAsrField();

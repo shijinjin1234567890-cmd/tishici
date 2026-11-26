@@ -523,6 +523,8 @@
     $('prov').value = preferred;
     if (!$('prov').value) $('prov').value = 'zhipu';
     syncProviderFields();
+    $('alt').value = (state.model && state.model.provider === $('prov').value && state.model.alts)
+      ? state.model.alts.join(', ') : '';
     $('key').value = '';
     if (state.legacy) {
       $('detected').hidden = false;
@@ -541,7 +543,8 @@
       p: p,
       key: cleanKey($('key').value),
       base: $('base').value.trim().replace(/\/+$/, '') || (p && p.base) || '',
-      model: $('mdl').value.trim()
+      model: $('mdl').value.trim(),
+      alts: ($('alt') ? $('alt').value : '').split(/[,，、\s]+/).filter(function (x) { return !!x; })
     };
   }
 
@@ -590,7 +593,11 @@
     if (looksMasked(f.key)) { toast('这串中间有「...」，是打码后的样子'); $('key').focus(); return; }
     if (!f.model) return toast('请填模型名');
     if (!f.base) return toast('请填接口地址');
-    state.model = { baseURL: f.base, apiKey: f.key, model: f.model, label: f.p.name.split('（')[0], provider: f.p.id };
+    state.model = {
+      baseURL: f.base, apiKey: f.key, model: f.model,
+      label: f.p.name.split('（')[0], provider: f.p.id,
+      alts: f.alts.filter(function (x) { return x !== f.model; }).slice(0, 3)
+    };
     try { localStorage.setItem(LS_MODEL, JSON.stringify(state.model)); } catch (e) { /* ignore */ }
     $('modelMask').classList.remove('on');
     paintModelPill();
@@ -620,74 +627,96 @@
     return '模型返回 ' + status + '：' + msg + tip;
   }
 
+  // 换家的时候只在控制台留一句，界面上不弹 —— 兜底本来就该是安静的
+  function noteSwitch(err, i, total, t, wait) {
+    console.warn('[兜底] ' + t.model + ' 不行（' + (err.status || err.kind || '?') + '），'
+      + (i + 1 < total ? '换下一家' : '后面没了') + '，冷却 ' + Math.round(wait / 1000) + ' 秒');
+  }
+
+  // 判一段回答能不能用：能用就别折腾，不能用就让兜底层换一家再试
+  function usable(min) {
+    return function (text) {
+      var t = String(text == null ? '' : text).trim();
+      if (t.length < (min || 4)) return false;
+      if (/^(抱歉|对不起|很抱歉|无法|我不能|作为一个)/.test(t)) return false;   // 拒答等于没干活
+      return true;
+    };
+  }
+
   function once(messages, opt) {
     opt = opt || {};
-    return fetch('/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        baseURL: state.model.baseURL,
-        apiKey: state.model.apiKey,
-        model: state.model.model,
+    return FA.run(FA.chain(state.model), function (t) {
+      return FA.post({
+        baseURL: t.baseURL,
+        apiKey: t.apiKey,
+        model: t.model,
         messages: messages,
         stream: false,
         temperature: typeof opt.t === 'number' ? opt.t : 0.9,
         max_tokens: opt.max_tokens || 1800
-      })
-    }).then(function (res) {
-      return res.text().then(function (t) {
-        if (!res.ok) throw new Error(upstreamMsg(res.status, t));
-        var j = JSON.parse(t);
+      }).then(function (res) {
+        return FA.readText(res, 60000);
+      }).then(function (txt) {
+        var j = JSON.parse(txt);
         var c = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
         return String(c || '');
+      }).catch(function (e) {
+        if (e && e.status) e.message = upstreamMsg(e.status, e.raw != null ? e.raw : e.message, t);
+        else if (e && e.name === 'SyntaxError') throw FA.shapeFail('返回的不是 JSON');
+        throw e;
       });
-    });
+    }, { ok: opt.ok, onSwitch: opt.onSwitch || noteSwitch });
+  }
+
+  function readStream(res, onDelta) {
+    var reader = res.body.getReader();
+    var decoder = new TextDecoder();
+    var buf = '', full = '';
+    function pump() {
+      return reader.read().then(function (r) {
+        if (r.done) return full;
+        buf += decoder.decode(r.value, { stream: true });
+        var lines = buf.split('\n');
+        buf = lines.pop();
+        for (var i = 0; i < lines.length; i++) {
+          var line = lines[i].trim();
+          if (!line || line.indexOf('data:') !== 0) continue;
+          var payload = line.slice(5).trim();
+          if (payload === '[DONE]') continue;
+          try {
+            var j = JSON.parse(payload);
+            var d = j.choices && j.choices[0] && j.choices[0].delta;
+            var c = d && (d.content || '');
+            if (c) { full += c; onDelta(full); }
+          } catch (e) { /* skip */ }
+        }
+        return pump();
+      });
+    }
+    return pump();
   }
 
   function stream(messages, onDelta, opt) {
     opt = opt || {};
-    return fetch('/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        baseURL: state.model.baseURL,
-        apiKey: state.model.apiKey,
-        model: state.model.model,
+    var spoke = false;   // 已经吐出去半个字了，就不能再换家，否则用户会看见重复的两段
+    function delta(full) { spoke = true; onDelta(full); }
+    return FA.run(FA.chain(state.model), function (t) {
+      return FA.post({
+        baseURL: t.baseURL,
+        apiKey: t.apiKey,
+        model: t.model,
         messages: messages,
         stream: true,
         temperature: typeof opt.t === 'number' ? opt.t : 0.8,
         max_tokens: opt.max_tokens || 1400
-      })
-    }).then(function (res) {
-      if (!res.ok) {
-        return res.text().then(function (t) { throw new Error(upstreamMsg(res.status, t)); });
-      }
-      var reader = res.body.getReader();
-      var decoder = new TextDecoder();
-      var buf = '', full = '';
-      function pump() {
-        return reader.read().then(function (r) {
-          if (r.done) return full;
-          buf += decoder.decode(r.value, { stream: true });
-          var lines = buf.split('\n');
-          buf = lines.pop();
-          for (var i = 0; i < lines.length; i++) {
-            var line = lines[i].trim();
-            if (!line || line.indexOf('data:') !== 0) continue;
-            var payload = line.slice(5).trim();
-            if (payload === '[DONE]') continue;
-            try {
-              var j = JSON.parse(payload);
-              var d = j.choices && j.choices[0] && j.choices[0].delta;
-              var c = d && (d.content || '');
-              if (c) { full += c; onDelta(full); }
-            } catch (e) { /* skip */ }
-          }
-          return pump();
-        });
-      }
-      return pump();
-    });
+      }, { timeout: 30000 }).then(function (res) {
+        return readStream(res, delta);
+      }).catch(function (e) {
+        if (e && e.status) e.message = upstreamMsg(e.status, e.raw != null ? e.raw : e.message, t);
+        if (spoke) throw FA.cutFail(e && e.message);
+        throw e;
+      });
+    }, { onSwitch: opt.onSwitch || noteSwitch });
   }
 
   /* ---------- 三个轮子 ---------- */
@@ -902,7 +931,7 @@
     return once([
       { role: 'system', content: '你只输出符合要求的列表，不解释、不寒暄、不加任何前后缀。' },
       { role: 'user', content: wheelsPrompt(seed) }
-    ], { t: 0.9, max_tokens: 1800 }).then(function (text) {
+    ], { t: 0.9, max_tokens: 1800, ok: function (x) { return !!parseWheels(x); } }).then(function (text) {
       var banks = parseWheels(text);
       return banks ? { banks: banks, guess: parseGuess(text) } : null;
     }).catch(function (e) {
@@ -1408,7 +1437,7 @@
     return once([
       { role: 'system', content: '你只输出符合要求的列表，不解释、不寒暄、不加前后缀。' },
       { role: 'user', content: auctPrompt(activeSeed()) }
-    ], { t: 0.95, max_tokens: 700 }).then(function (text) {
+    ], { t: 0.95, max_tokens: 700, ok: function (x) { return !!parseLots(x); } }).then(function (text) {
       var list = parseLots(text);
       if (!list) throw new Error('这批货没挑好');
       return list;
@@ -1617,7 +1646,7 @@
     return once([
       { role: 'system', content: '你只输出符合要求的列表，不解释、不寒暄、不加前后缀。' },
       { role: 'user', content: splitPrompt(activeSeed()) }
-    ], { t: 0.8, max_tokens: 500 }).then(function (text) {
+    ], { t: 0.8, max_tokens: 500, ok: function (x) { return !!parseParts(x); } }).then(function (text) {
       var list = parseParts(text);
       if (!list) throw new Error('拆得不成形');
       return list;
@@ -1666,7 +1695,7 @@
     return once([
       { role: 'system', content: '你只输出一句话，不解释、不寒暄、不加前后缀。' },
       { role: 'user', content: mixPrompt(remain, dropped, prev) }
-    ], { t: 1.05, max_tokens: 200 }).then(function (text) {
+    ], { t: 1.05, max_tokens: 200, ok: function (x) { return !!parseMix(x); } }).then(function (text) {
       return parseMix(text) || local;
     }).catch(function () { return local; });
   }
@@ -1704,7 +1733,10 @@
     return once([
       { role: 'system', content: '你只输出符合要求的列表，不解释、不寒暄、不加前后缀。' },
       { role: 'user', content: refillPrompt(kept, dropped, need) }
-    ], { t: 0.95, max_tokens: 400 }).then(function (text) {
+    ], {
+      t: 0.95, max_tokens: 400,
+      ok: function (x) { return !!parseRefill(x, need); }
+    }).then(function (text) {
       return parseRefill(text, need);
     }).catch(function () { return null; });
   }
@@ -2196,7 +2228,7 @@
     once([
       { role: 'system', content: sys },
       { role: 'user', content: userMsg }
-    ], { t: WILD[state.wild].t, max_tokens: 200 }).then(function (text) {
+    ], { t: WILD[state.wild].t, max_tokens: 200, ok: usable(8) }).then(function (text) {
       var t = String(text).trim()
         .replace(/^["「『（(]+|["」』）)]+$/g, '')
         .split('\n').filter(Boolean)[0] || '';
@@ -2789,7 +2821,7 @@
           '要求：\n1. 只输出一句话，30 字以内。\n2. 必须是一个具体的做法，能想象出画面。\n' +
           '3. 不要解释、不要分点、不要引号、不要说「这个组合」。'
       }
-    ], { t: 1.05, max_tokens: 240 }).then(function (text) {
+    ], { t: 1.05, max_tokens: 240, ok: usable(8) }).then(function (text) {
       var t = String(text).trim().replace(/^["「『]|["」』]$/g, '').split('\n')[0].slice(0, 60);
       if (!t) throw new Error('empty');
       addSpark(t, '杂交', true);
@@ -2945,7 +2977,10 @@
   $('mCancel').addEventListener('click', function () { $('modelMask').classList.remove('on'); });
   $('mSave').addEventListener('click', saveModel);
   $('mTest').addEventListener('click', testConnection);
-  $('prov').addEventListener('change', syncProviderFields);
+  $('prov').addEventListener('change', function () {
+    syncProviderFields();
+    if ($('alt')) $('alt').value = '';   // 换了服务商，上一家的备用模型名不再适用
+  });
   $('modelMask').addEventListener('click', function (e) {
     if (e.target === $('modelMask')) $('modelMask').classList.remove('on');
   });
