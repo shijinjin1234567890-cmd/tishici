@@ -2267,6 +2267,11 @@
     settleReels();
     state.slot.mounted = true;
     bindLineEdit();
+    // 面板刚插进 DOM 时有时还量不到高度（pad 会算成 0），居中框就跑到最上面去了。
+    // 下一帧重量一次，保证「绿框里的那条」就是真正被记下的那条。
+    requestAnimationFrame(function () {
+      if ($('qwrap').querySelector('.rstrip')) settleReels();
+    });
   }
 
   // 摇出来的那行字可以直接改：点一下，改数字、换词都行。改完会自动存进这一局，
@@ -2884,6 +2889,15 @@
   }
 
   /* ---------- events ---------- */
+  // 窗口大小一变，轮子高度也变，居中框得跟着重新量，不然它会对着错的那条
+  var resizeTm = null;
+  window.addEventListener('resize', function () {
+    if (resizeTm) clearTimeout(resizeTm);
+    resizeTm = setTimeout(function () {
+      if (state.slot && state.slot.mounted && !state.slot.spinning &&
+          $('qwrap') && $('qwrap').querySelector('.rstrip')) settleReels();
+    }, 200);
+  });
   $('modelBtn').addEventListener('click', openModelModal);
   $('mCancel').addEventListener('click', function () { $('modelMask').classList.remove('on'); });
   $('mSave').addEventListener('click', saveModel);
