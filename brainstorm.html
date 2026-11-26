@@ -162,56 +162,234 @@
 
   /* 轮次条：每轮都留着，点一下就能翻回去捡上一轮漏掉的选项 */
 
-  /* 题目头与正文（擂台页的选镜头 / 小结也在用） */
+  /* 题目头与正文（老虎机和下面的小结也在用） */
   @keyframes up{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
 
-  /* 老虎机：三个轮子 */
+  /* ===== 老虎机：像素街机风（亮色糖果版） ===== */
+  .slot{position:relative;background:#fdfcff;border:5px solid #1f1c2e;border-radius:0;padding:0 8px 12px;
+    box-shadow:inset 0 0 0 4px #d9d0f2, 0 7px 0 #1f1c2e, 0 14px 26px rgba(31,28,46,.16)}
+  /* 跑马灯要顶满机箱，把内边距抵回去 */
+  .slot>.marquee{margin:0 -8px}
+  /* 机箱盖一层很淡的扫描线，亮色下不压暗 */
+  .slot:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:5;
+    background:repeating-linear-gradient(0deg, rgba(0,0,0,.02) 0 2px, transparent 2px 4px)}
   .mach{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:13px}
-  .reel{background:var(--card2);border:1px solid var(--line);border-radius:12px;overflow:hidden;transition:.16s}
-  .reel[data-lock="1"]{border-color:var(--accent);background:var(--accent-soft)}
-  .rtop{display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid var(--line)}
-  .rtop b{font-size:11px;font-weight:650;letter-spacing:.05em;color:var(--dim);flex:none}
-  .rtop .rln{font-size:10px;color:var(--dim);opacity:.7;flex:none}
-  .rtop .lk{margin-left:auto;font-size:10px;padding:2px 7px;border-radius:5px;border:1px solid var(--line);
-       color:var(--dim);background:var(--card);line-height:1.6}
-  .rtop .lk:hover{border-color:var(--accent-line);color:var(--accent)}
-  .rtop .lk[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
-  .rwin{height:108px;overflow:hidden;position:relative}
+  .reel{background:#ffffff;border:3px solid #d9d2ec;border-radius:0;overflow:hidden}
+  .reel[data-lock="1"]{border-color:#0f9d58;background:#e6f7ee;box-shadow:0 0 0 2px #1f1c2e, 0 0 8px rgba(15,157,88,.2)}
+  .rtop{display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:2px solid #d9d2ec;background:#f4f0fb}
+  .rtop b{font-size:11px;font-weight:700;letter-spacing:.12em;color:#1f1c2e;flex:none}
+  .rtop .rln{font-size:10px;color:#8a86a3;flex:none;letter-spacing:.05em}
+  .rtop .rtools{margin-left:auto;display:flex;align-items:center;gap:4px;flex:none}
+  .rtop .lk{font-size:10px;padding:2px 7px;border-radius:0;border:2px solid #d9d2ec;
+       color:#5a5570;background:#ffffff;line-height:1.6}
+  .rtop .lk:hover{border-color:#ff6ec7;color:#c44b96}
+  .rtop .lk[aria-pressed="true"]{background:#0f9d58;border-color:#0f9d58;color:#fff}
+  .rwin{height:108px;overflow:hidden;position:relative;background:#f7f5fd}
   .rwin:after{content:"";position:absolute;left:0;right:0;top:var(--pad,30px);height:48px;
-       pointer-events:none;border-top:1px dashed var(--accent-line);border-bottom:1px dashed var(--accent-line)}
+       pointer-events:none;border-top:2px solid #0f9d58;border-bottom:2px solid #0f9d58;
+       box-shadow:0 0 6px rgba(15,157,88,.25)}
   .rstrip{will-change:transform}
   .ritem{height:48px;display:flex;align-items:center;padding:0 10px;font-size:12.5px;line-height:1.42;
-         color:var(--text);letter-spacing:-.005em}
-  .sline{margin-top:2px;padding:13px 15px;border-radius:12px;font-size:14.5px;line-height:1.65;
+         color:#1f1c2e;letter-spacing:.01em}
+  .sline{margin-top:2px;padding:13px 15px;border-radius:0;font-size:14.5px;line-height:1.65;
          font-weight:600;letter-spacing:-.01em;min-height:54px;display:flex;align-items:center;
-         background:var(--accent-soft);border:1px solid var(--accent-line);transition:.16s}
-  .sline.empty{background:var(--card2);border:1px dashed var(--line);color:var(--dim);
+         background:#fff8e6;border:3px solid #ecd9a0;color:#7a5a10}
+  .sline.empty{background:#ffffff;border:3px dashed #d9d2ec;color:#8a86a3;
                font-weight:400;font-size:13px}
-  .sline.spinning{color:var(--dim);font-weight:400;letter-spacing:.3em}
-  .sacts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:13px}
-  .lever{padding:11px 22px;font-size:14px;font-weight:650;border-radius:11px;background:var(--accent);
-         color:#fff;border:0;transition:.14s}
-  .lever:hover:not(:disabled){filter:brightness(1.06)}
-  .lever:active:not(:disabled){transform:translateY(1px)}
-  .lever:disabled{opacity:.4}
-  .keep{border:1px solid var(--accent-line);background:var(--card);color:var(--accent)}
-  .keep:hover:not(:disabled){background:var(--accent-soft)}
-  .keep:disabled{opacity:.5;border-style:dashed;border-color:var(--line);background:transparent;color:var(--dim)}
+  .sline.spinning{color:#0ea5b7;font-weight:400;letter-spacing:.3em}
+  .sline[contenteditable="true"]{cursor:text}
+  .sline[contenteditable="true"]:hover{border-color:#f5b90a;box-shadow:0 0 0 2px rgba(245,185,10,.18)}
+  .sline[contenteditable="true"]:focus{outline:none;border-color:#0ea5b7;box-shadow:0 0 0 3px rgba(14,165,183,.22)}
+  .wheelstat{margin:10px 2px 0;padding:9px 12px;border-radius:0;background:#eaf7f8;
+       border:2px solid #aadbe2;color:#0b6a78;font-size:12.5px;line-height:1.55}
+  .sacts{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-top:13px}
+  .sactl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1 1 auto;min-width:0}
+  .sactr{display:flex;align-items:flex-end;gap:12px;flex:none;margin-left:auto}
+  .lever{position:relative;width:54px;height:62px;padding:0;border:0;background:transparent;box-shadow:none;
+         animation:none;display:block;flex:none}
+  .lever .lball{position:absolute;top:0;left:50%;transform:translateX(-50%);width:34px;height:34px;border-radius:50%;
+    background:radial-gradient(circle at 32% 28%, #ffd9ed 0%, #ff6ec7 36%, #d63f97 70%, #8f1c60 100%);
+    box-shadow:inset -5px -7px 12px rgba(0,0,0,.30), inset 3px 5px 9px rgba(255,255,255,.5),
+      0 3px 0 #1f1c2e, 0 5px 9px rgba(0,0,0,.22);transition:transform .08s ease;
+    animation:ballglow 1.9s steps(1) infinite}
+  .lever .lstick{position:absolute;top:30px;left:50%;transform:translateX(-50%);width:8px;height:15px;border-radius:2px;
+    background:linear-gradient(90deg,#b9b6c8,#f2f0f8 45%,#8f8ba3);box-shadow:0 0 0 2px #1f1c2e}
+  .lever .ltxt{position:absolute;top:46px;left:0;right:0;text-align:center;font-size:11px;font-weight:800;line-height:1;
+    color:#1f1c2e;white-space:nowrap}
+  .lever:hover:not(:disabled) .lball{filter:brightness(1.06)}
+  .lever:active:not(:disabled) .lball{transform:translateX(-50%) translateY(8px)}
+  .lever:active:not(:disabled) .lstick{transform:translateX(-50%) translateY(8px)}
+  .lever:disabled{opacity:.45;cursor:not-allowed}
+  .lever:disabled .lball{animation:none;filter:saturate(.25)}
+  @keyframes ballglow{0%,100%{box-shadow:inset -5px -7px 12px rgba(0,0,0,.30), inset 3px 5px 9px rgba(255,255,255,.5), 0 3px 0 #1f1c2e, 0 5px 9px rgba(0,0,0,.22)}50%{box-shadow:inset -5px -7px 12px rgba(0,0,0,.30), inset 3px 5px 9px rgba(255,255,255,.5), 0 3px 0 #1f1c2e, 0 5px 9px rgba(0,0,0,.22), 0 0 0 3px rgba(14,165,183,.45), 0 0 14px rgba(14,165,183,.5)}}
+  .keep{width:56px;height:56px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;flex:none;
+    font-size:11.5px;font-weight:800;line-height:1.2;color:#fff;text-align:center;white-space:nowrap;
+    background:radial-gradient(circle at 32% 28%, #7ee8b0 0%, #0f9d58 50%, #0a6b3f 100%);
+    box-shadow:inset -5px -7px 12px rgba(0,0,0,.28), inset 3px 5px 9px rgba(255,255,255,.35),
+      0 4px 0 #075a34, 0 6px 10px rgba(0,0,0,.22), 0 0 0 3px #1f1c2e;transition:transform .08s ease}
+  .keep:hover:not(:disabled){filter:brightness(1.05)}
+  .keep:active:not(:disabled){transform:translateY(4px);
+    box-shadow:inset -5px -7px 12px rgba(0,0,0,.28), inset 3px 5px 9px rgba(255,255,255,.35),
+      0 1px 0 #075a34, 0 2px 4px rgba(0,0,0,.22), 0 0 0 3px #1f1c2e}
+  .keep:disabled{opacity:.55;color:#dcd8e6;background:linear-gradient(180deg,#cfccd8,#b9b6c8);
+    box-shadow:inset -4px -6px 10px rgba(0,0,0,.18), 0 0 0 3px #1f1c2e}
+  .slot .sbt{font-size:12px;padding:5px 9px;border-radius:0;border:2px solid #d9d2ec;background:#ffffff;color:#5a5570}
+  .slot .sbt:hover{border-color:#0ea5b7;color:#0b6a78}
+  .slot .hint{color:#6f6f7a}
+  /* ===== 像素灯效 ===== */
+  .marquee{height:12px;background:#efe9fb;overflow:hidden;
+    background-image:repeating-linear-gradient(90deg,
+      #f5b90a 0 7px,#efe9fb 7px 10px,
+      #ff6ec7 10px 17px,#efe9fb 17px 20px,
+      #0ea5b7 20px 27px,#efe9fb 27px 30px);
+    background-size:30px 100%;animation:chase .55s linear infinite;
+    border-bottom:2px solid #1f1c2e}
+  @keyframes chase{to{background-position:-30px 0}}
+  .slot.spinning{animation:pxspin .5s steps(1) infinite}
+  @keyframes pxspin{0%{box-shadow:inset 0 0 0 4px #d9d0f2, 0 7px 0 #1f1c2e, 0 14px 26px rgba(31,28,46,.16), 0 0 0 4px #0f9d58}50%{box-shadow:inset 0 0 0 4px #d9d0f2, 0 7px 0 #1f1c2e, 0 14px 26px rgba(31,28,46,.16), 0 0 0 4px #ff6ec7}}
+  .reel.flash{animation:reelflash .28s steps(1)}
+  @keyframes reelflash{0%{box-shadow:0 0 0 3px #0ea5b7;background:#eefbfd}100%{box-shadow:0 0 0 0 transparent}}
+  .sline.win{animation:winpulse .5s steps(1)}
+  @keyframes winpulse{0%{box-shadow:0 0 0 3px #0ea5b7}100%{box-shadow:0 0 0 0 transparent}}
+  .sline.kept{animation:keptpulse .4s steps(1)}
+  @keyframes keptpulse{0%{box-shadow:0 0 0 3px #f5b90a}100%{box-shadow:0 0 0 0 transparent}}
+  @media (prefers-reduced-motion:reduce){.marquee,.slot.spinning,.lever .lball{animation:none}}
   .shd{display:flex;align-items:center;gap:8px;margin-bottom:11px;flex-wrap:wrap}
-  .shd .sbadge{font-size:10px;font-weight:680;letter-spacing:.05em;padding:3px 8px;border-radius:6px;
-       background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-line);flex:none}
-  .shd .sseed{font-size:12.5px;color:var(--dim);min-width:0;overflow:hidden;text-overflow:ellipsis;
+  .shd .sbadge{font-size:10px;font-weight:700;letter-spacing:.12em;padding:3px 8px;border-radius:0;
+       background:#ff6ec7;color:#4a0930;flex:none}
+  .shd .sseed{font-size:12.5px;color:#5a5570;min-width:0;overflow:hidden;text-overflow:ellipsis;
        white-space:nowrap;max-width:52%}
-  .shd .sleft{margin-left:auto;font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums;flex:none}
+  /* 聚焦在墙上某条时：把它标出来，并留一个退回原句的叉 */
+  .shd .sseed.focus{display:flex;align-items:center;gap:5px;max-width:66%;overflow:visible}
+  .shd .sseed.focus em{font-style:normal;flex:none;font-size:10.5px;font-weight:600;padding:1px 5px;
+       border-radius:4px;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-line)}
+  .shd .sseed.focus .stxt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .shd .sseed.focus .sback{flex:none;width:17px;height:17px;border-radius:4px;color:var(--dim);
+       font-size:13px;line-height:1;display:grid;place-items:center}
+  .shd .sseed.focus .sback:hover{background:var(--line);color:var(--text)}
+  .shd .sleft{margin-left:auto;font-size:11.5px;color:#8a86a3;font-variant-numeric:tabular-nums;flex:none}
+
+  /* ===== 拍卖会：同一台像素机箱，换个玩法 ===== */
+  /* ===== 换台：机器选择条（放在机箱上方，做成三块砖，别再缩成两个小方块） ===== */
+  .machbar{display:flex;align-items:stretch;gap:9px;margin:0 0 12px;flex-wrap:wrap}
+  .machbar .mlb{font-size:10px;font-weight:800;letter-spacing:.16em;color:#8a86a3;
+    align-self:center;flex:none;writing-mode:vertical-rl;text-orientation:upright;line-height:1.2}
+  .modes{display:flex;gap:9px;flex:1 1 auto;flex-wrap:wrap}
+  .modes button{flex:1 1 0;min-width:0;text-align:left;padding:7px 10px 8px;border:3px solid #1f1c2e;
+    background:#ffffff;box-shadow:0 3px 0 #1f1c2e;line-height:1.25;color:#5a5570;transition:background .12s}
+  .modes button b{display:block;font-size:13px;font-weight:800;color:#1f1c2e;letter-spacing:.01em}
+  .modes button i{display:block;font-style:normal;font-size:10.5px;color:#8a86a3;margin-top:2px;line-height:1.4}
+  .modes button[aria-pressed="true"]{background:#1f1c2e;box-shadow:0 3px 0 #0d0b16}
+  .modes button[aria-pressed="true"] b{color:#ff6ec7}
+  .modes button[aria-pressed="true"] i{color:#c9c2e2}
+  .modes button:hover:not([aria-pressed="true"]){background:#f7f4ff}
+  .modes button:active{transform:translateY(2px);box-shadow:0 1px 0 #1f1c2e}
+  /* ===== 「这句里那个名字是什么」：一行，可改，模型认错时一眼看得见 ===== */
+  .briefbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 12px;
+    padding:7px 10px;border:2px dashed #d9d2ec;background:#fbf9ff}
+  .briefbar .bk{font-size:10px;font-weight:800;letter-spacing:.1em;color:#8a86a3;flex:none}
+  .briefbar .bv{font-size:12.5px;color:#3b3552;line-height:1.5;min-width:0;word-break:break-word}
+  /* 查回来的资料可能有两句，最多占两行，别把下面的机器顶下去 */
+  .briefbar .bv.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+    flex:1 1 320px}
+  .briefbar .bv em{font-style:normal;color:#c44b96;font-weight:700}
+  .briefbar .bw{color:#8a86a3}
+  .briefbar .bl{font-size:11.5px;color:#0b6a78;text-decoration:underline;flex:none;
+    background:none;border:0;padding:0;cursor:pointer}
+  .briefbar .bl:hover{color:#c44b96}
+  .briefbar .bx{margin-left:auto;font-size:11px;color:#8a86a3;flex:0 1 auto;min-width:0;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .briefbar input{flex:1 1 180px;min-width:0;font-size:12.5px;padding:5px 8px;border:2px solid #1f1c2e;
+    background:#ffffff;color:#1f1c2e;font-family:inherit}
+  .briefbar input:focus{outline:none;border-color:#ff6ec7}
+  .briefbar .bs{font-size:11.5px;font-weight:700;padding:5px 10px;border:2px solid #1f1c2e;background:#1f1c2e;
+    color:#fff;cursor:pointer;flex:none}
+  .briefbar .bs:active{transform:translateY(1px)}
+  .briefbar .bc{font-size:11.5px;padding:5px 8px;border:2px solid #d9d2ec;background:#fff;color:#5a5570;cursor:pointer;flex:none}
+  .briefbar.warn{border-color:#ffb4d9;background:#fff6fb}
+  .briefbar.warn .bv{color:#8a2860}
+  .aucbar{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
+  .aucbar .chip{flex:1 1 0;min-width:96px;border:2px solid #1f1c2e;background:#ffffff;padding:6px 9px;
+    box-shadow:inset 0 0 0 2px #d9d0f2}
+  .aucbar .chip .cl{display:block;font-size:10px;letter-spacing:.1em;color:#8a86a3}
+  .aucbar .chip b{font-size:15px;font-variant-numeric:tabular-nums;color:#1f1c2e;line-height:1.4}
+  .aucbar .chip.money b{color:#0b6a78}
+  .aucbar .chip.low{border-color:#d94a63;background:#fff2f4}
+  .aucbar .chip.low b{color:#c0334a}
+  .lots{display:grid;gap:8px}
+  .lot{display:flex;align-items:center;gap:10px;border:3px solid #d9d2ec;background:#ffffff;padding:8px 10px}
+  .lot:hover{border-color:#0ea5b7}
+  .lot .ltag{flex:none;min-width:50px;text-align:center;border:2px solid #1f1c2e;background:#ffe9a8;
+    color:#7a5a10;font-weight:800;font-size:12.5px;padding:3px 6px;font-variant-numeric:tabular-nums;
+    box-shadow:0 3px 0 #c9a94e}
+  .lot .ltxt{flex:1 1 auto;min-width:0;font-size:13px;line-height:1.55;color:#1f1c2e}
+  .lot .lacts{display:flex;align-items:center;gap:6px;flex:none}
+  .lot .lgo{padding:6px 12px;font-size:12px;font-weight:800;color:#4a0930;background:#ff6ec7;border:0;
+    box-shadow:0 3px 0 #c44b96, 0 0 0 2px #1f1c2e}
+  .lot .lgo:hover{filter:brightness(1.06)}
+  .lot .lgo:active{transform:translateY(2px);box-shadow:0 1px 0 #c44b96, 0 0 0 2px #1f1c2e}
+  .lot .lgo:disabled{background:#ded9ea;color:#8a86a3;box-shadow:0 3px 0 #b9b4c8, 0 0 0 2px #1f1c2e}
+  .lot .lpass{padding:5px 8px;font-size:11px;border:2px solid #d9d2ec;background:#ffffff;color:#5a5570}
+  .lot .lpass:hover{border-color:#d94a63;color:#c0334a}
+  .lot .lpass:disabled{opacity:.45;cursor:not-allowed}
+  .aucmsg{grid-column:1/-1;border:3px dashed #d9d2ec;background:#ffffff;color:#6f6f7a;
+    font-size:12.5px;line-height:1.6;padding:14px 12px;text-align:center}
+  .aucfoot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .aucfoot .sbt{font-size:12px;padding:5px 9px;border:2px solid #d9d2ec;background:#ffffff;color:#5a5570}
+  .aucfoot .sbt:hover{border-color:#0ea5b7;color:#0b6a78}
+  .aucfoot .sbt:disabled{opacity:.45}
+  .auct .hint{color:#6f6f7a}
+
+  /* ===== 拆零件：把老办法拆成五块，扔掉不要的再重拼 ===== */
+  .part .pintro{font-size:12px;line-height:1.65;color:#5a5570;margin:2px 0 11px}
+  .part .pintro b{color:#1f1c2e}
+  .pparts{display:grid;gap:7px;margin:0 0 12px}
+  .ppart{display:flex;align-items:center;gap:9px;border:3px solid #d9d2ec;background:#ffffff;
+    padding:8px 10px;text-align:left;font:inherit;color:#1f1c2e;transition:border-color .12s,background .12s}
+  .ppart .pnum{flex:none;width:22px;height:22px;display:grid;place-items:center;border:2px solid #1f1c2e;
+    background:#efe9fb;font-size:11px;font-weight:800;color:#1f1c2e}
+  .ppart .ptx{flex:1 1 auto;min-width:0;font-size:13px;line-height:1.5;color:#1f1c2e}
+  .ppart .pst{flex:none;font-size:10.5px;font-weight:800;border:2px solid #1f1c2e;padding:2px 6px;
+    background:#ffffff;color:#5a5570;line-height:1.5}
+  .ppart:hover{border-color:#0ea5b7}
+  .ppart[data-drop="1"]{border-color:#f2d5dc;background:#fdf6f7}
+  .ppart[data-drop="1"] .ptx{text-decoration:line-through;color:#b3adc4}
+  .ppart[data-drop="1"] .pnum{background:#f7e2e7;border-color:#d9a9b4;color:#a57e88}
+  .ppart[data-drop="1"] .pst{background:#d94a63;border-color:#d94a63;color:#ffffff}
+  .pparts.empty{border:3px dashed #d9d2ec;background:#ffffff;color:#6f6f7a;font-size:12.5px;
+    line-height:1.6;padding:16px 12px;justify-items:center;text-align:center}
+  .psplit{padding:10px 16px;font-size:13px;font-weight:800;letter-spacing:.04em;color:#4a0930;
+    background:#ff6ec7;border:0;border-radius:0;box-shadow:0 4px 0 #c44b96, 0 0 0 3px #1f1c2e;flex:none}
+  .psplit:hover:not(:disabled){filter:brightness(1.06)}
+  .psplit:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #c44b96, 0 0 0 3px #1f1c2e}
+  .psplit:disabled{background:#ece9f6;color:#a09cb5;box-shadow:0 4px 0 #d8d4e6, 0 0 0 3px #1f1c2e;cursor:not-allowed}
+  .part .sbt{font-size:12px;padding:5px 9px;border:2px solid #d9d2ec;background:#ffffff;color:#5a5570}
+  .part .sbt:hover{border-color:#0ea5b7;color:#0b6a78}
+  .part .sbt:disabled{opacity:.45}
+  .part .hint{color:#6f6f7a}
+
+  @media (max-width:700px){
+    .lot{flex-wrap:wrap}
+    .lot .ltxt{flex:1 1 100%;order:3}
+    .lot .lacts{margin-left:auto}
+    .aucbar .chip{min-width:0}
+  }
   @media (max-width:700px){
     .mach{grid-template-columns:1fr;gap:7px}
+    .machbar{gap:7px}
+    .machbar .mlb{display:none}
+    .modes button{flex:1 1 0;min-width:calc(50% - 5px);padding:6px 8px 7px}
+    .modes button b{font-size:12px}
+    .part .hint{flex:1 1 100%;order:3;font-size:11px;margin-top:2px}
     .rwin{height:48px}
     .rwin:after{display:none}
     .shd .sseed{max-width:100%;order:3;flex-basis:100%}
-    .sacts{gap:7px}
-    .lever{width:100%}
-    .keep{flex:1 1 0;justify-content:center;padding:10px 12px}
-    .sacts .sbt{flex:1 1 0;justify-content:center;text-align:center}
+    .sacts{gap:9px}
+    .sactl{gap:6px;flex:1 1 100%}
+    .sactr{width:100%;margin-left:0;justify-content:flex-end;gap:10px}
+    .lever{width:54px}
+    .keep{flex:none}
+    .sactl .sbt{flex:1 1 0;justify-content:center;text-align:center}
     #slotHint{display:none}
   }
   /* wall */
@@ -237,13 +415,23 @@
   .spark.mix{background:var(--accent-soft);border-color:var(--accent-line);color:var(--text)}
   .spark .stag{display:block;font-size:10px;opacity:.6;margin-top:3px;letter-spacing:.03em}
   /* 一条想法现在能改、能挪、能删。动作条常驻（不靠 hover 才出现），演示时不用让人找 */
-  .sacts{display:flex;align-items:center;gap:1px;margin:6px -2px -4px;opacity:.6;user-select:none}
+  .spark .sacts{display:flex;align-items:center;gap:1px;margin:6px -2px -4px;opacity:.6;user-select:none}
   .spark:hover .sacts,.spark:focus-within .sacts{opacity:1}
   .sact{height:19px;min-width:19px;padding:0 4px;border-radius:5px;font-size:11px;line-height:1;display:inline-grid;
         place-items:center;color:color-mix(in srgb,var(--spark-text) 74%,transparent)}
   .sact:hover{background:color-mix(in srgb,var(--spark-text) 12%,transparent);color:var(--spark-text)}
   .sact:disabled{opacity:.25;cursor:default}
   .sact:disabled:hover{background:none}
+  /* 「拆这条」按下去就是当前起点：标出来，别再点第二次 */
+  .spark .sact[data-act="focus"]{color:var(--accent)}
+  .spark .sact.on{background:var(--accent);color:#fff;opacity:1}
+  .spark .sact.on:hover{background:var(--accent);color:#fff}
+  /* 把这条想法带去首页，接着写成提示词：墙上第一条通往下一环节的路 */
+  .spark .sgo{margin-left:auto;padding:0 2px;border:0;background:none;font:inherit;font-size:11px;
+        letter-spacing:.02em;cursor:pointer;white-space:nowrap;
+        color:color-mix(in srgb,var(--spark-text) 88%,transparent)}
+  .spark .sgo:hover{color:var(--spark-text);text-decoration:underline}
+  .spark .sgo b{font-weight:400;margin-left:2px}
   .sdrag{cursor:grab;letter-spacing:-2px;font-size:13px;padding-right:2px}
   .sdrag:active{cursor:grabbing}
   .spark.dragging{opacity:.4;outline:1px dashed var(--accent)}
@@ -344,8 +532,10 @@
 <main>
   <div class="hero">
     <h1>不知道想要什么？<em>摇一下。</em></h1>
-    <p>三个轮子：<b>量级</b>跟着你那句话走，<b>规矩</b>和<b>歪招</b>专门负责离谱。拉到一条你舍不得丢的，就钉到右边墙上；
-       攒够了，它们自己会长成一条提示词。全程不用回答任何问题。轮子和墙都替你存着，关掉页面再回来还在。</p>
+    <p>写一句你想做的事，三个轮子会<b>照着它来造</b>——<b>量级</b>把规模推到极端，<b>规矩</b>加一道别扭的门槛，<b>歪招</b>塞一个不该成立、却居然成立的玩法。
+       摇到一条舍不得丢的，就钉到右边墙上；攒够了，它们自己会长成一条提示词。全程不用回答任何问题。轮子和墙都替你存着，关掉页面再回来还在。
+       摇腻了，机箱顶上<b>换台</b>：<b>点子拍卖会</b>是 ¥100 拍五条货、只买最舍不得的；<b>拆零件</b>把老办法拆成五块，扔掉不要的再重拼。
+       你写的名字它要是没听过，会在机箱上直说——补一句「这东西是什么」，三台机器一起照新的来。</p>
   </div>
 
   <!-- step 1 -->
@@ -389,19 +579,29 @@
   <div class="layout" id="main2" hidden>
     <div style="min-width:0">
       <div class="roundhead">
-        <span class="rt"><span class="rnum" id="rnum">第 1 局</span><span id="rtitle">老虎机</span></span>
+        <span class="rt"><span class="rnum" id="rnum">第 1 局</span></span>
         <span class="sub" id="rsub">摇到你笑出来，就留下它</span>
         <span class="center"></span>
         <button class="mobcnt" id="mobcnt">想法墙 0</button>
         <button class="sbt" id="backSeed">改起点</button>
       </div>
+      <div class="machbar" id="machbar">
+        <span class="mlb">换台</span>
+        <div class="modes" id="modes">
+          <button type="button" data-mode="slot" aria-pressed="true"><b>老虎机</b><i>一直摇，摇出怪点子</i></button>
+          <button type="button" data-mode="auct" aria-pressed="false"><b>点子拍卖会</b><i>¥100 拍五条，只买最舍不得的</i></button>
+          <button type="button" data-mode="part" aria-pressed="false"><b>拆零件</b><i>把老办法拆开，扔掉不要的</i></button>
+        </div>
+      </div>
+      <div class="briefbar" id="briefBar" hidden></div>
       <div id="qwrap"></div>
       <div class="row" id="roundFoot" style="margin-top:14px">
         <button class="btn ghost" id="more">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
-          换一局（重新洗轮子）
+          换一局（重新洗牌）
         </button>
-        <span class="hint" id="moreHint">每局 12 次。摇废了不用管，反正不用交作业。</span>
+        <button class="btn ghost" id="regenBtn">重造轮子</button>
+        <span class="hint" id="moreHint">洗牌 = 同一批词条换个顺序；重造 = 照你这句话换一批全新词条。</span>
       </div>
     </div>
 
@@ -492,12 +692,24 @@
     slot: null,      // 老虎机 {w:[3], lock:[3], used, text, spinning, mounted}
     result: null,    // 上次合成的提示词，刷新后还在
     migrated: false, // 墙上那批是从旧版（擂台 / 问卷）搬过来的
+    wheels: null,    // 为当前起点造好的三个轮子（null = 还在用通用库）
+    wheelsSeed: '',  // 造这批轮子时对应的起点；起点变了要重造
+    brief: '',       // 「这句话里那个名字」到底是什么：模型只准照这句理解，不准自己编
+    briefSeed: '',   // 这条解释是为哪句起点写的
+    briefSrc: '',    // 这句是哪来的：'web' 联网查的（可能不准）/ 'user' 用户亲口说的（算数）
+    guess: '',       // 模型读完起点后写下的「我当它是……」，用来让用户一眼看出它有没有认错
+    nameSkip: '',    // 用户点了「按字面来」的那句起点：问过一次就别再拦他
+    mode: 'slot',    // 这一局玩哪台机器：'slot' 老虎机 / 'auct' 拍卖会 / 'part' 拆零件
+    auct: null,      // 拍卖会 {money, spent, passes, items[], loading, mounted}
+    part: null,      // 拆零件 {parts[{t,drop}], result, stage, loading, mounted}
+    // 三台机器共用的原料。默认是「用户写的那句话」；
+    // 但墙上任何一条都能被拎上来当起点——拆的是它、不是原句，这才是三台互补的地方。
+    focus: null,     // {key, text}：当前这台机器吃的是墙上哪一条；null = 回到原句
     busy: false
   };
   var editingKey = null;   // 墙上正在编辑的那一条
-  var PULLS = 12;          // 一局能摇几次
 
-  // 三个轮子：第一个跟着你那句话走，后两个专门负责离谱
+  // 三个轮子：接上模型后，会照着你那句话现造；没接模型就用通用库兜底
   function blankSlot() {
     return {
       w: [rndIdx(0), rndIdx(1), rndIdx(2)],
@@ -689,11 +901,20 @@
 
   function snapshot() {
     var s = state.slot || blankSlot();
+    var a = state.auct;
+    var p = state.part;
     return {
       v: 3, at: Date.now(),
       wild: state.wild, seed: state.seed, round: state.round,
       picked: state.picked, order: state.order, result: state.result,
-      slot: { w: s.w, lock: s.lock, used: s.used, text: s.text }
+      slot: { w: s.w, lock: s.lock, used: s.used, text: s.text },
+      wheels: state.wheels, wheelsSeed: state.wheelsSeed,
+      brief: state.brief, briefSeed: state.briefSeed, briefSrc: state.briefSrc, guess: state.guess,
+      nameSkip: state.nameSkip,
+      mode: state.mode,
+      focus: state.focus ? { key: state.focus.key, text: state.focus.text } : null,
+      auct: a ? { money: a.money, spent: a.spent, passes: a.passes, cap: a.cap, items: a.items } : null,
+      part: p ? { parts: p.parts, result: p.result, stage: p.stage } : null
     };
   }
   function saveNow() {
@@ -724,6 +945,14 @@
     state.wild = WILD[raw.wild] ? +raw.wild : 2;
     state.seed = typeof raw.seed === 'string' ? raw.seed : '';
 
+    // 「这个名词是什么」：只为当前这句起点认账，起点一换就作废
+    state.brief = typeof raw.brief === 'string' ? raw.brief.slice(0, 120) : '';
+    state.briefSeed = typeof raw.briefSeed === 'string' ? raw.briefSeed : '';
+    state.briefSrc = raw.briefSrc === 'user' || raw.briefSrc === 'web' ? raw.briefSrc : '';
+    if (state.briefSeed !== state.seed) { state.brief = ''; state.briefSrc = ''; }
+    state.guess = typeof raw.guess === 'string' ? raw.guess.slice(0, 60) : '';
+    state.nameSkip = (typeof raw.nameSkip === 'string' && raw.nameSkip === state.seed) ? raw.nameSkip : '';
+
     // 逐条挑，坏数据直接丢，宁可少恢复一条也不要整页崩
     var p = (raw.picked && typeof raw.picked === 'object') ? raw.picked : {};
     state.picked = {};
@@ -742,6 +971,25 @@
     state.round = Math.max(0, Math.floor(+raw.round) || (state.order.length ? 1 : 0));
     state.marks = [];
 
+    // 「这台机器现在吃的是墙上哪一条」：那条被删了就作废，不能拿着幽灵文本开工
+    state.focus = null;
+    if (raw.focus && typeof raw.focus === 'object' &&
+        typeof raw.focus.text === 'string' && raw.focus.text.trim()) {
+      var fk = typeof raw.focus.key === 'string' ? raw.focus.key : '';
+      if (!fk || state.picked[fk]) {
+        state.focus = { key: fk, text: String(raw.focus.text).replace(/\s+/g, ' ').trim().slice(0, 140) };
+      }
+    }
+
+    // 先恢复轮子：有保存的就用保存的，没有就用通用库（起点变了下面 ensureWheels 会重造）
+    state.wheels = null; state.wheelsSeed = '';
+    var sv = normalizeWheels(raw.wheels);
+    if (sv && typeof raw.wheelsSeed === 'string' && raw.wheelsSeed === activeSeed()) {
+      WHEELS = sv; state.wheels = sv; state.wheelsSeed = raw.wheelsSeed;
+    } else {
+      WHEELS = GENERIC_WHEELS;
+    }
+
     // 轮子停在哪：逐个校验，越界就重新摇一个
     state.slot = blankSlot();
     var sl = raw.slot;
@@ -751,8 +999,48 @@
         state.slot.w[j] = (v >= 0 && v < WHEELS[j].bank.length) ? v : rndIdx(j);
       }
       state.slot.lock = [0, 1, 2].map(function (i) { return !!(sl.lock && sl.lock[i]); });
-      state.slot.used = Math.max(0, Math.min(PULLS, Math.floor(+sl.used) || 0));
+      state.slot.used = Math.max(0, Math.floor(+sl.used) || 0);   // 只记次数，不再卡上限
       state.slot.text = typeof sl.text === 'string' ? sl.text.slice(0, 90) : '';
+    }
+
+    // 这一局玩的是哪台机器 + 拍卖会的账（钱、流拍权、桌上还没拍掉的货）
+    state.mode = normMode(raw.mode);
+    state.auct = blankAuct();
+    var au = raw.auct;
+    if (au && typeof au === 'object') {
+      var mi = Math.floor(+au.money);
+      state.auct.money = isFinite(mi) ? Math.max(0, Math.min(AUC.budget, mi)) : AUC.budget;
+      state.auct.spent = Math.max(0, Math.floor(+au.spent) || 0);
+      var pa = Math.floor(+au.passes);
+      // 老存档是按「3 次」发的牌：把涨上去的那几次补给它，不用重开一局
+      var oldCap = Math.floor(+au.cap);
+      if (!isFinite(oldCap) || oldCap < 1) oldCap = 3;
+      var gain = Math.max(0, AUC.passes - oldCap);
+      state.auct.cap = AUC.passes;
+      state.auct.passes = isFinite(pa) ? Math.max(0, Math.min(AUC.passes, pa + gain)) : AUC.passes;
+      state.auct.items = (Array.isArray(au.items) ? au.items : []).filter(function (x) {
+        return x && typeof x.id === 'string' && typeof x.text === 'string' && x.text;
+      }).slice(0, 12).map(function (x) {
+        var p = Math.floor(+x.price);
+        return {
+          id: x.id,
+          text: String(x.text).slice(0, 60),
+          price: isFinite(p) ? Math.max(1, Math.min(999, p)) : AUC.base
+        };
+      });
+    }
+
+    // 拆零件：五块零件 + 拼出来的那句 + 走到哪一步
+    state.part = blankPart();
+    var pt = raw.part;
+    if (pt && typeof pt === 'object') {
+      state.part.parts = (Array.isArray(pt.parts) ? pt.parts : []).filter(function (x) {
+        return x && typeof x.t === 'string' && x.t.trim();
+      }).slice(0, 8).map(function (x) {
+        return { t: String(x.t).slice(0, 40), drop: !!x.drop };
+      });
+      state.part.result = typeof pt.result === 'string' ? pt.result.slice(0, 160) : '';
+      state.part.stage = (pt.stage === 'parts' || pt.stage === 'result') ? pt.stage : 'idle';
     }
 
     state.result = (raw.result && typeof raw.result.text === 'string' && raw.result.text)
@@ -765,7 +1053,13 @@
     // 只清「这一次发散」：起点和野度留着，改天再跑还能接着用
     state.picked = {}; state.order = []; state.marks = [];
     state.round = 0; state.slot = blankSlot();
+    state.auct = blankAuct(); state.part = blankPart();
     state.migrated = false; state.result = null;
+    state.wheels = null; state.wheelsSeed = '';   // 新起点，轮子得重造
+    state.brief = ''; state.briefSeed = ''; state.briefSrc = ''; state.guess = '';   // 换题目了，旧解释作废
+    state.nameSkip = '';                                        // 「按字面来」也只对那一句算数
+    state.focus = null;                                         // 新的一次发散，没有「拆的是哪条」了
+    WHEELS = GENERIC_WHEELS;
     editingKey = null;
     $('qwrap').innerHTML = '';
     $('resultWrap').hidden = true;
@@ -776,7 +1070,7 @@
   /* ---------- model config (shared with simple.html) ---------- */
   var PROVIDERS = [
     { id: 'zhipu', name: '智谱 GLM（免费，推荐）', base: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4-flash', url: 'https://bigmodel.cn/usercenter/proj-mgmt/apikeys', free: true, note: '长期免费：GLM-4-Flash 不收费，注册还送 2000 万 tokens。练脑洞完全够用。' },
-    { id: 'deepseek', name: 'DeepSeek（便宜，想法野）', base: 'https://api.deepseek.com/v1', model: 'deepseek-chat', url: 'https://platform.deepseek.com/api_keys', free: false, note: '要充值，但很便宜：一轮 7 个问题大约 1-2 分钱。发散能力比免费模型强不少。' },
+    { id: 'deepseek', name: 'DeepSeek（便宜，想法野）', base: 'https://api.deepseek.com/v1', model: 'deepseek-chat', url: 'https://platform.deepseek.com/api_keys', free: false, note: '要充值，但很便宜：摇一局（十几下）加上写成一两句，也就几分钱。发散能力比免费模型强不少。' },
     { id: 'siliconflow', name: '硅基流动', base: 'https://api.siliconflow.cn/v1', model: 'Qwen/Qwen3-8B', url: 'https://cloud.siliconflow.cn/account/ak', free: false, note: '实名后送 2000 万 tokens，一个 Key 能调几十个模型。' },
     { id: 'dashscope', name: '阿里通义千问', base: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus', url: 'https://bailian.console.aliyun.com/', free: false, note: '新用户每个模型送 100 万 tokens，90 天内有效。' },
     { id: 'moonshot', name: '月之暗面 Kimi', base: 'https://api.moonshot.cn/v1', model: 'kimi-k2-turbo-preview', url: 'https://platform.moonshot.cn/console/api-keys', free: false, note: '新用户送 15 元，长文档处理强。' },
@@ -1076,11 +1370,16 @@
   }
 
   /* ---------- 三个轮子 ---------- */
-  // 轮一「量级」跟你的那句话走：把规模推到荒唐，问题就露出来了。
-  // 轮二「规矩」加一道人为的门槛：门槛本身就是点子。
-  // 轮三「歪招」是那个不该成立、但仔细一想居然成立的规则。
-  // 每一格都是短句，直接跟另外两格拼成一句话，不经过模型——所以拉杆是瞬时的。
-  var WHEELS = [
+  // 轮子的固定名号（量级/规矩/歪招）永不改，改的只是每一格里的词条。
+  // 词条分两套：GENERIC_WHEELS 是通用兜底（没接模型时也能摇，但跟你的话题无关）；
+  // 接了模型之后，会照你起点那句话现造一套塞进 WHEELS，让每一格都贴着你的话题。
+  var WHEEL_META = [
+    { k: '量级', n: '极端镜' },
+    { k: '规矩', n: '限制镜' },
+    { k: '歪招', n: '荒谬镜' }
+  ];
+
+  var GENERIC_WHEELS = [
     {
       k: '量级', n: '极端镜', bank: [
         { t: '只做三十份，卖完就收' },
@@ -1131,7 +1430,1185 @@
     }
   ];
 
+  // 当前生效的轮子。接上模型、造好之后会被「照你这句话造」的那套替换掉。
+  var WHEELS = GENERIC_WHEELS;
+
+  // 造轮子过程中别重入
+  var wheelsBusy = false;
+
+  // 校验/清洗一组轮子：必须是 3 个，每个至少 5 条有效短句，否则返回 null
+  function normalizeWheels(arr) {
+    if (!Array.isArray(arr) || arr.length !== 3) return null;
+    var out = [];
+    for (var i = 0; i < 3; i++) {
+      var g = arr[i];
+      var bank = [];
+      var src = (g && Array.isArray(g.bank)) ? g.bank : (Array.isArray(g) ? g : null);
+      if (!src) return null;
+      for (var j = 0; j < src.length; j++) {
+        var item = src[j];
+        var t = (item && typeof item.t === 'string') ? item.t : (typeof item === 'string' ? item : '');
+        t = String(t).replace(/\s+/g, ' ').trim().replace(/^["'「『]+|["'」』]+$/g, '');
+        if (t.length >= 2 && t.length <= 26) bank.push({ t: t });
+      }
+      if (bank.length < 5) return null;
+      out.push({ k: WHEEL_META[i].k, n: WHEEL_META[i].n, bank: bank });
+    }
+    return out;
+  }
+
+  // 把模型吐回来的字拆成三组词条（先试 JSON，再按「量级/规矩/歪招」标题拆）
+  function parseWheels(text) {
+    var t = String(text || '');
+    try {
+      var j = JSON.parse(t);
+      if (Array.isArray(j) && j.length === 3) {
+        var w = normalizeWheels(j.map(function (g) { return g; }));
+        if (w) return w;
+      }
+    } catch (e) { /* 不是 JSON，按行拆 */ }
+    var groups = { '量级': [], '规矩': [], '歪招': [] };
+    var cur = null;
+    t.split(/\r?\n/).forEach(function (line) {
+      var m = line.match(/^(量级|规矩|歪招)\s*[:：]\s*$/);
+      if (m) { cur = m[1]; return; }
+      if (!cur) return;
+      var item = line.replace(/^\s*(?:[-•·*]|\d+[.、)）])\s*/, '').trim();
+      if (item.length >= 2 && item.length <= 26) groups[cur].push(item);
+    });
+    return normalizeWheels(['量级', '规矩', '歪招'].map(function (name) {
+      return { bank: groups[name] };
+    }));
+  }
+
+  // 起点里经常有模型不认识的名字（游戏、动漫、牌子、某个地方的玩法）。
+  // 这里给所有生成立一条规矩：只认用户写得出的字面信息 + 用户自己补的说明，缺了就说不知道，不许编。
+  var NO_INVENT = '用户提到的具体作品 / 品牌 / 人名 / 地名（某个游戏、动漫、产品、店铺），如果你只认得这个名字、并不知道它里面的角色、关卡、玩法、画面、剧情，'
+    + '就绝不许编造这些细节，只把它当成「一类东西」来处理，用用户写出来的字面意思和下面给的说明来想。编错比说不知道更糟。'
+    + '也不许把名字拆成单字当素材：名字叫「萌猫公园」，不代表每条都得写猫和公园——那是凑字，不是出点子。';
+
+  // 给模型看的背景：起点 + 用户对那个名字的说明（有的话，它就是唯一可信的事实来源）
+  // 三台机器真正吃进去的那句话：有聚焦就用墙上那条，没有才用原句
+  function activeSeed() {
+    return (state.focus && state.focus.text) ? state.focus.text : state.seed;
+  }
+
+  // 机器头上那行「这次吃的是哪句」：拎了墙上某条就明说，并留一个退回原句的叉
+  function seedHead() {
+    var f = state.focus;
+    if (f) {
+      return '<span class="sseed focus" title="' + esc(f.text) + '">' +
+        '<em>' + (state.mode === 'part' ? '拆的是' : '起点') + '</em>' +
+        '<span class="stxt">' + esc(f.text) + '</span>' +
+        '<button type="button" class="sback" data-unfocus="1" title="回到原来那句话">×</button>' +
+        '</span>';
+    }
+    return '<span class="sseed">' + (state.seed ? esc(state.seed) : '还没写题目') + '</span>';
+  }
+
+  function seedCtx(seed) {
+    var s = (typeof seed === 'string' && seed) ? seed : activeSeed();
+    var out = ['用户这句话：' + s];
+    var b = briefVal();
+    // 拆的是墙上另一条时：这份「这个名字是什么」是给原句写的。
+    // 这一条自己没提到那个名字，就别硬塞——会平白把模型拽回原句的语境里。
+    if (b && state.focus) {
+      var nm = extractName(state.seed);
+      if (!nm || s.indexOf(nm) < 0) b = '';
+    }
+    if (b) {
+      out.push('');
+      if (state.briefSrc === 'web') {
+        // 查来的，不是用户说的：宁可让它将信将疑，也别让它把错的当圣旨
+        out.push('下面这句是页面刚联网查到的公开资料，用来告诉你那个名字指的是什么。它比凭空猜可靠，但可能不完整：' + b);
+        out.push('关于它的具体内容以这句为准，这句没说的（具体角色名、关卡名、剧情细节）不要自己编。');
+      } else {
+        out.push('用户自己说明过这句话里那个东西是什么（这是唯一可信的事实来源，关于它的具体内容只准用这一句）：' + b);
+      }
+    }
+    return out.join('\n');
+  }
+
+  function wheelsPrompt(seed) {
+    return [
+      '你是一台灵感老虎机的造轮工。用户给了一句话，你要把它拆成三个「轮子」，每个轮子 10 条短句，用来随机拼点子。',
+      '',
+      seedCtx(seed),
+      '',
+      '第一行先写你对这句话的理解，格式就一种：',
+      '理解：＜你判断这件事要做的是什么，20 字以内＞',
+      '如果这句话里有你不认识的名字（某个游戏、动漫、品牌、地方），就照实写：',
+      '理解：不知道「那个名字」是什么',
+      '拿不准就写不知道，认错比说不知道更糟。',
+      '',
+      '三个轮子的含义（固定，别改名）：',
+      '1. 量级——把这件事的规模、数量、时长、尺寸往极端里推，每条是一个具体设定。',
+      '2. 规矩——给这件事加一条别扭、但具体、可执行的规则或门槛。',
+      '3. 歪招——一个不该成立、但仔细一想居然成立的荒谬玩法。',
+      '',
+      '硬性要求：',
+      '1. 每条都必须死死贴着这件事本身：是游戏就写游戏里的操作和场面，是文案就写文案里的字，绝不许跑题到别的事。',
+      '2. 不许拿题目里的一个字来凑数（题目里有「猫」，就十条全是猫；有「公园」，就十条全是公园）。每条都得是一个独立的设定或场面，换个字照样成立的不算。',
+      '3. 每条不超过 16 个字，口语、有画面、读得见。',
+      '4. 三个轮子之间不许有重复。',
+      '5. ' + NO_INVENT,
+      '6. 除了第一行的「理解：」，其余只输出下面的格式，一个多余的字都别写：',
+      '',
+      '量级：',
+      '1. ……',
+      '2. ……',
+      '（共 10 条）',
+      '',
+      '规矩：',
+      '1. ……',
+      '（共 10 条）',
+      '',
+      '歪招：',
+      '1. ……',
+      '（共 10 条）'
+    ].join('\n');
+  }
+
+  // 模型交回来的第一行「理解：……」，用来让用户一眼看到它有没有认错
+  function parseGuess(text) {
+    var m = String(text || '').match(/^[\s>*「]*理解\s*[:：]\s*(.+)$/m);
+    if (!m) return '';
+    return m[1].replace(/[\s。；;，,]+$/, '').replace(/^[「『"]|[」』"]$/g, '').trim().slice(0, 40);
+  }
+
+  function genWheels(seed) {
+    if (!state.model) return Promise.resolve(null);
+    return once([
+      { role: 'system', content: '你只输出符合要求的列表，不解释、不寒暄、不加任何前后缀。' },
+      { role: 'user', content: wheelsPrompt(seed) }
+    ], { t: 0.9, max_tokens: 1800 }).then(function (text) {
+      var banks = parseWheels(text);
+      return banks ? { banks: banks, guess: parseGuess(text) } : null;
+    }).catch(function (e) {
+      console.warn('造轮子失败', e);
+      return null;
+    });
+  }
+
+  function applyWheels(banks, seed) {
+    var w = normalizeWheels(banks);
+    if (!w) return false;
+    WHEELS = w;
+    state.wheels = w;
+    state.wheelsSeed = seed || state.seed || '';
+    return true;
+  }
+
+  function setWheelStatus(html) {
+    var el = $('wheelstat');
+    if (!el) return;
+    if (!html) { el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false;
+    el.innerHTML = html;
+  }
+
+  /* ---------- 「这句里那个名字是什么」 ---------- */
+  // 用户写「类似某某公园的游戏」，模型可能根本不知道那个东西是什么，就会抓住「猫」这个字硬凑。
+  // 所以：① 模型先写一句「我当它是……」，认错了用户一眼看见；② 用户可以补一句它到底是什么，
+  // 这句说明从此就是唯一可信的事实。补完，三台机器一起照新理解重造。
+  /* ---------- 起点里的名字：本地先认出来，不等模型自省 ---------- */
+  // 用户的切肤之痛：写「想做一个类似萌猫公园的游戏」，模型没听过这个名字，就抓住「猫」「公园」
+  // 两个字硬凑十条（猫咪生病了、猫咪会打篮球…），看着条条贴题，其实全是在蹭题面的字。
+  // 等模型自己说「我不知道」不可靠——它更愿意装作懂。所以在**开工之前**先把名字抠出来问一句。
+  // 名字的尽头：出了这些词，就不是名字了
+  var NAME_STOP = '的|那种|那样|这种|这样|之类|那些|这些|差不多|类似|一样|相同|，|。|、|；|！|？|但|而且|然后|不过|要是|如果|\\s|$';
+  // 这些是通用词，不是名字。问「抽奖是什么」纯属打扰
+  var NAME_BAD = ['游戏', '活动', '东西', '玩法', '方式', '感觉', '样子', '风格', '效果', '项目', '事情',
+    '产品', '作品', '地方', '节目', '电影', '动画', '广告', '海报', '网页', '软件', '工具', '视频',
+    '计划', '方案', '设计', '抽奖', '打卡', '签到', '拼团', '直播', '短视频', '同事', '客户', '老师'];
+
+  // 统一收口：不合格的名字一律当没认出（宁可少问一句，也别问一句废话）
+  function nameOK(n) {
+    n = String(n || '').trim()
+      .replace(/^(?:一下|一个|一款|几款|几种|那种|这种)\s*/, '')
+      .replace(/[的地得]\s*$/, '')
+      .trim();
+    if (n.length < 2 || n.length > 12) return '';
+    if (/^[的地得是和与跟像比把给做搞想]/.test(n)) return '';
+    if (NAME_BAD.indexOf(n) >= 0) return '';
+    return n;
+  }
+
+  function extractName(seed) {
+    var s = String(seed || '').replace(/\s+/g, ' ').trim();
+    if (!s) return '';
+    // ① 书名号、引号里的，最可靠
+    var m = s.match(/[《「『“"]([^》」』”"]{2,20})[》」』”"]/);
+    if (m && nameOK(m[1])) return nameOK(m[1]);
+    // ①.5 英文名常带空格：BABA IS YOU / PICO PARK / DON'T STARVE
+    // 下面的中文规则不认空格，会把 BABA IS YOU 截成 BABA，然后去查一个根本不存在的「BABA」
+    var en = s.match(/(?:类似|有点儿像|有点像|好像是|像是|像|仿|参考|参照|照着|照搬|山寨)\s*([A-Za-z][A-Za-z0-9'’&.\- ]{1,28}?)(?=\s*(?:的|那种|那样|这类|这种|这个|玩|做|，|。|、|；|$))/);
+    if (en && nameOK(en[1])) return nameOK(en[1]);
+    // ② 「类似 / 像 / 参考 X 的……」：名字截到分隔词为止
+    var re = new RegExp('(?:类似|有点儿像|有点像|好像是|像是|像|仿|参考|参照|照着|照搬|山寨)' +
+      '\\s*([\\u4e00-\\u9fa5A-Za-z0-9·]{2,14}?)(?=' + NAME_STOP + ')');
+    m = s.match(re);
+    if (m && nameOK(m[1])) return nameOK(m[1]);
+    return extractName2(s);
+  }
+
+  // ③ 「和 X 差不多的……」：「差不多 / 类似 / 一样」是很硬的信号，单独认一条
+  function extractName2(seed) {
+    var m = String(seed || '').match(
+      new RegExp('(?:和|跟|与)\\s*([\\u4e00-\\u9fa5A-Za-z0-9·]{2,14}?)\\s*(?:差不多|类似|一样|相同|很像)'));
+    return m ? nameOK(m[1]) : '';
+  }
+
+  // 还没说清、又没点「按字面来」，就先别开工
+  function pendingName() {
+    if (state.focus) return '';       // 拆的是墙上已成型的那条，不用再替原句解释名字
+    if (briefVal()) return '';
+    if (!state.seed) return '';
+    if (state.nameSkip && state.nameSkip === state.seed) return '';
+    return extractName(state.seed);
+  }
+
+  // ---- 不认识的名字自己去查，别让用户替模型补课 ----
+  // 用户凭什么解释「萌猫公园」是什么？他自己也只是听说。查回来才是本分。
+  var lookupBusy = false;
+  var lookupNote = '';         // '' | 'loading' | 'ok' | 'fail'
+  var lookupTried = '';        // 查过的名字：失败后不再自动重试，免得一直卡人
+
+  // 名字词典：查过的、你纠正过的都留着，换题目、重启都不用再查一遍
+  var NAMEBOOK_KEY = 'po_namebook_v1';
+  var lookupCache = (function () {
+    try {
+      var raw = JSON.parse(localStorage.getItem(NAMEBOOK_KEY) || '{}');
+      return (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+    } catch (e) { return {}; }
+  })();
+  function writeNamebook() {
+    try {
+      var keys = Object.keys(lookupCache);
+      while (keys.length > 60) { delete lookupCache[keys.shift()]; }   // 最多留 60 个名字
+      localStorage.setItem(NAMEBOOK_KEY, JSON.stringify(lookupCache));
+    } catch (e) { /* 存不下就只留在内存里 */ }
+  }
+  function rememberName(name, brief) {
+    if (!name || !brief) return;
+    lookupCache[name] = brief;
+    writeNamebook();
+  }
+  function forgetName(name) {
+    delete lookupCache[name];
+    writeNamebook();
+  }
+
+  function lookupName(name, cb) {
+    if (lookupCache[name]) return cb(lookupCache[name]);
+    var done = false;
+    function fin(v) { if (done) return; done = true; cb(v || ''); }
+    var ac = null;
+    try { ac = new AbortController(); } catch (e) { /* 老浏览器就不超时了 */ }
+    var timer = setTimeout(function () { if (ac) { try { ac.abort(); } catch (e) {} } fin(''); }, 9000);
+    var opt = ac ? { signal: ac.signal } : undefined;
+    fetch('/api/lookup?q=' + encodeURIComponent(name), opt)
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        clearTimeout(timer);
+        var v = (d && d.ok && d.brief) ? String(d.brief).trim() : '';
+        if (v) rememberName(name, v);
+        fin(v);
+      })
+      .catch(function () { clearTimeout(timer); fin(''); });
+  }
+
+  // 查到了就直接当成「它是什么」用：用户不用打字，但条上随时能改
+  function tryLookup(name) {
+    var nm = name || pendingName();
+    if (!nm || lookupBusy) return false;
+    lookupBusy = true;
+    lookupNote = 'loading';
+    renderBrief();
+    setWheelStatus('正在查「' + nm + '」是什么…不用你解释');
+    lookupName(nm, function (brief) {
+      lookupBusy = false;
+      lookupTried = nm;
+      if (brief) {
+        lookupNote = 'ok';
+        var cut = brief.length > 120 ? brief.slice(0, 120).replace(/[^。；;！!？?，,、]*$/, '') || brief.slice(0, 118) : brief;
+        state.brief = cut;   // 截断要落在标点边界上，别在一句中间砍断
+        state.briefSeed = state.seed;
+        state.briefSrc = 'web';       // 联网查的，不是用户说的
+        state.guess = '';
+        briefEditing = false;
+        renderBrief();
+        save();
+        toast('查到「' + nm + '」是什么了，照这个开工');
+        resumeMachine();
+      } else {
+        lookupNote = 'fail';
+        renderBrief();
+        setWheelStatus('没搜到「' + nm + '」。你说一句它是什么，或者点「按字面来」直接开工。');
+      }
+    });
+    return false;
+  }
+
+  // 开工前的闸口：名字没搞清就先查，查不到才轮到问人
+  function nameGate() {
+    var nm = pendingName();
+    if (!nm) return true;                 // 没名字、已说清、或点了「按字面来」
+    if (lookupBusy) return false;
+    // 查过的名字：查到了就用缓存里的，别再拦一道。
+    // 只有「查过但什么都没查到」才请他补一句——否则换个题目再换回来，会被判成没搜到。
+    if (lookupTried === nm && !lookupCache[nm]) {
+      lookupNote = 'fail';
+      renderBrief();
+      setWheelStatus('没搜到「' + nm + '」。你说一句它是什么，或者点「按字面来」直接开工。');
+      return false;
+    }
+    tryLookup(nm);
+    return false;
+  }
+
+  var briefEditing = false;
+  function briefVal() {
+    var b = String(state.brief || '').trim();
+    if (!b) return '';
+    // 说明只对写它时那句话有效，换了题目自动作废（存档恢复时也走这一道）
+    if (state.briefSeed && state.briefSeed !== state.seed) return '';
+    return b;
+  }
+
+  function renderBrief() {
+    var el = $('briefBar');
+    if (!el) return;
+    if (!state.seed) { el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false;
+
+    if (briefEditing) {
+      var pnEdit = pendingName();
+      el.className = pnEdit ? 'briefbar warn' : 'briefbar';
+      el.innerHTML = '<span class="bk">' + (pnEdit ? '「' + esc(pnEdit) + '」是什么' : '它是什么') + '</span>' +
+        '<input id="briefInput" maxlength="120" value="' + esc(briefVal()) + '" ' +
+        'placeholder="一句话说清，比如：一个只有猫、没有人的小岛经营游戏">' +
+        '<button type="button" class="bs" id="briefSave">就这么定</button>' +
+        (pnEdit
+          ? '<button type="button" class="bc" id="briefSkip">按字面来</button>'
+          : '<button type="button" class="bc" id="briefCancel">算了</button>');
+      var inp = $('briefInput');
+      if (inp) { inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {} }
+      return;
+    }
+
+    var b = briefVal();
+    var g = String(state.guess || '').trim();
+    var unknown = /不知道|不确定|没听过|不认识|无法确认|不太清楚/.test(g);
+    var pn = pendingName();
+
+    if (b) {
+      // 查回来的句子多半以「是一款…」开头，前面直接接上名字，比「说的是是一款」顺
+      var nmB = String(extractName(state.seed) || '').replace(/^[《「『“‘]+|[》」』”’]+$/g, '');
+      var join = nmB && /^[是为]/.test(b);
+      el.className = 'briefbar';
+      el.innerHTML = '<span class="bk">' + (join ? '「' + esc(nmB) + '」' : '说的是') + '</span>' +
+        '<span class="bv clamp" title="' + esc(b) + '">' + esc(b) + '</span>' +
+        '<button type="button" class="bl" id="briefEdit">改</button>';
+    } else if (pn && lookupBusy) {
+      el.className = 'briefbar';
+      el.innerHTML = '<span class="bk">正在查</span><span class="bv">「' + esc(pn) + '」是什么…</span>' +
+        '<span class="bx">联网查一下，不用你解释</span>';
+    } else if (pn) {
+      // 查过了没查到，才需要麻烦他说一句
+      el.className = 'briefbar warn';
+      el.innerHTML = '<span class="bk">没搜到</span><span class="bv">「' + esc(pn) + '」是什么？</span>' +
+        '<button type="button" class="bl" id="briefEdit">我来说</button>' +
+        '<button type="button" class="bl" id="briefRetry">再查一次</button>' +
+        '<button type="button" class="bc" id="briefSkip">按字面来</button>' +
+        '<span class="bx">不写也行，点「按字面来」直接开工</span>';
+    } else if (g && unknown) {
+      var m = g.match(/「([^」]{1,20})」/);
+      el.className = 'briefbar warn';
+      el.innerHTML = '<span class="bk">这句里</span><span class="bv">' +
+        (m ? '「' + esc(m[1]) + '」我不一定知道是什么' : '有个名字我不一定知道是什么') +
+        '</span><button type="button" class="bl" id="briefEdit">补一句，它其实是什么</button>';
+    } else if (g) {
+      el.className = 'briefbar';
+      el.innerHTML = '<span class="bk">我当它是</span><span class="bv">' + esc(g) + '</span>' +
+        '<button type="button" class="bl" id="briefEdit">认错了，我来说</button>';
+    } else {
+      el.className = 'briefbar';
+      el.innerHTML = '<span class="bk">这句里</span>' +
+        '<span class="bv bw">要是有我不认识的名字（游戏、动漫、牌子、某个地方），点右边告诉我它是什么，点子才不跑偏</span>' +
+        '<button type="button" class="bl" id="briefEdit">补一句</button>';
+    }
+  }
+
+  // 名字说完（或点了「按字面来」）：该造的这时候才造
+  function resumeMachine() {
+    if (!state.seed) return;
+    if (state.mode === 'auct') {
+      var a = state.auct || (state.auct = blankAuct());
+      if (!a.items.length && !a.loading) dealAuct();
+      else renderAuction();
+    } else if (state.mode === 'part') {
+      renderPart();          // 拆零件是用户自己点「拆开」，这里只把状态刷一遍
+    } else {
+      ensureWheels();
+      renderSlot();
+    }
+  }
+
+  // 「按字面来」：问过一次就够，别把人堵在门口。拼出来像不像，他自己看得见
+  function skipName() {
+    state.nameSkip = state.seed;
+    briefEditing = false;
+    state.guess = '';
+    renderBrief();
+    save();
+    resumeMachine();
+    toast('那就按字面来。词条跑了偏，点上面「补一句」还能救');
+  }
+
+  function setBrief(text) {
+    var v = String(text || '').trim().slice(0, 120);
+    state.brief = v;
+    state.briefSeed = state.seed;
+    state.briefSrc = 'user';         // 用户亲口说的，比查来的更算数
+    state.guess = '';            // 用户说了算，模型那句猜的就不用了
+    briefEditing = false;
+    if (!v) { state.nameSkip = state.seed; }   // 空着提交也算「按字面来」
+    renderBrief();
+    save();
+    if (!v) { resumeMachine(); return; }
+    // 你亲口纠正过的比网上查的算数：存进词典，下次直接用你这句
+    var nmU = String(extractName(state.seed) || '').replace(/^[《「『“‘]+|[》」』”’]+$/g, '');
+    if (nmU) rememberName(nmU, v);
+    // 没有模型就重造不了（兜底词库跟这句话无关），别把已经有的东西清掉，
+    // 只把说明存住，等接上模型再照它重造。
+    if (!state.model) {
+      setWheelStatus('说明存住了。接上模型后，三台机器会照这句说明重造。');
+      return;
+    }
+    // 说明变了，之前照旧理解造出来的东西全部作废，重造当前这一台
+    if (state.mode === 'auct') {
+      state.auct = blankAuct();
+      renderAuction();
+      dealAuct();
+    } else if (state.mode === 'part') {
+      state.part = blankPart();
+      renderPart();
+    } else {
+      state.wheels = null; state.wheelsSeed = '';
+      state.slot = blankSlot();
+      if (state.seed) buildWheels(activeSeed());
+      else renderSlot();
+    }
+    toast('按你说的重造了');
+  }
+
+  function onBriefClick(e) {
+    var t = e.target;
+    var id = t && t.id;
+    if (id === 'briefEdit') { briefEditing = true; renderBrief(); return; }
+    if (id === 'briefCancel') { briefEditing = false; renderBrief(); return; }
+    if (id === 'briefSkip') { skipName(); return; }
+    if (id === 'briefRetry') {
+      var nm = pendingName();
+      if (!nm) return;
+      forgetName(nm);
+      lookupTried = '';
+      lookupNote = '';
+      tryLookup(nm);
+      return;
+    }
+    if (id === 'briefSave') {
+      var i = $('briefInput');
+      return setBrief(i ? i.value : '');
+    }
+  }
+  function onBriefKey(e) {
+    if (e.target && e.target.id === 'briefInput') {
+      if (e.key === 'Enter') { e.preventDefault(); var i = $('briefInput'); setBrief(i ? i.value : ''); }
+      else if (e.key === 'Escape') { briefEditing = false; renderBrief(); }
+    }
+  }
+
+  function buildWheels(seed) {
+    if (wheelsBusy) return;
+    wheelsBusy = true;
+    setWheelStatus('正在照你这句话造三个轮子…（几秒钟）');
+    genWheels(seed).then(function (res) {
+      wheelsBusy = false;
+      if (activeSeed() !== seed) return;   // 中途改了起点，这批作废
+      if (res && applyWheels(res.banks, seed)) {
+        state.guess = res.guess || '';
+        state.slot = blankSlot();
+        renderSlot();
+        renderBrief();
+        setWheelStatus('');
+        save();
+        if (!briefVal() && /不知道|不确定|没听过|不认识/.test(state.guess)) {
+          toast('这个名字我没把握——点上面那行补一句它是什么，点子才不会跑偏');
+        } else {
+          toast('轮子照你的话造好了，开摇');
+        }
+      } else if (!state.model) {
+        setWheelStatus('还没接模型——轮子暂时是通用库。接上模型，它才会照你这句话造三个轮子。');
+      } else {
+        setWheelStatus('轮子没造出来，先用通用库顶上；点「重造轮子」再试一次。');
+      }
+    });
+  }
+
+  // 确保当前轮子跟起点对得上：对不上就重造（或提示去接模型）
+  function ensureWheels() {
+    if (!state.seed) return;
+    if (state.wheels && state.wheelsSeed === activeSeed()) { WHEELS = state.wheels; return; }
+    var pn = pendingName();
+    if (!nameGate()) {        // 名字不认识：先自己去查，查不到才问他
+      if (pn && !lookupBusy) setWheelStatus('没搜到「' + pn + '」。你说一句它是什么，或者点「按字面来」直接开工。');
+      return;
+    }
+    state.wheels = null; state.wheelsSeed = '';
+    WHEELS = GENERIC_WHEELS;
+    if (state.model) buildWheels(activeSeed());
+    else setWheelStatus('还没接模型——轮子暂时是通用库。接上模型，它才会照你这句话造三个轮子。');
+  }
+
+  function regenWheels() {
+    if (state.slot && state.slot.spinning) return;
+    if (!state.model) { openModelModal(); return toast('先接一个模型，它才能照你的话造轮子'); }
+    if (!state.seed) return toast('先写一句你想做的事');
+    state.wheels = null; state.wheelsSeed = '';
+    WHEELS = GENERIC_WHEELS;
+    state.slot = blankSlot();
+    renderSlot();
+    buildWheels(activeSeed());
+  }
+
   if (!state.slot) state.slot = blankSlot();
+
+  /* ---------- 拍卖会：一百块钱，买下你最舍不得不要的那几条 ---------- */
+  // 规则：一批 5 条现成点子摆上桌，每条起拍 ¥18；买一条，剩下每条涨 ¥8；
+  // 流拍权 6 次，用来把明显不对的一件点掉（不花钱、也不涨价）；钱花完这一场就结束。
+  // 「再上一批」要付上货费 —— 想换货得掏钱，这就是它跟老虎机「无限摇」的区别。
+  var AUC = { budget: 100, base: 18, step: 8, passes: 6, redeal: 10, lots: 5 };
+
+  function blankAuct() {
+    return { money: AUC.budget, spent: 0, passes: AUC.passes, cap: AUC.passes,
+             items: [], loading: false, mounted: false };
+  }
+
+  function auctPrompt(seed) {
+    return [
+      '你是一台点子拍卖会的供货人。',
+      '',
+      seedCtx(seed),
+      '',
+      '请给 8 条「能直接动手做」的完整点子，每条一句话，20-34 个字。',
+      '',
+      '硬性要求：',
+      '1. 每条都必须死死贴着这件事：出现具体的角色、对象、动作，绝不许写「这个产品」「这个东西」「它」。',
+      '2. 8 条必须走在完全不同的路上：有的改规模，有的加一道门槛，有的把前提故意写反，有的换服务对象。',
+      '3. 不许出现「提升体验」「增强互动」这类空话，每条都得是一个能拍出来的具体场面。',
+      '4. 不许拿题目里的一个字反复凑数，八条要能看出八种不同的做法。',
+      '5. ' + NO_INVENT,
+      '6. 只输出 8 行，写成「1. ……」「2. ……」，别写标题、别解释、别分点说明。'
+    ].join('\n');
+  }
+
+  function parseLots(text) {
+    var out = [];
+    String(text || '').split(/\r?\n/).forEach(function (line) {
+      var t = line.replace(/^\s*(?:[-•·*]|\d+[.、)）])\s*/, '').trim()
+        .replace(/^[\"'「『]+|[\"'」』]+$/g, '')
+        .replace(/[。；;]$/, '');
+      if (t.length >= 8 && t.length <= 46 && out.indexOf(t) < 0) out.push(t);
+    });
+    return out.length >= 4 ? out.slice(0, 8) : null;
+  }
+
+  // 没接模型时的兜底：拿当前三个轮子随机拼句子（跟老虎机同源，至少贴题）
+  function fallbackLots() {
+    var src = (WHEELS && WHEELS.length === 3) ? WHEELS : GENERIC_WHEELS;
+    var out = [], guard = 0;
+    while (out.length < AUC.lots && guard++ < 80) {
+      var s = src.map(function (W) {
+        var b = W.bank;
+        return b[Math.floor(Math.random() * b.length)].t;
+      }).join('；') + '。';
+      if (out.indexOf(s) < 0) out.push(s);
+    }
+    return out;
+  }
+
+  function fetchLots() {
+    if (!state.model) return Promise.resolve(fallbackLots());
+    return once([
+      { role: 'system', content: '你只输出符合要求的列表，不解释、不寒暄、不加前后缀。' },
+      { role: 'user', content: auctPrompt(activeSeed()) }
+    ], { t: 0.95, max_tokens: 700 }).then(function (text) {
+      var list = parseLots(text);
+      if (!list) throw new Error('这批货没挑好');
+      return list;
+    }).catch(function () { return fallbackLots(); });
+  }
+
+  function dealAuct() {
+    var a = state.auct || (state.auct = blankAuct());
+    if (a.loading) return;
+    if (!nameGate()) {        // 名字不认识：先查，别急着花这 ¥100
+      a.loading = false;
+      renderAuction();
+      return;
+    }
+    a.loading = true;
+    renderAuction();
+    var seed = activeSeed();
+    fetchLots().then(function (list) {
+      if (activeSeed() !== seed) return;        // 中途改了起点，这批作废
+      a.loading = false;
+      a.items = list.slice(0, AUC.lots).map(function (t, i) {
+        return { id: 'L' + Date.now().toString(36) + i, text: t, price: AUC.base };
+      });
+      renderAuction();
+      save();
+    });
+  }
+
+  function renderAuction() {
+    if (state.mode !== 'auct') return;
+    if (!state.auct) state.auct = blankAuct();
+    $('rnum').textContent = '第 ' + (state.round || 1) + ' 局';
+    if (!state.auct.mounted || !$('aucPanel')) mountAuction();
+    updateAuctUI();
+  }
+
+  function mountAuction() {
+    var h = [];
+    h.push('<div class="panel slot auct" id="aucPanel">');
+    h.push('<div class="marquee" aria-hidden="true"></div>');
+    h.push('<div class="shd"><span class="sbadge">点子拍卖会</span>' +
+      seedHead() +
+      '<span class="sleft" id="aleft"></span></div>');
+    h.push('<div class="aucbar" id="aucbar"></div>');
+    h.push('<div class="lots" id="lots"></div>');
+    h.push('<div class="aucfoot">' +
+      '<button type="button" class="sbt" id="redealBtn">再上一批（¥' + AUC.redeal + '）</button>' +
+      '<button type="button" class="sbt" id="asfxBtn">音效 ' + (SFX.on ? '开' : '关') + '</button>' +
+      '<span class="hint" id="aucHint"></span>' +
+      '</div>');
+    h.push('</div>');
+    $('qwrap').innerHTML = h.join('');
+    state.auct.mounted = true;
+    updateAuctUI();
+  }
+
+  function updateAuctUI() {
+    var a = state.auct;
+    if (!a || !$('lots')) return;
+    var canAny = a.items.some(function (x) { return x.price <= a.money; });
+
+    $('aleft').textContent = a.loading ? '正在挑货…'
+      : (a.spent ? ('这一场买了 ' + a.spent + ' 件') : '还没落槌');
+
+    $('aucbar').innerHTML =
+      '<div class="chip money' + (a.money < AUC.base ? ' low' : '') + '"><span class="cl">预算</span><b>¥' + a.money + '</b></div>' +
+      '<div class="chip"><span class="cl">成交</span><b>' + a.spent + ' 件</b></div>' +
+      '<div class="chip' + (a.passes ? '' : ' low') + '"><span class="cl">流拍权</span><b>' + a.passes + ' 次</b></div>';
+
+    var h = [];
+    if (a.loading) {
+      h.push('<div class="aucmsg">正在照你这句话挑货…（几秒钟）</div>');
+    } else if (!a.items.length) {
+      h.push('<div class="aucmsg">这一批都处理完了。' +
+        (a.money >= AUC.redeal ? '点下面「再上一批」接着拍。' : '钱不够再上一批了，直接去合成墙上的东西。') +
+        '</div>');
+    } else {
+      a.items.forEach(function (it) {
+        var short = it.price > a.money;
+        h.push('<div class="lot" data-lot="' + it.id + '">' +
+          '<span class="ltag">¥' + it.price + '</span>' +
+          '<div class="ltxt">' + esc(it.text) + '</div>' +
+          '<div class="lacts">' +
+          '<button type="button" class="lgo" data-buy="' + it.id + '"' + (short ? ' disabled' : '') + '>' +
+          (short ? '差 ¥' + (it.price - a.money) : '买下') + '</button>' +
+          '<button type="button" class="lpass" data-pass="' + it.id + '"' +
+          (a.passes ? '' : ' disabled') + '>流拍</button>' +
+          '</div></div>');
+      });
+    }
+    $('lots').innerHTML = h.join('');
+
+    var rd = $('redealBtn');
+    if (rd) rd.disabled = a.loading || a.money < AUC.redeal;
+    var hint = $('aucHint');
+    if (hint) {
+      hint.textContent = canAny
+        ? ('买一条，剩下每条涨 ¥' + AUC.step + ' · 流拍不花钱，但只有 ' + AUC.passes + ' 次')
+        : '钱已经买不起任何一条了——墙上的东西可以直接去合成';
+    }
+  }
+
+  function buyLot(id) {
+    var a = state.auct;
+    if (!a || a.loading) return;
+    var i = -1;
+    a.items.forEach(function (x, k) { if (x.id === id) i = k; });
+    if (i < 0) return;
+    var it = a.items[i];
+    if (it.price > a.money) return toast('钱不够：这件 ¥' + it.price + '，你只剩 ¥' + a.money);
+    a.money -= it.price;
+    a.spent += 1;
+    var ok = addToWall(it.text, '拍卖会');
+    a.items.splice(i, 1);
+    a.items.forEach(function (x) { x.price += AUC.step; });
+    SFX.sold();
+    updateAuctUI();
+    save();
+    toast(ok ? ('落槌 ¥' + it.price + '，钉到墙上了') : '这一条墙上已经有了');
+  }
+
+  function passLot(id) {
+    var a = state.auct;
+    if (!a || a.loading) return;
+    if (a.passes <= 0) return toast('流拍权用完了');
+    var i = -1;
+    a.items.forEach(function (x, k) { if (x.id === id) i = k; });
+    if (i < 0) return;
+    a.passes -= 1;
+    a.items.splice(i, 1);
+    SFX.pass();
+    updateAuctUI();
+    save();
+    toast('这件流拍，流拍权还剩 ' + a.passes + ' 次');
+  }
+
+  function redealAuct() {
+    var a = state.auct;
+    if (!a || a.loading) return;
+    if (a.money < AUC.redeal) return toast('上货费 ¥' + AUC.redeal + ' 都付不起了');
+    a.money -= AUC.redeal;
+    a.items = [];
+    updateAuctUI();
+    save();
+    dealAuct();
+    toast('付了 ¥' + AUC.redeal + ' 上货费');
+  }
+
+  /* ---------- 拆零件：把「这事通常怎么做」拆成五块，扔掉不要的再重拼 ---------- */
+  var PART_MIN = 5;
+
+  function blankPart() {
+    return { parts: [], result: '', stage: 'idle', loading: false, mounted: false, fallback: false };
+  }
+
+  function splitPrompt(seed) {
+    return [
+      '你是一台「拆零件」机器的拆解工。',
+      '',
+      seedCtx(seed),
+      '',
+      '请把「大多数人现在会怎么解决这句话」拆成 5 个零件，每个零件一句话，6-14 个字：',
+      '1. 给谁用（具体到一种人）',
+      '2. 做成什么形式（具体到一种东西）',
+      '3. 有什么门槛（开始之前必须先有或先做的一件事）',
+      '4. 谁来做（具体到一个角色）',
+      '5. 怎么算完（做到什么程度就收手）',
+      '',
+      '硬性要求：',
+      '1. 每个零件都要死死贴着这件事，出现具体的对象和动作，绝不许写「这个产品」「这个东西」「它」。',
+      '2. 每个零件都要写得平凡、正常，一眼看去就是常规做法——这台机器的价值是靠「被你扔掉」产生的。',
+      '3. 五个零件合起来必须是「你现在真会这么做」的一条路，不许拿题目里的一个字反复凑数。',
+      '4. ' + NO_INVENT,
+      '5. 只输出 5 行，写成「1. ……」「2. ……」，别写标题、别解释、别分点说明。'
+    ].join('\n');
+  }
+
+  function parseParts(text) {
+    var out = [];
+    String(text || '').split(/\r?\n/).forEach(function (line) {
+      var t = line.replace(/^\s*(?:[-•·*]|\d+[.、)）])\s*/, '').trim()
+        .replace(/^["'「『]+|["'」』]+$/g, '')
+        .replace(/[。；;]$/, '');
+      if (t.length >= 4 && t.length <= 26 && out.indexOf(t) < 0) out.push(t);
+    });
+    return out.length >= 4 ? out.slice(0, PART_MIN) : null;
+  }
+
+  // 没接模型时的兜底：拿当前轮子的词凑五块，至少还贴着题目
+  function fallbackParts() {
+    var src = (WHEELS && WHEELS.length === 3) ? WHEELS : GENERIC_WHEELS;
+    var pick = function (W) { return W.bank[Math.floor(Math.random() * W.bank.length)].t; };
+    // 只取开头那一小截当「给谁用」：整句塞进去会变成「给第一次听说『一个巴掌那么大；只收现金』的人」这种怪话
+    var s = String(activeSeed() || '').replace(/[；;，,。！!？?].*$/, '').slice(0, 14);
+    return [
+      '给第一次听说「' + s + '」的人',
+      '做成一个一个人就能玩完的小东西',
+      pick(src[0]),
+      pick(src[2]),
+      '做到他一眼就想试为止'
+    ];
+  }
+
+  function fetchParts() {
+    if (!state.model) return Promise.resolve(fallbackParts());
+    return once([
+      { role: 'system', content: '你只输出符合要求的列表，不解释、不寒暄、不加前后缀。' },
+      { role: 'user', content: splitPrompt(activeSeed()) }
+    ], { t: 0.8, max_tokens: 500 }).then(function (text) {
+      var list = parseParts(text);
+      if (!list) throw new Error('拆得不成形');
+      return list;
+    }).catch(function () { return fallbackParts(); });
+  }
+
+  function mixPrompt(remain, dropped, prev) {
+    var few = remain.length <= 2;      // 只剩一两块时，模型最容易干的事就是把零件原话复述一遍
+    var lines = [
+      seedCtx(),
+      '',
+      '他把原来那套做法拆成了零件，扔掉了这些：',
+      dropped.length ? dropped.map(function (t, i) { return (i + 1) + '. ' + t; }).join('\n') : '（没扔）',
+      '',
+      '只剩下这几个零件：',
+      remain.map(function (t, i) { return (i + 1) + '. ' + t; }).join('\n'),
+      '',
+      few
+        ? '零件只剩这么点，别把它们原话复述一遍——那就等于什么都没做。把它们当成唯一的约束，把其它环节全换掉，'
+          + '重新发明一种做法：和「常规做法」明显不同，但今天就能动手。一句话，20-45 个字。'
+        : '请只用「只剩」的这些零件，重拼一条能直接动手做的点子，一句话，20-40 个字。',
+      '硬性要求：',
+      '1. 不许照抄零件原句，也不许只换一两个字；必须出现零件里没有的新动作、新场面。',
+      '2. 必须出现具体的人和动作；扔掉的那些零件一律不许偷偷用回来。',
+      '3. 不许写「提升体验」「增强互动」这类空话。',
+      prev ? '4. 上一版是：「' + prev + '」。这一版必须明显不一样，换个角度，别改几个字交差。' : '',
+      NO_INVENT,
+      '不解释，只输出这一句。'
+    ];
+    return lines.filter(function (x) { return x !== ''; }).join('\n');
+  }
+
+  function parseMix(text) {
+    var t = String(text || '').split(/\r?\n/).map(function (x) { return x.trim(); })
+      .filter(function (x) { return x; }).join(' ')
+      .replace(/^["'「『]+|["'」』]+$/g, '')
+      .replace(/^\s*(?:[-•·*]|\d+[.、)）])\s*/, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return t.length >= 8 && t.length <= 90 ? t : null;
+  }
+
+  function fetchMix(remain, dropped, prev) {
+    var local = remain.join('，') + '。';
+    if (!state.model) return Promise.resolve(local);
+    return once([
+      { role: 'system', content: '你只输出一句话，不解释、不寒暄、不加前后缀。' },
+      { role: 'user', content: mixPrompt(remain, dropped, prev) }
+    ], { t: 1.05, max_tokens: 200 }).then(function (text) {
+      return parseMix(text) || local;
+    }).catch(function () { return local; });
+  }
+
+  // 扔掉的零件不会自己回来；但可以按扔掉的块数，补同样多的「新材料」，让下一拼有新东西可用
+  function refillPrompt(kept, dropped, need) {
+    return [
+      seedCtx(),
+      '',
+      '他要把「大多数人现在会怎么解决这句话」拆成零件。这些是他留下的，不要重复：',
+      kept.length ? kept.map(function (t, i) { return (i + 1) + '. ' + t; }).join('\n') : '（一块都没留）',
+      '',
+      '这些他扔掉了，也不许再出现：',
+      dropped.map(function (t, i) { return (i + 1) + '. ' + t; }).join('\n'),
+      '',
+      '请再给 ' + need + ' 个新零件，每个零件一句话，6-14 个字。',
+      '要求：和上面扔掉的那些不一样，也和留下的不重复；写得平凡、具体，一眼看去就是常规做法；每条都死死贴着这件事。',
+      '只输出 ' + need + ' 行，写成「1. ……」，别写标题、别解释、别分点说明。'
+    ].join('\n');
+  }
+
+  function parseRefill(text, need) {
+    var out = [];
+    String(text || '').split(/\r?\n/).forEach(function (line) {
+      var t = line.replace(/^\s*(?:[-•·*]|\d+[.、)）])\s*/, '').trim()
+        .replace(/^["'「『]+|["'」』]+$/g, '')
+        .replace(/[。；;]$/, '');
+      if (t.length >= 4 && t.length <= 26 && out.indexOf(t) < 0) out.push(t);
+    });
+    return out.length >= need ? out.slice(0, need) : null;
+  }
+
+  function fetchRefill(kept, dropped, need) {
+    if (!state.model) return Promise.resolve(null);
+    return once([
+      { role: 'system', content: '你只输出符合要求的列表，不解释、不寒暄、不加前后缀。' },
+      { role: 'user', content: refillPrompt(kept, dropped, need) }
+    ], { t: 0.95, max_tokens: 400 }).then(function (text) {
+      return parseRefill(text, need);
+    }).catch(function () { return null; });
+  }
+
+  // 补几块：把已经扔掉的槽位换上新零件（留下的原样不动）
+  function refillParts() {
+    var p = state.part;
+    if (!p || p.loading || !p.parts.length) return;
+    var dropped = p.parts.filter(function (x) { return x.drop; });
+    if (!dropped.length) return toast('还没扔，不用补。点零件＝扔掉');
+    if (!state.model) return toast('接上模型，才能补出贴合这句题目的新零件');
+    var kept = p.parts.filter(function (x) { return !x.drop; }).map(function (x) { return x.t; });
+    var dropTxt = dropped.map(function (x) { return x.t; });
+    p.loading = true;
+    updatePartUI();
+    var seed = activeSeed();
+    fetchRefill(kept, dropTxt, dropped.length).then(function (list) {
+      if (activeSeed() !== seed) return;
+      p.loading = false;
+      if (!list) { renderPart(); return toast(state.model ? '这次没补出来，再点一次试试' : '没接模型，补不了新零件——先去接一个'); }
+      var k = 0;
+      p.parts.forEach(function (x) { if (x.drop) { x.t = list[k++]; x.drop = false; } });
+      p.stage = 'parts';
+      p.result = '';
+      renderPart();
+      SFX.pull();
+      toast('补了 ' + dropped.length + ' 块新的，再拼一次试试');
+      save();
+    });
+  }
+
+  function splitParts() {
+    var p = state.part || (state.part = blankPart());
+    if (p.loading) return;
+    if (!activeSeed()) return toast('先写一句你想做的事');
+    if (!nameGate()) {        // 不知道它是什么，五个零件会拆成一堆废话
+      p.loading = false;
+      renderPart();
+      return;
+    }
+    p.loading = true;
+    p.stage = 'parts';
+    p.result = '';
+    p.parts = [];
+    p.fallback = !state.model;
+    renderPart();
+    SFX.pull();
+    var seed = activeSeed();
+    fetchParts().then(function (list) {
+      if (activeSeed() !== seed) return;    // 中途换了起点，这批作废
+      p.loading = false;
+      p.parts = list.slice(0, PART_MIN).map(function (t) { return { t: t, drop: false }; });
+      p.stage = 'parts';
+      renderPart();
+      save();
+    });
+  }
+
+  function togglePart(i) {
+    var p = state.part;
+    if (!p || p.loading || !p.parts[i]) return;
+    p.parts[i].drop = !p.parts[i].drop;
+    SFX.pass();
+    updatePartUI();
+    save();
+  }
+
+  function mixParts() {
+    var p = state.part;
+    if (!p || p.loading || !p.parts.length) return;
+    var remain = p.parts.filter(function (x) { return !x.drop; }).map(function (x) { return x.t; });
+    var dropped = p.parts.filter(function (x) { return x.drop; }).map(function (x) { return x.t; });
+    if (!remain.length) return toast('全扔了就没得拼了，至少留一块');
+    if (!dropped.length) return toast('先点掉至少一块零件，重拼才有意义');
+    // 没接模型时「重拼」只是把零件用逗号连起来：零件不换，点几次都是同一句。
+    // 与其假装重算了一遍，不如直接说清楚——上一版就是这么让人以为机器坏了。
+    var sig = remain.join('|');
+    if (!state.model && p.result && p.lastSig === sig) {
+      return toast('零件没变，拼出来还是同一句。再扔掉一块，或者接上模型让它重写。');
+    }
+    var prev = p.result || '';        // 上一版：让模型别再交一份改几个字的作业
+    p.lastSig = sig;
+    p.loading = true;
+    p.result = '';
+    updatePartUI();
+    var seed = activeSeed();
+    fetchMix(remain, dropped, prev).then(function (text) {
+      if (activeSeed() !== seed) return;
+      p.loading = false;
+      p.result = text;
+      p.stage = 'result';
+      renderPart();
+      SFX.win();
+      save();
+    });
+  }
+
+  function partMain() {
+    var p = state.part;
+    if (!p || p.loading) return;
+    if (!p.parts.length) return splitParts();
+    return mixParts();
+  }
+
+  function keepPart() {
+    var p = state.part;
+    if (!p || !p.result) return;
+    var ok = addToWall(p.result, '拆零件');
+    SFX.keep();
+    flash($('pline'), 'kept', 420);
+    toast(ok ? '钉到右边墙上了' : '这一条已经在墙上了');
+  }
+
+  function renderPart() {
+    if (state.mode !== 'part') return;
+    if (!state.part) state.part = blankPart();
+    $('rnum').textContent = '第 ' + (state.round || 1) + ' 局';
+    if (!state.part.mounted || !$('partPanel')) mountPart();
+    updatePartUI();
+  }
+
+  function mountPart() {
+    var h = [];
+    h.push('<div class="panel slot part" id="partPanel">');
+    h.push('<div class="marquee" aria-hidden="true"></div>');
+    h.push('<div class="shd"><span class="sbadge">拆零件</span>' +
+      seedHead() +
+      '<span class="sleft" id="pleft"></span></div>');
+    h.push('<div class="pintro" id="pintro"></div>');
+    h.push('<div class="pparts" id="pparts"></div>');
+    h.push('<div class="sline empty" id="pline"></div>');
+    h.push('<div class="sacts">' +
+      '<div class="sactl">' +
+      '<button type="button" class="sbt" id="presetBtn">重新拆</button>' +
+      '<button type="button" class="sbt" id="prefillBtn">补几块</button>' +
+      '<button type="button" class="sbt" id="psfxBtn">音效 ' + (SFX.on ? '开' : '关') + '</button>' +
+      '<span class="hint" id="phint"></span>' +
+      '</div>' +
+      '<div class="sactr">' +
+      '<button type="button" class="keep" id="pkeepBtn" title="留下来">留下来</button>' +
+      '<button type="button" class="psplit" id="pmainBtn">拆开它</button>' +
+      '</div>' +
+      '</div>');
+    h.push('</div>');
+    $('qwrap').innerHTML = h.join('');
+    state.part.mounted = true;
+    updatePartUI();
+  }
+
+  function updatePartUI() {
+    var p = state.part;
+    if (!p || !$('pparts')) return;
+    var dropped = p.parts.filter(function (x) { return x.drop; }).length;
+    var remain = p.parts.length - dropped;
+
+    $('pleft').textContent = p.loading ? '正在拆…'
+      : (p.parts.length ? ('扔了 ' + dropped + ' 块 · 剩 ' + remain + ' 块') : '还没拆');
+
+    var intro = $('pintro');
+    if (intro) {
+      if (!p.parts.length && !p.loading) {
+        intro.innerHTML = '点<b>「拆开它」</b>，我把「这件事通常会怎么做」拆成五块零件。' +
+          '你点掉不要的，剩下的重拼——<b>扔得越多，拼出来越不像老办法</b>。';
+      } else if (p.stage === 'result') {
+        intro.innerHTML = '这是只剩 <b>' + remain + '</b> 块零件拼出来的。不满意就<b>再拼一次</b>' +
+          '（换句子不换零件）；想换材料就点<b>「补几块」</b>，把扔掉的换成新的。';
+      } else {
+        intro.innerHTML = '点零件＝<b>扔掉</b>，再点一次＝<b>捡回来</b>。至少扔一块，' +
+          '再点右边<b>「用剩下的重拼」</b>。扔掉的不会自己回来，' +
+          (remain <= 2 ? '<b>剩太少就先「补几块」</b>。' : '嫌少可以<b>「补几块」</b>换新材料。');
+      }
+    }
+
+    var box = $('pparts');
+    if (box) {
+      var h = [];
+      if (p.loading) {
+        h.push('<div class="aucmsg">正在把这件事拆成五块…（几秒钟）</div>');
+      } else if (!p.parts.length) {
+        h.push('<div class="aucmsg">还没拆。点下面「拆开它」。</div>');
+      } else {
+        p.parts.forEach(function (x, i) {
+          h.push('<button type="button" class="ppart" data-i="' + i + '" data-drop="' + (x.drop ? '1' : '0') + '">' +
+            '<span class="pnum">' + (i + 1) + '</span>' +
+            '<span class="ptx">' + esc(x.t) + '</span>' +
+            '<span class="pst">' + (x.drop ? '扔掉' : '留着') + '</span></button>');
+        });
+      }
+      box.innerHTML = h.join('');
+    }
+
+    var main = $('pmainBtn');
+    if (main) {
+      main.textContent = p.loading ? '…'
+        : (!p.parts.length ? '拆开它' : (p.stage === 'result' ? '再拼一次' : '用剩下的重拼'));
+      main.disabled = p.loading || (p.parts.length > 0 && remain === 0);
+    }
+    var keep = $('pkeepBtn');
+    if (keep) keep.disabled = p.loading || !p.result;
+    var rs = $('presetBtn');
+    if (rs) rs.disabled = p.loading || !p.parts.length;
+    var rf = $('prefillBtn');
+    if (rf) {
+      rf.textContent = dropped ? ('补 ' + dropped + ' 块新的') : '补几块';
+      rf.disabled = p.loading || !dropped || !p.parts.length;
+      rf.title = dropped ? '把扔掉的这几块换成新的零件' : '先扔几块，再来补新的';
+    }
+    var line = $('pline');
+    if (line) {
+      if (p.result) {
+        line.className = 'sline';
+        line.textContent = p.result;
+      } else {
+        line.className = 'sline empty';
+        line.textContent = p.loading ? '拆着呢…' : '重拼出来的那句话会出现在这里';
+      }
+    }
+    var hint = $('phint');
+    if (hint) {
+      hint.textContent = (p.fallback && p.parts.length)
+        ? '还没接模型：这几块零件是通用库凑的，接上模型才会真照你那句话拆'
+        : '扔得越多越偏离老办法；剩太少就「补几块」换新材料';
+    }
+  }
+
+  // 机器切换：机箱上方的换台条
+  var MODE_SUB = {
+    slot: '摇到你笑出来，就留下它',
+    auct: '一百块，买下你最舍不得不要的那几条',
+    part: '把老办法拆成五块零件，扔掉不要的再重拼'
+  };
+  function normMode(m) { return MODE_SUB[m] ? m : 'slot'; }
+
+  function applyModeUI() {
+    var m = normMode(state.mode);
+    var box = $('modes');
+    if (box) {
+      Array.prototype.forEach.call(box.querySelectorAll('button'), function (b) {
+        b.setAttribute('aria-pressed', String(b.dataset.mode === m));
+      });
+    }
+    var sub = $('rsub');
+    if (sub) sub.textContent = MODE_SUB[m];
+    var foot = $('roundFoot');
+    if (foot) foot.style.display = m === 'slot' ? '' : 'none';
+  }
+
+  function setMode(m) {
+    m = normMode(m);
+    state.mode = m;
+    if (state.auct) state.auct.mounted = false;
+    if (state.part) state.part.mounted = false;
+    state.slot.mounted = false;
+    $('qwrap').innerHTML = '';
+    applyModeUI();
+    if (m === 'auct') {
+      if (!state.auct) state.auct = blankAuct();
+      renderAuction();
+      if (!state.auct.items.length && !state.auct.loading) dealAuct();
+    } else if (m === 'part') {
+      if (!state.part) state.part = blankPart();
+      renderPart();
+    } else {
+      renderSlot();
+      ensureWheels();
+    }
+    save();
+  }
 
   var WILD = {
     1: { t: 0.75, label: '稳一点', desc: '落得了地，明天就能动手' },
@@ -1202,7 +2679,12 @@
           '<button type="button" class="sact" data-act="up" title="上移"' + (idx === 0 ? ' disabled' : '') + '>↑</button>' +
           '<button type="button" class="sact" data-act="down" title="下移"' + (idx === state.order.length - 1 ? ' disabled' : '') + '>↓</button>' +
           '<button type="button" class="sact" data-act="edit" title="改一下措辞">改</button>' +
+          '<button type="button" class="sact' + (state.focus && state.focus.key === k ? ' on' : '') +
+            '" data-act="focus" title="把它当成起点，拆的是这一条">拆这条</button>' +
+          '<button type="button" class="sact" data-act="arena" title="交给三个模型各写一版，并排比谁写得好">比稿</button>' +
           '<button type="button" class="sact" data-act="del" title="从墙上删掉">×</button>' +
+          '<button type="button" class="sgo" data-use="1" title="把这条带到首页，接着写成能直接用的提示词">' +
+            '去写成提示词<b>→</b></button>' +
         '</div>' +
         '</div>';
     }).join('');
@@ -1234,8 +2716,11 @@
   }
 
   function removeSpark(key) {
+    var wasFocus = state.focus && state.focus.key === key;
     dropPick(key);
     renderWall();
+    // 删的正是机器正在拆的那条：起点没了，退回原句，别让它继续拆一段幽灵文本
+    if (wasFocus) { exitFocus(); return; }
     toast('从墙上删掉了');
   }
 
@@ -1260,6 +2745,13 @@
     if (changed) {
       state.picked[key].text = v;
       state.picked[key].edited = true;   // 标一下，导出时能看出这条是手改过的
+      // 改的正好是机器正在拆的那条：零件已经照旧话拆出来了，得作废重拆
+      if (state.focus && state.focus.key === key) {
+        state.focus.text = v;
+        state.part = blankPart();
+        state.wheels = null; state.wheelsSeed = '';
+        state.auct = blankAuct();
+      }
     }
     editingKey = null;
     // 就地换掉编辑框，不重画整面墙——重画会把用户正要点的按钮抽走，点击就落空了
@@ -1273,6 +2765,13 @@
       if (hint && hint.parentNode) hint.parentNode.removeChild(hint);
     }
     save();
+    if (changed && state.focus && state.focus.key === key) {
+      // 机器头上那行字也得跟着改，不然显示的还是旧话
+      if (state.mode === 'part') { if (state.part) state.part.mounted = false; renderPart(); }
+      else if (state.mode === 'auct') { if (state.auct) state.auct.mounted = false; renderAuction(); }
+      else { if (state.slot) state.slot.mounted = false; renderSlot(); }
+      return toast('改好了，这条现在不是原来那句了，点「拆开它」重拆');
+    }
     if (changed) toast('改好了，合成时用新的说法');
   }
 
@@ -1296,22 +2795,43 @@
     if (!state.model) { openModelModal(); return toast('这一段要模型；先用三个格子凑合也行'); }
     var s = state.slot;
     if (!s || s.spinning) return;
-    var three = WHEELS.map(function (W, i) {
-      return (i + 1) + '. ' + W.k + '：' + W.bank[s.w[i]].t;
-    }).join('\n');
+
+    var edited = (s.text || '').replace(/\s+/g, ' ').trim();
+    var sys, userMsg;
+    if (edited) {
+      // 用户已经上手改过字（比如把 90% 改成 80%），按他的意思润色，数字一个字都不许动
+      sys = [
+        '你是创意写手，把下面这句话改写得更有画面感、更像一句人话。',
+        '',
+        '硬性要求：',
+        '1. 只输出改写后的一句话，30-45 字，不分点、不解释、不加引号。',
+        '2. 保持原意不变；里面出现的数字、百分比、时间、数量是精确要求，一个字都不许改。',
+        '3. 禁止「更有创意」「提升体验」「结合多种元素」这类空词。',
+        '4. 口语，别端着。不许出现「用户」「场景」「赋能」。'
+      ].join('\n');
+      userMsg = '用户在琢磨这件事：' + state.seed +
+        (briefVal() ? '\n（他自己说明过这是什么：' + briefVal() + '，只准用这个事实，别编）' : '') + '\n\n' +
+        '他摇出来、又自己改过的这句话：\n' + edited + '\n\n' +
+        '把它改写得更有画面感。' +
+        (state.wild === 3 ? '可以更野一点。' : (state.wild === 1 ? '要落地，别飘。' : ''));
+    } else {
+      var three = WHEELS.map(function (W, i) {
+        return (i + 1) + '. ' + W.k + '：' + W.bank[s.w[i]].t;
+      }).join('\n');
+      sys = polishSystem();
+      userMsg = '用户在琢磨这件事：' + state.seed +
+        (briefVal() ? '\n（他自己说明过这是什么：' + briefVal() + '，只准用这个事实，别编）' : '') + '\n\n' +
+        '三个设定：\n' + three + '\n\n' +
+        '把这三个设定写成一句具体的话。' +
+        (state.wild === 3 ? '可以更野一点。' : (state.wild === 1 ? '要落地，别飘。' : ''));
+    }
 
     var btn = $('polishBtn');
     if (btn) { btn.disabled = true; btn.textContent = '正在写…'; }
 
     once([
-      { role: 'system', content: polishSystem() },
-      {
-        role: 'user', content:
-          '用户在琢磨这件事：' + state.seed + '\n\n' +
-          '三个设定：\n' + three + '\n\n' +
-          '把这三个设定写成一句具体的话。' +
-          (state.wild === 3 ? '可以更野一点。' : (state.wild === 1 ? '要落地，别飘。' : ''))
-      }
+      { role: 'system', content: sys },
+      { role: 'user', content: userMsg }
     ], { t: WILD[state.wild].t, max_tokens: 200 }).then(function (text) {
       var t = String(text).trim()
         .replace(/^["「『（(]+|["」』）)]+$/g, '')
@@ -1380,40 +2900,92 @@
     }
   }
 
+  function flash(el, cls, ms) {
+    if (!el) return;
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+    setTimeout(function () { el.classList.remove(cls); }, ms || 350);
+  }
+
   function mountSlot() {
     var h = [];
-    h.push('<div class="panel slot">');
-    h.push('<div class="shd"><span class="sbadge">轮子一归你管</span>' +
-      '<span class="sseed">' + esc(state.seed) + '</span>' +
+    h.push('<div class="panel slot" id="slotPanel">');
+    h.push('<div class="marquee" aria-hidden="true"></div>');
+    h.push('<div class="shd"><span class="sbadge">灵感老虎机</span>' +
+      seedHead() +
       '<span class="sleft" id="sleft"></span></div>');
+    h.push('<div class="wheelstat" id="wheelstat" hidden></div>');
     h.push('<div class="mach">');
     WHEELS.forEach(function (W, i) {
       h.push('<div class="reel" data-i="' + i + '" data-lock="0">' +
         '<div class="rtop"><b>' + esc(W.k) + '</b><span class="rln">' + esc(W.n) + '</span>' +
+        '<span class="rtools">' +
         '<button type="button" class="lk" data-lock="' + i + '" aria-pressed="false" ' +
-        'title="锁住这一格，只摇另外两个">锁</button></div>' +
+        'title="锁住这一格，只摇另外两个">锁</button></span></div>' +
         '<div class="rwin"><div class="rstrip"></div></div></div>');
     });
     h.push('</div>');
-    h.push('<div class="sline empty" id="sline"></div>');
+    h.push('<div class="sline empty" id="sline" contenteditable="true" role="textbox" spellcheck="false" ' +
+      'title="点一下，直接改这句话（改数字、换词都行）"></div>');
     h.push('<div class="sacts">' +
-      '<button type="button" class="lever" id="lever">摇一次</button>' +
-      '<button type="button" class="btn keep" id="keepBtn">留下来</button>' +
+      '<div class="sactl">' +
       '<button type="button" class="sbt" id="polishBtn">让模型写成一句</button>' +
       '<button type="button" class="sbt" id="sfxBtn">音效 ' + (SFX.on ? '开' : '关') + '</button>' +
-      '<span class="hint" id="slotHint">空格也能摇 · 锁住一格，另外两个重摇</span>' +
+      '<span class="hint" id="slotHint">空格也能摇 · 摇到喜欢的点「留下来」，存完接着摇 · 中间那句点一下就能改字</span>' +
+      '</div>' +
+      '<div class="sactr">' +
+      '<button type="button" class="keep" id="keepBtn" title="留下来">留下来</button>' +
+      '<button type="button" class="lever" id="lever" title="拉杆"><span class="lball"></span><span class="lstick"></span><span class="ltxt">摇一次</span></button>' +
+      '</div>' +
       '</div>');
     h.push('</div>');
     $('qwrap').innerHTML = h.join('');
     settleReels();
     state.slot.mounted = true;
+    bindLineEdit();
+  }
+
+  // 摇出来的那行字可以直接改：点一下，改数字、换词都行。改完会自动存进这一局，
+  // 「留下来」和「让模型写成一句」拿到的就是你改过的那句。
+  function bindLineEdit() {
+    var line = $('sline');
+    if (!line || line.__bound) return;
+    line.__bound = true;
+
+    function read() {
+      return (line.innerText || '').replace(/\u00a0/g, ' ')
+        .replace(/\n+/g, ' ').replace(/[ \t]{2,}/g, ' ').trim();
+    }
+
+    line.addEventListener('input', function () {
+      var s = state.slot;
+      if (!s || s.spinning) return;
+      var t = read();
+      s.text = t;
+      line.classList.toggle('empty', !t);
+      var kb = $('keepBtn'); if (kb) kb.disabled = s.spinning || !t;
+      save();
+    });
+
+    line.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); line.blur(); }   // 单行，回车 = 改完了
+    });
+
+    line.addEventListener('blur', function () {
+      var s = state.slot;
+      if (!s || s.spinning) return;
+      var t = read();
+      s.text = t;                        // 空就回落成原始拼句，下次 updateSlotUI 会补回来
+      updateSlotUI();
+      save();
+    });
   }
 
   function updateSlotUI() {
     var s = state.slot;
     if (!s || !$('sline')) return;
-    var left = PULLS - s.used;
-    $('sleft').textContent = left > 0 ? ('还能摇 ' + left + ' 次') : '这一局摇完了';
+    var idle = !state.seed;      // 还没写起点：轮子摆着看，摇杆不通电
 
     for (var i = 0; i < 3; i++) {
       var reel = $('qwrap').querySelector('.reel[data-i="' + i + '"]');
@@ -1429,19 +3001,30 @@
     var line = $('sline');
     if (!s.spinning) {
       var txt = shownText();
-      line.textContent = txt || '按下摇杆，三个轮子会转出一条点子';
-      line.classList.toggle('empty', !txt);
+      line.textContent = idle
+        ? '先在上面写一句你想做的事，摇杆才通得上电'
+        : (txt || '按下摇杆，三个轮子会转出一条点子');
+      line.classList.toggle('empty', idle || !txt);
       line.classList.remove('spinning');
     }
 
+    // 有内容、没在摇，才允许点进去改字；空着/在摇/还没写起点时关掉，别让人往占位字上打字
+    var editable = !idle && !s.spinning && !!shownText();
+    line.contentEditable = editable ? 'true' : 'false';
+    line.setAttribute('aria-readonly', editable ? 'false' : 'true');
+
     var txt2 = shownText();
-    $('lever').disabled = s.spinning || left <= 0;
-    $('keepBtn').disabled = s.spinning || !txt2;
-    $('polishBtn').disabled = s.spinning;
-    if (left <= 0) $('sleft').textContent = '这一局摇完了，点下面「换一局」';
+    // 次数只当「这局摇了几下」的记账，不拦人——看到想要的却摇不动，那才是真难受
+    $('sleft').textContent = idle ? '还没开始'
+      : (s.used ? ('这一局摇了 ' + s.used + ' 次') : '想摇多少下都行');
+    $('lever').disabled = idle || s.spinning;
+    $('keepBtn').disabled = idle || s.spinning || !txt2;
+    $('polishBtn').disabled = idle || s.spinning;
   }
 
   function renderSlot() {
+    if (state.mode === 'auct') { renderAuction(); return; }
+    if (state.mode === 'part') { renderPart(); return; }
     if (!state.slot) state.slot = blankSlot();
     $('rnum').textContent = '第 ' + (state.round || 1) + ' 局';
     if (!state.slot.mounted || !$('sline')) mountSlot();
@@ -1475,13 +3058,14 @@
     SFX.unlock();
     var s = state.slot;
     if (!s || s.spinning) return;
-    if (s.used >= PULLS) return toast('这一局摇完了。点「换一局」，或者把墙上的东西拿去合成');
+    if (!state.seed) return toast('先写一句你想做的事，哪怕五个字');
     if (s.lock[0] && s.lock[1] && s.lock[2]) return toast('三个都锁住了，解开一个再摇');
 
     s.spinning = true;
     s.used += 1;
     s.text = '';
     SFX.pull();
+    var panel = $('slotPanel'); if (panel) panel.classList.add('spinning');
 
     var plan = [];
     for (var i = 0; i < 3; i++) {
@@ -1497,7 +3081,7 @@
     line.textContent = '···';
     $('lever').disabled = true;
     $('keepBtn').disabled = true;
-    $('sleft').textContent = '还能摇 ' + (PULLS - s.used) + ' 次';
+    $('sleft').textContent = '摇着呢…';
 
     var done = 0, total = plan.length;
     plan.forEach(function (p, n) {
@@ -1506,6 +3090,7 @@
         spinReel(p.i, p.k, dur, function () {
           s.w[p.i] = p.k;
           SFX.land(p.i);
+          flash($('qwrap').querySelector('.reel[data-i="' + p.i + '"]'), 'flash', 360);
           done += 1;
           if (done === total) finishSpin();
         });
@@ -1516,9 +3101,11 @@
   function finishSpin() {
     var s = state.slot;
     s.spinning = false;
+    var panel = $('slotPanel'); if (panel) panel.classList.remove('spinning');
     updateSlotUI();
     save();
     if (!s.lock[0] && !s.lock[1] && !s.lock[2]) SFX.win();
+    flash($('sline'), 'win', 520);
   }
 
   /* ---------- 音效：全部现场合成，不引外部文件，离线也能响 ---------- */
@@ -1576,16 +3163,38 @@
       init: function () { try { on = localStorage.getItem(K) !== '0'; } catch (e) { /* 隐私模式下读不到就算了 */ } },
       set: function (v) { on = !!v; try { localStorage.setItem(K, on ? '1' : '0'); } catch (e) { } },
       unlock: function () { var c = ac(); if (c && c.state === 'suspended') c.resume(); },
-      pull: function () { tone(190, 0.16, 'square', 0.15, 70); noise(0.07, 0.08, 900, 0.8); },
-      tick: function () { noise(0.026, 0.045, 2600, 6); },
-      land: function (i) { tone(320 - i * 44, 0.13, 'triangle', 0.19, 120); noise(0.05, 0.06, 520, 0.7); },
+      pull: function () { tone(150, 0.2, 'sawtooth', 0.11, 55); tone(520, 0.04, 'square', 0.05, 280); noise(0.09, 0.08, 800, 0.9); },
+      tick: function () {
+        // 更脆：高频「咔」打头 + 齿尖金属音快速下坠，低音只留一丁点机械底
+        noise(0.012, 0.08, 4600, 10);
+        tone(2400 + Math.random() * 900, 0.015, 'square', 0.055, 1000);
+        tone(150, 0.02, 'square', 0.045, 95);
+      },
+      land: function (i) {
+        var f = 340 - i * 46;
+        tone(f, 0.09, 'square', 0.13, f * 0.4);    // 更尖的金属「当」
+        tone(90, 0.09, 'sine', 0.13, 55);          // 落位低轰收短收轻
+        noise(0.05, 0.07, 900, 0.7);               // 更脆的撞击
+      },
       keep: function () { tone(520, 0.08, 'sine', 0.11, 700); setTimeout(function () { tone(780, 0.12, 'sine', 0.09); }, 90); },
-      lock: function () { tone(880, 0.05, 'square', 0.06); },
+      lock: function () {
+        tone(240, 0.04, 'square', 0.09, 110);      // 机械扣紧
+        setTimeout(function () { tone(150, 0.05, 'square', 0.06, 80); }, 45);
+      },
       win: function () {
         [523, 659, 988].forEach(function (f, i) {
           setTimeout(function () { tone(f, 0.16, 'sine', 0.11); }, i * 80);
         });
-      }
+      },
+      // 落槌：木槌敲一下 + 低音闷响 + 一声亮的「成交」
+      sold: function () {
+        noise(0.02, 0.12, 1800, 3);
+        tone(220, 0.05, 'square', 0.12, 90);
+        setTimeout(function () { tone(120, 0.14, 'sine', 0.14, 60); noise(0.06, 0.07, 700, 1.2); }, 60);
+        setTimeout(function () { tone(660, 0.1, 'sine', 0.07, 900); }, 170);
+      },
+      // 流拍：短促的「唰」
+      pass: function () { noise(0.05, 0.05, 900, 2); tone(300, 0.05, 'square', 0.05, 170); }
     };
   })();
 
@@ -1598,28 +3207,55 @@
   }
   /* ---------- flow ---------- */
   // 刷新后把页面摆回上次的样子：墙、三个轮子停在哪、摇到第几次，都还在。
+  // 还没写起点时也把机器摆出来。空着一半屏幕像页面坏了，而且看不见轮子就不知道下一步干嘛
+  function mountIdle() {
+    if (!state.slot) state.slot = blankSlot();
+    $('main2').hidden = false;
+    renderSlot();
+  }
+
   function bootRestore() {
-    if (!restore()) { renderWall(); return false; }   // 第一次来：先把空墙的空状态画上
+    if (!restore()) { renderWall(); mountIdle(); return false; }   // 第一次来：先把空墙的空状态画上
     document.querySelectorAll('.wild button').forEach(function (b) {
       b.setAttribute('aria-pressed', String(+b.dataset.w === state.wild));
     });
     if (state.seed) $('seed').value = state.seed;
     renderWall();
-    if (!state.seed) return false;
+    if (!state.seed) { mountIdle(); return false; }
 
     $('main2').hidden = false;
     showSeedArea(false);
+    applyModeUI();
+    renderBrief();
     renderSlot();
+    // 拍卖会这时先别真上货：模型是异步加载的，此刻 state.model 还没就位，
+    // 一dealAuct 就会走兜底拼句，配了模型也白配。先挂个「正在挑货」，等 loadModel 完成再挑。
+    if (state.mode === 'auct' && !state.auct.items.length) {
+      state.auct.loading = true;
+      renderAuction();
+    }
     if (state.result) showResult(state.result.n, state.result.text);
     return true;
   }
 
   function startGame() {
     state.round = 1;
-    state.slot = blankSlot();
     $('main2').hidden = false;
     showSeedArea(false);
-    renderSlot();
+    state.slot = blankSlot();
+    state.auct = blankAuct();          // 新起点：拍卖会也重新开一场
+    state.part = blankPart();          // 拆零件同理，换起点就从「还没拆」开始
+    applyModeUI();
+    renderBrief();                     // 名字不认识的，下面就自己去查了，不打断他
+    if (state.mode === 'auct') {
+      renderAuction();
+      dealAuct();
+    } else if (state.mode === 'part') {
+      renderPart();
+    } else {
+      renderSlot();          // 先把机器摆出来（含状态条），下面 ensureWheels 才好往里写提示
+      ensureWheels();        // 再定用哪套轮子（要造就异步造，完成后再刷）
+    }
     renderWall();
     save();
     setTimeout(function () { $('main2').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
@@ -1629,9 +3265,17 @@
     if (!state.slot || state.slot.spinning) return;
     state.round = (state.round || 1) + 1;
     state.slot = blankSlot();
-    renderSlot();
-    save();
-    toast('第 ' + state.round + ' 局，轮子重新洗过');
+    if (state.mode === 'auct') {
+      state.auct = blankAuct();
+      renderAuction();
+      dealAuct();
+      save();
+      toast('第 ' + state.round + ' 场，重新上了 ¥100 的货');
+    } else {
+      renderSlot();
+      save();
+      toast('第 ' + state.round + ' 局，轮子重新洗过');
+    }
     $('main2').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   /* ---------- compose ---------- */
@@ -1641,8 +3285,8 @@
 
     var list = state.order.map(function (k) { return state.picked[k].text; });
     var corpus =
-      '用户想做的事：' + state.seed + '\n\n' +
-      '他在老虎机上摇出来、决定留住的设定，每一条都必须原样写进提示词，一个字都不许改：\n' +
+      seedCtx() + '\n\n' +
+      '他在机器上摇出来 / 拍下来、决定留住的设定，每一条都必须原样写进提示词，一个字都不许改：\n' +
       list.map(function (t, i) { return (i + 1) + '. ' + t; }).join('\n');
 
     var sys = [
@@ -1651,9 +3295,10 @@
       '硬性规则：',
       '1. 每一条设定都必须出现，不许合并、不许弱化、不许替换成近义词、不许擅自删减。',
       '2. 用户没提到的具体信息（人名、数字、地点、日期、专有名词），一律写成 {{占位符}}，绝不许编造。',
-      '3. 结构：第一段说清任务和角色；中间分条列出硬性要求；最后一句话写清交付格式。',
-      '4. 300-600 字，中文。',
-      '5. 只输出提示词本身。不要解释、不要前言、不要「以下是」、不要 Markdown 代码块。'
+      '3. ' + NO_INVENT,
+      '4. 结构：第一段说清任务和角色；中间分条列出硬性要求；最后一句话写清交付格式。',
+      '5. 300-600 字，中文。',
+      '6. 只输出提示词本身。不要解释、不要前言、不要「以下是」、不要 Markdown 代码块。'
     ].join('\n');
 
     showResult(list.length);
@@ -1743,7 +3388,8 @@
 
   function exportSparks() {
     var list = state.order.map(function (k) { return state.picked[k]; });
-    var txt = '# 我想做：' + state.seed + '\n\n' +
+    var txt = '# 我想做：' + state.seed + '\n' +
+      (briefVal() ? '（它是什么：' + briefVal() + '）\n' : '') + '\n' +
       '## 摇出来并留下的设定（' + list.length + ' 条）\n' +
       list.map(function (s, i) {
         return (i + 1) + '. ' + s.text + (s.lens ? '  〔' + s.lens + '〕' : '');
@@ -1810,24 +3456,89 @@
     SFX.set(!SFX.on);
     var b = $('sfxBtn');
     if (b) b.textContent = '音效 ' + (SFX.on ? '开' : '关');
+    var b2 = $('asfxBtn');
+    if (b2) b2.textContent = '音效 ' + (SFX.on ? '开' : '关');
+    var b3 = $('psfxBtn');
+    if (b3) b3.textContent = '音效 ' + (SFX.on ? '开' : '关');
     if (SFX.on) SFX.lock();
+  }
+
+  // 往墙上钉一条（老虎机和拍卖会共用）。重复的不再钉第二遍。
+  function addToWall(text, lens) {
+    var t = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+    if (!t) return false;
+    var dup = state.order.some(function (k) { return state.picked[k] && state.picked[k].text === t; });
+    if (dup) return false;
+    var key = 's' + Date.now() + Math.floor(Math.random() * 1000);
+    state.picked[key] = { text: t, lens: lens || '', round: state.round || 1 };
+    state.order.push(key);
+    renderWall();
+    save();
+    return true;
+  }
+
+  // 墙上的一条 → 首页的起点。阶段 0 只传这一句话，不动任何存档结构。
+  function sendToHome(k) {
+    var s = state.picked[k];
+    if (!s) return;
+    var t = String(s.text || '').replace(/\s+/g, ' ').trim();
+    if (!t) return;
+    save();                                   // 先把墙存住，再跳
+    location.href = '/?seed=' + encodeURIComponent(t);
+  }
+
+  // 墙上的一条 → 竞技台。同一句话交给三个模型各写一版，并排看谁写得好。
+  function sendToArena(k) {
+    var s = state.picked[k];
+    if (!s) return;
+    var t = String(s.text || '').replace(/\s+/g, ' ').trim();
+    if (!t) return;
+    save();
+    location.href = '/arena?seed=' + encodeURIComponent(t);
+  }
+
+  /* ---------- 把墙上一条拎回机器：三台吃的都是 activeSeed() ---------- */
+  // 三台机器原来只吃用户写的那一句原话。你在拍卖会上刚拍下一条最稳的点子，
+  // 想拆它的零件，却只能从原句重来——那是另一件事的常规做法，不是这一条的。
+  // 所以：墙上任何一条都能挂上去当起点，拆的就是它。
+  function focusOnSpark(k) {
+    var s = state.picked[k];
+    if (!s) return;
+    var t = String(s.text || '').replace(/\s+/g, ' ').trim();
+    if (!t) return;
+    var again = !!(state.focus && state.focus.key === k);
+    state.focus = { key: k, text: t };
+    state.wheels = null; state.wheelsSeed = '';   // 起点换了，轮子得照它重造
+    state.auct = blankAuct();
+    state.part = blankPart();
+    state.slot = blankSlot();
+    setMode('part');                              // 拆零件是唯一会「读」这条的机器，直接送过去
+    renderWall();                                 // 墙上那颗「拆这条」要变成按下态，不然看不出在拆哪条
+    splitParts();
+    save();
+    $('main2').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    toast(again ? '换个角度再拆一次' : '现在拆的是这条，不是原来那句话');
+  }
+
+  // 退回原句：机器上的 × ，或者点机器条上那颗小叉
+  function exitFocus() {
+    if (!state.focus) return;
+    state.focus = null;
+    state.wheels = null; state.wheelsSeed = '';
+    state.auct = blankAuct();
+    state.part = blankPart();
+    state.slot = blankSlot();
+    setMode(state.mode);
+    renderWall();                 // 墙上那颗「拆这条」要松开，不然还亮着
+    toast('回到原来那句话');
   }
 
   function keepIdea() {
     var t = shownText();
     if (!t) return;
-    var dup = state.order.some(function (k) { return state.picked[k] && state.picked[k].text === t; });
-    if (dup) return toast('这一条已经在墙上了');
-    var key = 's' + Date.now() + Math.floor(Math.random() * 1000);
-    state.picked[key] = {
-      text: t,
-      lens: WHEELS.map(function (W) { return W.k; }).join('·'),
-      round: state.round || 1
-    };
-    state.order.push(key);
+    if (!addToWall(t, WHEELS.map(function (W) { return W.k; }).join('·'))) return toast('这一条已经在墙上了');
     SFX.keep();
-    renderWall();
-    save();
+    flash($('sline'), 'kept', 420);
     toast('钉到右边墙上了');
   }
   /* ---------- events ---------- */
@@ -1866,8 +3577,13 @@
     if (state.order.length &&
         !window.confirm('这会开始新的一次发散：墙上 ' + state.order.length + ' 条会清掉。\n\n' +
           '想接着用同一句话摇，就别点这个，直接在上面接着摇「换一局」。\n\n继续吗？')) return;
+    var keepBrief = (s === state.seed) ? state.brief : '';   // 同一句话重开，别让人白写一遍说明
+    var keepSrc = (s === state.seed) ? state.briefSrc : '';
+    var keepSkip = (s === state.seed) ? state.nameSkip : '';
     resetSession();
     state.seed = s;
+    if (keepBrief) { state.brief = keepBrief; state.briefSeed = s; state.briefSrc = keepSrc; }
+    if (keepSkip) state.nameSkip = keepSkip;
     startGame();
   });
 
@@ -1879,6 +3595,11 @@
   });
 
   $('more').addEventListener('click', nextRound);
+  $('regenBtn').addEventListener('click', regenWheels);
+
+  // 「这句里那个名字是什么」：点「补一句 / 认错了」就地变成输入框，回车就生效
+  $('briefBar').addEventListener('click', onBriefClick);
+  $('briefBar').addEventListener('keydown', onBriefKey);
 
   function toSeed() {
     $('main2').hidden = true;
@@ -1896,10 +3617,18 @@
     $('wall').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
-  // 摇杆那一块：锁、摇、留、改一句、音效开关
+  // 摇杆那一块：锁、摇、留、改一句、音效开关；拍卖会那一块：买下、流拍、再上一批
   $('qwrap').addEventListener('click', function (e) {
     var t = e.target;
     var closest = function (sel) { return t.closest ? t.closest(sel) : null; };
+
+    var by = closest('[data-buy]');
+    if (by) return buyLot(by.getAttribute('data-buy'));
+    var ps = closest('[data-pass]');
+    if (ps) return passLot(ps.getAttribute('data-pass'));
+
+    var pp = closest('.ppart');
+    if (pp) return togglePart(+pp.getAttribute('data-i'));
 
     var lk = closest('[data-lock]');
     if (lk && state.slot) return toggleLock(+lk.dataset.lock);
@@ -1910,14 +3639,43 @@
     if (id === 'keepBtn') return keepIdea();
     if (id === 'polishBtn') return polishIdea();
     if (id === 'sfxBtn') return toggleSfx();
+    if (id === 'redealBtn') return redealAuct();
+    if (id === 'asfxBtn') return toggleSfx();
+    if (id === 'pmainBtn') return partMain();
+    if (id === 'pkeepBtn') return keepPart();
+    if (id === 'presetBtn') return splitParts();
+    if (id === 'prefillBtn') return refillParts();
+    if (id === 'psfxBtn') return toggleSfx();
+  });
+
+  // 机器条上的 ×：不再拆墙上那条，退回用户原来写的那句话
+  $('qwrap').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-unfocus]') : null;
+    if (!b) return;
+    e.preventDefault();
+    exitFocus();
+  });
+
+  // 换机器：老虎机 / 拍卖会
+  $('modes').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button[data-mode]') : null;
+    if (!b) return;
+    var m = b.getAttribute('data-mode');
+    if (m === state.mode) return;
+    if (state.slot && state.slot.spinning) return toast('等轮子停下来再换');
+    setMode(m);
+    toast(m === 'auct' ? '换到拍卖会：¥100，买下最舍不得不要的那几条'
+      : m === 'part' ? '换到拆零件：把老办法拆成五块，扔掉不要的再重拼'
+      : '换回老虎机：一直摇，摇到满意就留');
   });
 
   // 键盘：空格摇一次（在输入框、按钮上打字/操作时不算，免得抢掉按钮自己的空格）
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if ($('main2').hidden) return;
+    if (state.mode !== 'slot') return;      // 只有老虎机有「摇」，别的机器空格不抢
     var t = e.target;
-    if (t && /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(t.tagName)) return;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(t.tagName))) return;
     if (e.key === ' ' || e.code === 'Space') {
       if (!state.slot || state.slot.spinning) return;
       e.preventDefault();
@@ -1930,14 +3688,17 @@
     var card = e.target.closest ? e.target.closest('.spark') : null;
     if (!card) return;
     var k = card.dataset.key;
+    if (e.target.closest('.sgo')) { e.preventDefault(); sendToHome(k); return; }
     var act = e.target.closest('.sact');
     if (act) {
       e.preventDefault();
       var a = act.dataset.act;
-      if (a === 'del') removeSpark(k);
+      if (a === 'arena') sendToArena(k);
+      else if (a === 'del') removeSpark(k);
       else if (a === 'up') moveSpark(k, -1);
       else if (a === 'down') moveSpark(k, 1);
       else if (a === 'edit') startEdit(k);
+      else if (a === 'focus') focusOnSpark(k);
       return;                       // 拖动手柄没有 data-act，点它什么也不做
     }
     if (editingKey === k) return;    // 正在改这条，点字不是要选中
@@ -2027,8 +3788,22 @@
   document.addEventListener('visibilitychange', function () { if (document.hidden) saveNow(); });
 
   loadModel().then(function () {
+    // 拍卖会：模型就位后再照题目挑货（恢复时挂的占位 loading 在这里清掉）
+    if (state.mode === 'auct' && !state.auct.items.length) {
+      state.auct.loading = false;
+      dealAuct();
+    }
+    // 模型这时才就位：如果进来时有起点、但轮子还没照这句话造过，现在补造。
+    // 拍卖会不摇轮子，别在那儿白花一次调用
+    if (state.mode === 'slot' && state.seed && !(state.wheels && state.wheelsSeed === activeSeed())) ensureWheels();
     if (state.migrated) setTimeout(function () { toast('墙上的想法都搬过来了，现在可以摇轮子'); }, 900);
-    if (!state.model) setTimeout(function () { toast('摇杆不用模型也能用；想让句子更好读，点右上角接一个'); }, 800);
+    if (!state.model) setTimeout(function () {
+      toast(state.mode === 'auct'
+        ? '拍卖会现在上的是通用货；接上模型，才会照你这句话挑'
+        : state.mode === 'part'
+          ? '拆零件没接模型，拆出来的是通用零件；接上模型才会真照你那句话拆'
+          : '摇杆不用模型也能用；想让句子更好读，点右上角接一个');
+    }, 800);
   });
 })();
 </script>
