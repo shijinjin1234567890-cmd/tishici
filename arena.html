@@ -414,6 +414,7 @@
   <div class="verdict" id="verdict" hidden>
     <span class="vstat" id="vstat"></span>
     <span class="spacer"></span>
+    <button class="btn ghost sm" id="toHomeBtn" hidden title="把赢的这版带回首页：结果区和历史里都留一份">赢的这版带回首页</button>
     <button class="btn ghost sm" id="tieBtn">判平局</button>
     <button class="btn ghost sm" id="noneBtn">都不行</button>
     <button class="link" id="undoJudge" hidden>撤销判定</button>
@@ -1724,6 +1725,33 @@
     $('vstat').innerHTML = s;
     bar.classList.toggle('done', v !== 'unrated');
     $('undoJudge').hidden = v === 'unrated';
+    // 判出赢家才有东西可带走；平局和「都不行」都不给这个按钮
+    $('toHomeBtn').hidden = v !== 'win';
+  }
+
+  /* ---------- 带回首页 ---------- */
+  // 赢的那版才是你真正要的东西。原来只能手动复制，现在整份搬回首页：
+  // 结果区直接显示，历史抽屉里也留一条，下次翻得到
+  function toHome() {
+    if (!current) return toast('先跑一轮再带走');
+    var v = verdictOf(current);
+    if (v !== 'win') return toast('先判出这轮谁赢，带走才有意义');
+    var e = current.entries[current.winnerIdx];
+    if (!e || !String(e.text || '').trim()) return toast('那一栏是空的，没什么可带');
+    var pack = {
+      prompt: String(e.text).trim(),
+      draft: (($('idea') || {}).value || '').trim(),
+      scene: mode === 'do' ? '竞技台' : '竞技台 · 比提示词',
+      model: e.model || '',
+      kind: mode === 'do' ? 'do' : 'prompt',
+      ts: Date.now()
+    };
+    try {
+      sessionStorage.setItem('po:handoff', JSON.stringify(pack));
+    } catch (err) {
+      return toast('浏览器不让写临时存档，手动复制一下吧');
+    }
+    location.href = '/?from=arena';
   }
 
   /* ---------- Elo：全部从历史重算，改判/删记录都不会算错 ---------- */
@@ -2621,6 +2649,7 @@
   // 需求改过了，刚才那份推荐就不作数了
   $('idea').addEventListener('input', function () { $('pickWrap').hidden = true; });
   $('extra').addEventListener('input', function () { $('pickWrap').hidden = true; });
+  $('toHomeBtn').addEventListener('click', toHome);
   $('tieBtn').addEventListener('click', function () { judge('tie'); });
   $('noneBtn').addEventListener('click', function () { judge('none'); });
   $('undoJudge').addEventListener('click', function () {
