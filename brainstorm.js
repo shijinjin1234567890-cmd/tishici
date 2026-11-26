@@ -1097,6 +1097,29 @@
     return b;
   }
 
+  // 模型那句「理解：xxx」只是在复述原话，还是真的说清了一件事？
+  // 复述的话不值得摆出来，更不该配一个「认错了」的按钮。
+  function echoOf(g, seed) {
+    var norm = function (x) {
+      return String(x || '').replace(/[^\u4e00-\u9fa5a-zA-Z0-9]/g, '').toLowerCase();
+    };
+    var a = norm(g), b = norm(seed);
+    if (!a || !b) return false;
+    if (a === b) return true;
+    if (b.length >= 4 && a.indexOf(b) >= 0) return true;    // 原话被整段装进去了
+    if (a.length >= 4 && b.indexOf(a) >= 0) return true;    // 只说出了原话的一部分
+    // 原话的碎片：字都在，只是被拆开重组了（「写一份失物招领」← 「给食堂写一份没人想看的失物招领」）
+    if (a.length >= 5) {
+      var pool = {}, hit = 0;
+      for (var i = 0; i < b.length; i++) pool[b[i]] = (pool[b[i]] || 0) + 1;
+      for (var j = 0; j < a.length; j++) {
+        if (pool[a[j]]) { pool[a[j]]--; hit++; }
+      }
+      if (hit / a.length >= 0.8) return true;
+    }
+    return false;
+  }
+
   function renderBrief() {
     var el = $('briefBar');
     if (!el) return;
@@ -1149,7 +1172,9 @@
       el.innerHTML = '<span class="bk">这句里</span><span class="bv">' +
         (m ? '「' + esc(m[1]) + '」我不一定知道是什么' : '有个名字我不一定知道是什么') +
         '</span><button type="button" class="bl" id="briefEdit">补一句，它其实是什么</button>';
-    } else if (g) {
+    } else if (g && !echoOf(g, state.seed)) {
+      // 模型只把原句复述了一遍（「理解：给食堂写一份失物招领」），那就不是「猜」，
+      // 显示「我当它是 原句」再加个「认错了」，看着就像出错了
       el.className = 'briefbar';
       el.innerHTML = '<span class="bk">我当它是</span><span class="bv">' + esc(g) + '</span>' +
         '<button type="button" class="bl" id="briefEdit">认错了，我来说</button>';
