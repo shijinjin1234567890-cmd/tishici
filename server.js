@@ -128,6 +128,298 @@ function handleChat(req, res) {
   });
 }
 
+// ---- 名字查询：GET /api/lookup?q=萌猫公园 ----
+// 用户凭什么替模型补课？模型不认识的名字，这里自己去公开网页上查回来。
+// 不花 Key 的钱，也不管用户用的是哪家模型——查到的原话交给模型当事实用。
+const LOOKUP_CACHE = new Map();
+const LOOKUP_TTL = 30 * 60 * 1000;
+const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+
+function fetchText(url, depth, cb) {
+  let done = false;
+  function fin(err, txt) { if (done) return; done = true; cb(err, txt); }   // 只能回一次：多回一次就会把响应重复写崩
+  if (depth > 3) return fin(new Error('重定向过多'));
+  const mod = /^https:/i.test(url) ? https : http;
+  let req;
+  try {
+    req = mod.get(url, {
+      headers: {
+        'User-Agent': BROWSER_UA,
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'zh-CN,zh;q=0.9',
+        'Accept-Encoding': 'identity'
+      }
+    }, (r) => {
+      const code = r.statusCode || 0;
+      if (code >= 300 && code < 400 && r.headers.location) {
+        r.resume();
+        let next;
+        try { next = new URL(r.headers.location, url).href; } catch (e) { return fin(new Error('重定向地址不合规')); }
+        return fetchText(next, depth + 1, fin);
+      }
+      if (code !== 200) { r.resume(); return fin(new Error('HTTP ' + code)); }
+      let buf = '', size = 0;
+      r.setEncoding('utf8');
+      r.on('data', (c) => {
+        size += c.length;
+        // 页面再大也够用了：结果都在前半部分，收够了就停，别整个丢掉
+        if (size > 1200 * 1024) { fin(null, buf); try { r.destroy(); } catch (e) { /* ignore */ } return; }
+        buf += c;
+      });
+      r.on('end', () => fin(null, buf));
+      r.on('error', (e) => fin(e));
+    });
+  } catch (e) {
+    return fin(e);
+  }
+  req.setTimeout(7000, () => { fin(new Error('超时')); try { req.destroy(); } catch (e) { /* ignore */ } });
+  req.on('error', (e) => fin(e));
+}
+
+function textOf(h) {
+  return String(h || '')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&#(\d+);/g, (m, d) => { try { return String.fromCharCode(parseInt(d, 10)); } catch (e) { return ' '; } })
+    .replace(/&#x([0-9a-f]+);/gi, (m, h) => { try { return String.fromCharCode(parseInt(h, 16)); } catch (e) { return ' '; } })
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&ldquo;|&rdquo;/g, '"')
+    .replace(/&hellip;/g, '…')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// 三家结果页的条目容器都不一样，各自切块，再统一抽标题+摘要
+function toHits(html) {
+  const pats = [
+    /<li class="res-list[\s\S]*?<\/li>/g,           // 360
+    /<div class="vrwrap[\s\S]*?<\/div>\s*<\/div>/g, // 搜狗
+    /<li class="b_algo[\s\S]*?<\/li>/g              // 必应
+  ];
+  const hits = [];
+  for (const p of pats) {
+    const blocks = html.match(p) || [];
+    for (const b of blocks) {
+      const t = b.match(/<h3[\s\S]*?<\/h3>/);
+      const title = textOf(t ? t[0] : '');
+      let ps = (b.match(/<p[^>]*>[\s\S]*?<\/p>/g) || []).map(textOf).filter((s) => s.length >= 15);
+      if (!ps.length) {
+        const d = b.match(/class="[^"]*(?:desc|abstract|summary|str-text)[^"]*"[^>]*>([\s\S]*?)<\/(?:p|div|span)>/i);
+        if (d) { const s = textOf(d[1]); if (s.length >= 15) ps = [s]; }
+      }
+      if (title || ps.length) hits.push({ title: title, desc: ps.join(' ') });
+    }
+    if (hits.length >= 6) break;
+  }
+  return hits;
+}
+
+const SAY_YES = /游戏|手游|端游|网游|单机|玩法|玩家|联机|合作|解谜|闯关|关卡|卡通|画面|角色|控制|经营|模拟|剧情|动画|电影|剧集|综艺|品牌|产品|应用|小程序|平台|主打|特色|店铺|餐厅|咖啡|景区|乐园|展览|小说|漫画|音乐/;
+const SAY_STRONG = /玩家|玩法|联机|合作|解谜|闯关|关卡|控制|操作|经营|模拟|剧情|角色|画面|卡通|像素|消除|种田|种植|钓鱼|农场|牧场|堆叠|沙盒|跑酷|射击|推理|恐怖|节奏|家具|零售|连锁|餐饮|服饰|家电|超市|门店/;
+// 定义句式：「是来自瑞典的家具零售商」「是一款…游戏」——这类句子就是我们要的答案
+const SAY_DEF = /(?:是|为|属于)[^，。；]{0,14}(?:品牌|公司|企业|零售商|集团|连锁|平台|游戏|应用|产品|系列|作品|团队|机构|门店|IP)/;
+// 只是广告味重，扣一分就够；真正没用的（破解、礼包）才重扣
+const SAY_SOFT_NO = /官网|商城|购买|价格|评论|攻略|版本|导航|播放|专题|合集|大全|排行榜|下载|菜单|账户|首页|认证|申请/;
+const SAY_SOFT_NO_G = new RegExp(SAY_SOFT_NO.source, 'g');
+const SAY_NO = /安装|破解|礼包|充值|客服|反馈|举报|广告|app store|google play/i;
+// 新闻稿写得再像，也不是「它是啥」
+const SAY_NEWS = /讯\b|报道|记者|援引|消息人士|战略合作|发布会|开业|融资|股价|营收|同比|环比|获悉|独家|宣布|达成/;
+const SAY_NEWS_G = new RegExp(SAY_NEWS.source, 'g');
+// 「XX 是游戏《星露谷物语》的百科网站」——这是在介绍一个网站，不是在介绍那个东西
+const SAY_SITE = /(?:百科|资料|下载|资源|社区|论坛|资讯|攻略)[^，。；]{0,8}(?:网站|站点|网页)|网站(?:上|里|中)的|本站|本网站/;
+// 官网导购腔：句子说得再完整，也不是「它是啥」
+const SAY_AD = /不妨|欢迎|快来|立即|点击|浏览|浏览我们|更多选择|精选系列|访问网站|在线预约|探索|享受|购物|灵感|便捷|导购/;
+
+function tidy(s) {
+  return String(s || '')
+    .replace(/[*_`#]/g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s\-—·、,，]+/, '')
+    .trim();
+}
+
+// 结果里必须真的出现过这个名字，否则就是搜错了东西（比如瞎编的名字会撞上一堆不相关的条目）
+// 名字比对要忽略大小写、空格和标点：用户写 BABA IS YOU，搜到的标题多半是 Baba Is You
+function normName(s) {
+  return String(s || '').toLowerCase().replace(/[^0-9a-z\u4e00-\u9fa5]+/g, '');
+}
+
+function relevant(hits, name) {
+  const n = normName(name);
+  if (!n) return false;
+  for (const h of hits) {
+    if (normName(String(h.title || '') + ' ' + String(h.desc || '')).indexOf(n) >= 0) return true;
+  }
+  return false;
+}
+
+// 括号里的英文原名特别有用：模型也许知道 PICO PARK，但不知道「萌猫公园」就是它
+function aliasOf(hits) {
+  const BLACK = /^(app|apk|ios|android|windows|pc|mod|demo|beta|pro|mini|plus|hd|ex|se)$/i;
+  const TITLE = /[（(]\s*([A-Za-z][A-Za-z0-9 .:'’\-]{2,28}?)\s*[）)]/g;
+  const LABELED = /(?:原名|英文名|英文名是|又称|译名|也叫|简称|英文)[^（(）]{0,10}[（(]\s*([A-Za-z][A-Za-z0-9 .:'’\-]{2,28}?)\s*[）)]/g;
+  const grab = (txt, re) => {
+    const out = [];
+    let m;
+    while ((m = re.exec(txt))) {
+      const k = m[1].replace(/\s+/g, ' ').trim();
+      if (k.length < 4 || BLACK.test(k)) continue;
+      out.push(k);
+    }
+    return out;
+  };
+  // 括号里的英文名要有人担保才认：出现在结果标题里，或紧挨着「原名/英文名」这类字眼
+  // 单靠出现次数会把星露谷写成「原名 ConcernedApe」（那是作者，不是游戏名）
+  for (const h of hits) {
+    const t = grab(String(h.title || ''), TITLE);
+    if (t.length) return t[0];
+  }
+  for (const h of hits) {
+    const t = grab(String(h.title || '') + ' ' + String(h.desc || ''), LABELED);
+    if (t.length) return t[0];
+  }
+  // 都没有：退一步，至少要在两条不同结果里都出现（一条里的孤证不认，容易把作者当原名）
+  const cnt = Object.create(null);
+  hits.forEach((h) => {
+    const set = new Set(grab(String(h.title || '') + ' ' + String(h.desc || ''), TITLE));
+    set.forEach((k) => { cnt[k] = (cnt[k] || 0) + 1; });
+  });
+  const ks = Object.keys(cnt).filter((k) => cnt[k] >= 2).sort((a, b) => cnt[b] - cnt[a]);
+  return ks[0] || '';
+}
+
+// 把一堆摘要压成一句人话：专挑描述「它是什么」的句子，扔掉下载站那套话术
+function compress(hits, name) {
+  const cand = [];
+  const seen = new Set();
+  const escName = String(name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const headName = new RegExp('^[《「『“‘]?' + escName + '[》」』”’]?\\s*[里中的，,：:]?\\s*');
+  hits.forEach((h, hi) => {
+    const body = String(h.desc || '').replace(/[（(][^）)]{0,20}[）)]/g, ' ');
+    const bodyTrunc = /(\.{2,}|…+)\s*$/.test(body);   // 快照被搜索引擎截断：最后一段是半句话
+    const segs = body.replace(/\.{2,}|…+/g, '。').split(/[。；;！!？?]/);
+    segs.forEach((raw, si) => {
+      const tail = bodyTrunc && si === segs.length - 2;   // split 后末尾是空串，倒数第二段才是最后一句
+      let s = tidy(raw);
+      if (s.length < 12 || s.length > 60) return;
+      if (/^\d{4}年/.test(s)) return;                  // 「2023年4月23日 - 转载」这种没信息
+      if (/^\d/.test(s) && !SAY_STRONG.test(s)) return; // 版本号、数字开头的垃圾
+      s = s.replace(headName, '');
+      s = s.replace(/^(?:官网|官方网站|首页|官方)\s*/, '');
+      // 搜索页自带的说明前缀：「以上信息由 搜狗官网认证 提供」
+      s = s.replace(/^(?:以上信息由|本信息由|本页面由|内容由)[^；。]{0,26}?(?:提供|认证)\s*/, '');
+      s = s.replace(/^(?:申请|反馈|举报|更多)\s*/, '');
+      s = s.replace(/([\u4e00-\u9fa5])\s+([\u4e00-\u9fa5])/g, '$1$2');   // 「的 像素」这种空格是标签切出来的
+      if (tail) {                                  // 被截断的最后一句：砍到最后一个逗号，保住完整分句
+        const t = s.replace(/[，,、][^，,、]*$/, '');
+        if (t.length >= 8 && t !== s) s = t; else if (t.length < 8) return;
+      }
+      if (!s || s.length < 8) return;
+      const key = s.slice(0, 6);
+      if (seen.has(key)) return;
+      seen.add(key);
+      let score = 0;
+      if (SAY_STRONG.test(s)) score += 3;
+      if (SAY_DEF.test(s)) score += 3;
+      if (SAY_YES.test(s)) score += 1;
+      const softN = (s.match(SAY_SOFT_NO_G) || []).length;
+      if (softN) score -= Math.min(softN, 3);
+      const newsN = (s.match(SAY_NEWS_G) || []).length;
+      if (newsN) score -= Math.min(newsN, 3) * 2;
+      if (SAY_AD.test(s)) score -= 3;
+      if (SAY_NO.test(s)) score -= 4;
+      if (SAY_SITE.test(s)) score -= 4;
+      if (s.length >= 16) score += 1;
+      cand.push({ s: s.replace(/[，,、；;]\s*$/, ''), score: score, i: hi * 100 + si, tail: tail });
+    });
+  });
+  const top = cand.filter((x) => x.score > 2).sort((a, b) => b.score - a.score).slice(0, 2)
+    .sort((a, b) => a.i - b.i);
+  if (!top.length) return null;
+  const topScore = top.reduce((n, x) => n + x.score, 0);
+  // 按整句累加，绝不把最后一句切成半截
+  const keep = [];
+  let len = 0;
+  for (const x of top) {
+    if (keep.length && len + x.s.length > 100) break;
+    keep.push(x.s);
+    len += x.s.length + 1;
+  }
+  if (!keep.length) return null;
+  let out = keep.join('；');
+  // 快照被无声截断时最后会留个短尾巴（「…玩家将能够与其他」）：整体偏长时砍掉最后一个短分句
+  if (out.length > 80) out = out.replace(/[，,][^，,；;]{1,14}$/, '');
+  out = out.replace(/[；，,、。]$/, '');
+  const alias = aliasOf(hits);
+  if (alias && out.indexOf(alias) < 0) out += '（原名 ' + alias + '）';
+  return { text: out, score: topScore };
+}
+
+function handleLookup(req, res) {
+  let q = '';
+  try {
+    q = new URL(req.url, 'http://' + HOST).searchParams.get('q') || '';
+  } catch (e) { /* ignore */ }
+  q = q.replace(/[\r\n\t"'<>|\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+  if (q.length < 2) return sendJson(res, 400, { ok: false, error: '名字太短' });
+
+  const now = Date.now();
+  const cached = LOOKUP_CACHE.get(q);
+  if (cached && now - cached.t < LOOKUP_TTL) return sendJson(res, 200, cached.data);
+
+  const sources = [
+    'https://www.so.com/s?q=' + encodeURIComponent(q),
+    'https://www.sogou.com/web?query=' + encodeURIComponent(q),
+    'https://cn.bing.com/search?q=' + encodeURIComponent(q)
+  ];
+  let replied = false;
+  function reply(data) {
+    if (replied || res.headersSent) return;   // 兜底：宁可少回一次，也不能把还没写完的响应再写一遍
+    replied = true;
+    sendJson(res, 200, data);
+  }
+  // 三家同时发，但别谁快就用谁：最快那家到了之后，再给别家 350ms，说得更好的就换掉它
+  let left = sources.length;
+  let best = null;
+  let timer = null;
+  function flush() {
+    if (timer) { clearTimeout(timer); timer = null; }
+    if (!best || replied) return;
+    const data = { ok: true, name: q, brief: best.text, src: best.src, hits: best.hits };
+    LOOKUP_CACHE.set(q, { t: now, data: data });
+    if (LOOKUP_CACHE.size > 200) LOOKUP_CACHE.delete(LOOKUP_CACHE.keys().next().value);
+    log('lookup ok: ' + q + ' [' + data.src + '] score=' + best.score + ' -> ' + best.text.slice(0, 50));
+    reply(data);
+  }
+  sources.forEach((url) => {
+    fetchText(url, 0, (err, html) => {
+      left--;
+      if (!replied && !err && html) {
+        try {
+          const hits = toHits(html);
+          if (relevant(hits, q)) {
+            const r = compress(hits, q);
+            if (r) {
+              const src = url.indexOf('so.com') >= 0 ? '360' : (url.indexOf('sogou') >= 0 ? '搜狗' : '必应');
+              const cand = {
+                text: r.text, score: r.score, src: src,
+                hits: hits.slice(0, 3).map((h) => ({ title: String(h.title || '').slice(0, 60) }))
+              };
+              if (!best || cand.score > best.score) best = cand;
+              if (!timer) timer = setTimeout(flush, 350);
+            }
+          }
+        } catch (e) { /* 这家解析不了就当它没结果 */ }
+      }
+      if (left === 0 && !replied) {
+        if (best) flush();
+        else { log('lookup miss: ' + q); reply({ ok: false, name: q, error: '几个搜索源都没查到' }); }
+      }
+    });
+  });
+}
+
 // ---- 语音转文字：POST /api/asr ----
 // 浏览器送来的是一段 multipart（录音文件 + model），这里不拆，原样透传给上游。
 // baseURL 和 Key 走自定义 header，因为 body 已经被 multipart 占满了。
@@ -301,6 +593,11 @@ const server = http.createServer((req, res) => {
     return handleQuota(req, res);
   }
 
+  if (pathname === '/api/lookup') {
+    if (req.method !== 'GET') return sendJson(res, 405, { error: '只支持 GET' });
+    return handleLookup(req, res);
+  }
+
   // 页面心跳：只要还有窗口开着，服务就留着；全关掉 10 分钟没人来，自己退出
   if (pathname === '/api/ping' || pathname === '/api/bye') {
     lastSeen = Date.now();
@@ -308,7 +605,9 @@ const server = http.createServer((req, res) => {
     return res.end();
   }
 
-  if (pathname === '/' || pathname === '/index.html') return sendFile(res, path.join(APP_ROOT, 'index.html'), req.method);
+  if (pathname === '/' || pathname === '/index.html' || pathname === '/index' || pathname === '/index/') {
+    return sendFile(res, path.join(APP_ROOT, 'index.html'), req.method);
+  }
   if (pathname === '/brainstorm' || pathname === '/brainstorm.html' || pathname === '/brainstorm/') {
     return sendFile(res, path.join(APP_ROOT, 'brainstorm.html'), req.method);
   }
@@ -317,8 +616,9 @@ const server = http.createServer((req, res) => {
   }
   if (pathname === '/favicon.ico') return sendFile(res, path.join(APP_ROOT, 'icon.ico'), req.method);
 
+  // 只服务自己的目录。加分隔符再比，避免「提示词急救站2」这种同前缀目录混进来
   const target = path.normalize(path.join(APP_ROOT, pathname));
-  if (!target.startsWith(APP_ROOT)) {
+  if (target !== APP_ROOT && !target.startsWith(APP_ROOT + path.sep)) {
     res.writeHead(403);
     return res.end('Forbidden');
   }
@@ -328,23 +628,50 @@ const server = http.createServer((req, res) => {
   res.end('Not found');
 });
 
-server.on('error', (err) => {
-  if (err.code === 'EADDRINUSE') {
-    log('port ' + PORT + ' already in use, exiting quietly');
-    process.exit(0);
-  }
-  log('server error: ' + err.message);
-  process.exit(1);
-});
-
-server.listen(PORT, HOST, () => log('serving ' + APP_ROOT + ' at http://' + HOST + ':' + PORT + '/'));
-
 // 闲置自退：不留后台常驻进程。PO_IDLE_MS=0 表示关闭自退（一直挂着）
-if (IDLE_MS > 0) {
-  setInterval(() => {
+let idleTimer = null;
+function startIdleTimer() {
+  if (IDLE_MS <= 0 || idleTimer) return;
+  idleTimer = setInterval(() => {
     if (Date.now() - lastSeen > IDLE_MS) {
       log('no window for ' + Math.round(IDLE_MS / 60000) + ' min, exiting');
       process.exit(0);
     }
-  }, Math.min(60000, Math.max(2000, Math.round(IDLE_MS / 4)))).unref();
+  }, Math.min(60000, Math.max(2000, Math.round(IDLE_MS / 4))));
+  idleTimer.unref();
 }
+
+// 起服务。成功 resolve 端口；失败 reject 原始错误（调用方自己决定怎么提示用户）。
+// 以前这里端口被占就直接 process.exit(0)，而 open.js 是同进程 require 的，
+// 结果就是双击之后什么都没发生——所以现在把失败原样交回去。
+function start(preferredPort) {
+  const port = Number(preferredPort || PORT);
+  return new Promise((resolve, reject) => {
+    function onError(err) {
+      server.removeListener('listening', onListening);
+      if (err.code === 'EADDRINUSE') log('port ' + port + ' already in use');
+      else log('server error: ' + err.message);
+      reject(err);
+    }
+    function onListening() {
+      server.removeListener('error', onError);
+      server.on('error', (err) => log('server error: ' + err.message));
+      log('serving ' + APP_ROOT + ' at http://' + HOST + ':' + port + '/');
+      startIdleTimer();
+      resolve(port);
+    }
+    server.once('error', onError);
+    server.once('listening', onListening);
+    server.listen(port, HOST);
+  });
+}
+
+module.exports = { start: start, PORT: PORT, HOST: HOST };
+
+if (require.main === module) {
+  start().catch((err) => {
+    log('cannot listen: ' + err.message);
+    process.exit(1);
+  });
+}
+
