@@ -10,21 +10,20 @@
     color-scheme:light dark;
     --bg:#f6f3ec; --card:#fffdf7; --card2:#faf7ee; --text:#1c1917; --dim:#5f594f;
     --line:#e4ddcf; --line2:#cec5b3;
-    --accent:#a83a2b; --accent-soft:#f8ece7; --accent-line:#e6cfc6;
+    --accent:#a83a2b; --accent-solid:#a83a2b; --accent-soft:#f8ece7; --accent-line:#e6cfc6;
     --ok:#3f6b4a; --warn:#9c6318;
     --serif:"Source Han Serif SC","Noto Serif SC","Songti SC",STSong,"SimSun",Georgia,serif;
     --mono:ui-monospace,"Cascadia Mono",Consolas,"Courier New",monospace;
     --shadow:0 1px 2px rgba(28,25,23,.05),0 10px 28px rgba(28,25,23,.07);
   }
-  @media (prefers-color-scheme: dark){
-    :root{
+  html[data-scheme="dark"]{
       --bg:#131110; --card:#1d1a16; --card2:#232019; --text:#eae4d9; --dim:#a29a8d;
       --line:#322d26; --line2:#443c32;
-      --accent:#cf6b52; --accent-soft:#2c1e18; --accent-line:#4a2f26;
+      --accent:#cf6b52; --accent-solid:#b8543c; --accent-soft:#2c1e18; --accent-line:#4a2f26;
       --ok:#7fb08c; --warn:#d1a05f;
       --shadow:0 1px 2px rgba(0,0,0,.5),0 12px 30px rgba(0,0,0,.4);
     }
-  }
+  
   *{box-sizing:border-box}
   [hidden]{display:none !important}
   html,body{margin:0;padding:0}
@@ -333,7 +332,7 @@
          background:#18181b;color:#fff;font-size:13px;padding:9px 15px;border-radius:10px;
          opacity:0;pointer-events:none;transition:.22s;max-width:84vw;text-align:center}
   #toast.on{opacity:1;transform:translate(-50%,0)}
-  @media (prefers-color-scheme: dark){#toast{background:#eae4d9;color:#1c1917}}
+  html[data-scheme="dark"] #toast{background:#eae4d9;color:#1c1917}
 
   /* ================= 主题层：纸感 ================= */
   body{line-height:1.65}
@@ -424,16 +423,17 @@
   #toast{background:var(--text);color:var(--bg);border-radius:5px}
 
   /* 收尾：暗色下实心按钮再压一档（#cf6b52 配白字只有 3.9:1）；滚动条跟着纸色走 */
-  @media (prefers-color-scheme: dark){
-    .primary,.btn.primary{background:#b8543c}
-  }
-  @media (prefers-color-scheme: dark){.num{background:#b8543c;border-color:#b8543c}}
+  html[data-scheme="dark"] .primary,html[data-scheme="dark"] .btn.primary{background:var(--accent-solid)}
+  
+  html[data-scheme="dark"] .num{background:var(--accent-solid);border-color:var(--accent-solid)}
   *{scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
   ::-webkit-scrollbar{width:11px;height:11px}
   ::-webkit-scrollbar-thumb{background:var(--line2);border-radius:6px;border:3px solid transparent;background-clip:content-box}
   ::-webkit-scrollbar-thumb:hover{background:var(--dim);border:3px solid transparent;background-clip:content-box}
   ::-webkit-scrollbar-track{background:transparent}
 </style>
+<link rel="stylesheet" href="/theme.css">
+<script src="/theme.js"></script>
 </head>
 <body>
 <script src="/guard.js"></script>
