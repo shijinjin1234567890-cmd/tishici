@@ -4,18 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>竞技台 · 提示词急救站</title>
-<link rel="icon" href="/favicon.ico">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23a83a2b'/%3E%3Cpath d='M18 5 L10 18 h5 l-1 9 8-13 h-5 z' fill='%23fffdf7'/%3E%3C/svg%3E">
 <style>
   :root{
-    --bg:#f6f6f7; --card:#ffffff; --card2:#fbfbfc; --text:#18181b; --dim:#71717a;
-    --line:#e6e6e9; --accent:#6d5efc; --accent-soft:#efedff; --accent-line:#d9d4ff;
-    --ok:#0f9d58; --warn:#d97706; --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06);
+    color-scheme:light dark;
+    --bg:#f6f3ec; --card:#fffdf7; --card2:#faf7ee; --text:#1c1917; --dim:#5f594f;
+    --line:#e4ddcf; --line2:#cec5b3;
+    --accent:#a83a2b; --accent-soft:#f8ece7; --accent-line:#e6cfc6;
+    --ok:#3f6b4a; --warn:#9c6318;
+    --serif:"Source Han Serif SC","Noto Serif SC","Songti SC",STSong,"SimSun",Georgia,serif;
+    --mono:ui-monospace,"Cascadia Mono",Consolas,"Courier New",monospace;
+    --shadow:0 1px 2px rgba(28,25,23,.05),0 10px 28px rgba(28,25,23,.07);
   }
   @media (prefers-color-scheme: dark){
     :root{
-      --bg:#0d0d0f; --card:#17171a; --card2:#1d1d21; --text:#f0f0f2; --dim:#9a9aa3;
-      --line:#2a2a30; --accent:#8b7dff; --accent-soft:#242040; --accent-line:#3a3468;
-      --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 28px rgba(0,0,0,.35);
+      --bg:#131110; --card:#1d1a16; --card2:#232019; --text:#eae4d9; --dim:#a29a8d;
+      --line:#322d26; --line2:#443c32;
+      --accent:#cf6b52; --accent-soft:#2c1e18; --accent-line:#4a2f26;
+      --ok:#7fb08c; --warn:#d1a05f;
+      --shadow:0 1px 2px rgba(0,0,0,.5),0 12px 30px rgba(0,0,0,.4);
     }
   }
   *{box-sizing:border-box}
@@ -326,7 +333,106 @@
          background:#18181b;color:#fff;font-size:13px;padding:9px 15px;border-radius:10px;
          opacity:0;pointer-events:none;transition:.22s;max-width:84vw;text-align:center}
   #toast.on{opacity:1;transform:translate(-50%,0)}
-  @media (prefers-color-scheme: dark){#toast{background:#f0f0f2;color:#18181b}}
+  @media (prefers-color-scheme: dark){#toast{background:#eae4d9;color:#1c1917}}
+
+  /* ================= 主题层：纸感 ================= */
+  body{line-height:1.65}
+  ::selection{background:var(--accent-soft);color:var(--accent)}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  .bar{background:color-mix(in srgb,var(--bg) 92%,transparent);border-bottom:1px solid var(--line2)}
+  .brand{font-family:var(--serif);font-size:17px;font-weight:600;letter-spacing:.02em}
+  .tag{border-radius:3px;font-size:10.5px;letter-spacing:.06em;padding:2px 6px;background:transparent}
+  .pill{border-radius:4px;background:transparent}
+  .link{border-radius:4px}
+
+  .hero h1{font-family:var(--serif);font-size:33px;font-weight:600;line-height:1.34;
+           letter-spacing:.01em;margin-bottom:12px}
+  .hero p{font-size:13.5px;line-height:1.75}
+  @media(max-width:620px){.hero h1{font-size:25px}}
+
+  .step{margin-top:30px}
+  .slabel{font-size:12.5px;letter-spacing:.06em}
+  .num{border-radius:3px;width:19px;height:19px;font-family:var(--mono);font-size:10.5px;
+       background:var(--accent);color:#fff;border-color:var(--accent)}
+
+  .panel{border-radius:8px;box-shadow:none;border-color:var(--line2)}
+  textarea#idea{font-size:15px;line-height:1.8}
+  .extra input{font-size:13.5px}
+
+  .modes button{border-radius:6px;background:var(--card);border-color:var(--line2)}
+  .modes button[aria-pressed="true"]{border-color:var(--accent-line);background:var(--card);box-shadow:inset 3px 0 0 var(--accent)}
+  .modes button.malt{border-radius:6px}
+  .usecase{border-radius:5px;background:transparent}
+  .usecase button{border-radius:4px}
+  .usecase button[aria-pressed="true"]{box-shadow:none;background:var(--card)}
+  .seg{border-radius:5px;background:transparent}
+  .seg button{border-radius:4px}
+  .seg button[aria-pressed="true"]{box-shadow:none}
+
+  .btn{border-radius:5px;padding:10px 20px;letter-spacing:.01em}
+  .btn.primary{box-shadow:none}
+  .btn.primary:active{transform:translateY(1px)}
+  .btn.ghost{background:transparent}
+  .btn.ghost:hover{background:var(--card2)}
+  .btn.sm{border-radius:4px}
+
+  .pickwrap{border-radius:8px;padding:14px}
+  .pcard{border-radius:6px}
+  .pcard.top{box-shadow:inset 3px 0 0 var(--accent)}
+  .pbadge{border-radius:3px}
+  .ptags span{border-radius:3px}
+
+  .lbar{margin:28px 0 11px}
+  .lanes{gap:10px}
+  .lane{border-radius:8px;box-shadow:none;border-color:var(--line2)}
+  .lane.won{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+  .lhead{background:transparent;border-bottom:1px solid var(--line);padding:10px}
+  .lnum{font-family:var(--mono);font-size:10.5px}
+  .lmodel{font-size:12.5px;letter-spacing:0}
+  .lout{font-size:13px;line-height:1.8;padding:13px}
+  .lfoot{background:transparent}
+  .lqbar{background:transparent}
+  .qpill{border-radius:3px;font-family:var(--mono)}
+  .lcfg{background:transparent}
+  .lcfg select,.lcfg input{border-radius:4px;background:var(--card)}
+  .lscore{background:transparent}
+  .dotb{border-radius:3px;border-color:var(--line2)}
+  .dotb.on{background:var(--accent);border-color:var(--accent)}
+
+  .rankbox{border-radius:8px;box-shadow:none;border-color:var(--line2)}
+  .rpos,.rscore,.rmeta,.htime{font-family:var(--mono)}
+  .rtrack{height:6px;border-radius:2px}
+  .rbar{height:6px;border-radius:2px;opacity:.9}
+
+  .verdict{border-radius:5px;background:var(--card);border-color:var(--line2);border-left:2px solid var(--accent)}
+  .verdict.done{background:var(--card2);border-left-color:var(--line2)}
+  .hitem{border-radius:7px;box-shadow:none;border-color:var(--line2)}
+  .huse{border-radius:3px}
+  .htext{border-radius:5px;font-size:12.5px;line-height:1.8}
+  .hempty{border-radius:7px}
+
+  .mask{background:rgba(20,18,15,.5)}
+  .modal{border-radius:10px;box-shadow:0 30px 70px rgba(20,18,15,.3)}
+  .mhead h3{font-family:var(--serif);font-size:19px;font-weight:600}
+  #qBig{font-family:var(--serif);font-weight:600}
+  .qcell,.qpkg{border-radius:5px;background:var(--card)}
+  .qmeter{border-radius:2px}
+  .qmeter i{border-radius:2px}
+  #qRaw{border-radius:5px;font-family:var(--mono);font-size:10.5px}
+  details.kb{border-radius:5px}
+  #toast{background:var(--text);color:var(--bg);border-radius:5px}
+
+  /* 收尾：暗色下实心按钮再压一档（#cf6b52 配白字只有 3.9:1）；滚动条跟着纸色走 */
+  @media (prefers-color-scheme: dark){
+    .primary,.btn.primary{background:#b8543c}
+  }
+  @media (prefers-color-scheme: dark){.num{background:#b8543c;border-color:#b8543c}}
+  *{scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+  ::-webkit-scrollbar{width:11px;height:11px}
+  ::-webkit-scrollbar-thumb{background:var(--line2);border-radius:6px;border:3px solid transparent;background-clip:content-box}
+  ::-webkit-scrollbar-thumb:hover{background:var(--dim);border:3px solid transparent;background-clip:content-box}
+  ::-webkit-scrollbar-track{background:transparent}
 </style>
 </head>
 <body>
