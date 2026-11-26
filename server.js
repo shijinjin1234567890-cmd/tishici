@@ -137,7 +137,8 @@ const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36
 
 function fetchText(url, depth, cb) {
   let done = false;
-  function fin(err, txt) { if (done) return; done = true; cb(err, txt); }   // 只能回一次：多回一次就会把响应重复写崩
+  // 最终落到哪个地址也要带回来：搜狗被反爬拦下时会 302 到验证码页，那不是「改版」，是「被挡了」
+  function fin(err, txt, u) { if (done) return; done = true; cb(err, txt, u || url); }   // 只能回一次：多回一次就会把响应重复写崩
   if (depth > 3) return fin(new Error('重定向过多'));
   const mod = /^https:/i.test(url) ? https : http;
   let req;
@@ -360,67 +361,164 @@ function compress(hits, name) {
   return { text: out, score: topScore };
 }
 
-function handleLookup(req, res) {
-  let q = '';
-  try {
-    q = new URL(req.url, 'http://' + HOST).searchParams.get('q') || '';
-  } catch (e) { /* ignore */ }
-  q = q.replace(/[\r\n\t"'<>|\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
-  if (q.length < 2) return sendJson(res, 400, { ok: false, error: '名字太短' });
-
-  const now = Date.now();
-  const cached = LOOKUP_CACHE.get(q);
-  if (cached && now - cached.t < LOOKUP_TTL) return sendJson(res, 200, cached.data);
+// 查一个词：三家同时发，但别谁快就用谁——最快那家到了之后再给别家 350ms，说得更好的换掉它。
+// cb 只会被调一次。
+// opts.noCache：自检用，不吃缓存也不写缓存，免得探针词把用户词典占掉
+function lookup(q, opts, cb) {
+  const noCache = !!(opts && opts.noCache);
+  const t0 = Date.now();
+  if (!noCache) {
+    const cached = LOOKUP_CACHE.get(q);
+    if (cached && t0 - cached.t < LOOKUP_TTL) return cb(cached.data);
+  }
 
   const sources = [
-    'https://www.so.com/s?q=' + encodeURIComponent(q),
-    'https://www.sogou.com/web?query=' + encodeURIComponent(q),
-    'https://cn.bing.com/search?q=' + encodeURIComponent(q)
+    { name: '360', url: 'https://www.so.com/s?q=' + encodeURIComponent(q) },
+    { name: '搜狗', url: 'https://www.sogou.com/web?query=' + encodeURIComponent(q) },
+    { name: '必应', url: 'https://cn.bing.com/search?q=' + encodeURIComponent(q) }
   ];
   let replied = false;
-  function reply(data) {
-    if (replied || res.headersSent) return;   // 兜底：宁可少回一次，也不能把还没写完的响应再写一遍
+  function reply(data, diag) {
+    if (replied) return;
     replied = true;
-    sendJson(res, 200, data);
+    if (!noCache && data.ok) {
+      LOOKUP_CACHE.set(q, { t: t0, data: data });
+      if (LOOKUP_CACHE.size > 200) LOOKUP_CACHE.delete(LOOKUP_CACHE.keys().next().value);
+    }
+    cb(data, diag);
   }
-  // 三家同时发，但别谁快就用谁：最快那家到了之后，再给别家 350ms，说得更好的就换掉它
   let left = sources.length;
   let best = null;
   let timer = null;
+  const diag = [];    // 每家源到底怎么了：自检和排错全靠它
   function flush() {
     if (timer) { clearTimeout(timer); timer = null; }
     if (!best || replied) return;
-    const data = { ok: true, name: q, brief: best.text, src: best.src, hits: best.hits };
-    LOOKUP_CACHE.set(q, { t: now, data: data });
-    if (LOOKUP_CACHE.size > 200) LOOKUP_CACHE.delete(LOOKUP_CACHE.keys().next().value);
-    log('lookup ok: ' + q + ' [' + data.src + '] score=' + best.score + ' -> ' + best.text.slice(0, 50));
-    reply(data);
+    reply({ ok: true, name: q, brief: best.text, src: best.src, score: best.score, hits: best.hits }, diag);
   }
-  sources.forEach((url) => {
-    fetchText(url, 0, (err, html) => {
+  sources.forEach((src) => {
+    fetchText(src.url, 0, (err, html, finalUrl) => {
       left--;
-      if (!replied && !err && html) {
+      const row = { src: src.name, ms: Date.now() - t0 };
+      diag.push(row);
+      if (err) { row.state = 'net'; row.note = err.message; }
+      else if (/captcha|antispider|\/verify/i.test(finalUrl || '')) { row.state = 'blocked'; row.note = '要求人机验证'; }
+      else if (!html) { row.state = 'net'; row.note = '空响应'; }
+      else {
         try {
           const hits = toHits(html);
-          if (relevant(hits, q)) {
+          row.hits = hits.length;
+          if (!hits.length) row.state = 'parse';        // 拿到 200 却一条都切不出来：页面结构变了
+          else if (!relevant(hits, q)) row.state = 'mismatch';
+          else {
             const r = compress(hits, q);
             if (r) {
-              const src = url.indexOf('so.com') >= 0 ? '360' : (url.indexOf('sogou') >= 0 ? '搜狗' : '必应');
+              row.state = 'ok';
+              row.score = r.score;
               const cand = {
-                text: r.text, score: r.score, src: src,
+                text: r.text, score: r.score, src: src.name,
                 hits: hits.slice(0, 3).map((h) => ({ title: String(h.title || '').slice(0, 60) }))
               };
               if (!best || cand.score > best.score) best = cand;
               if (!timer) timer = setTimeout(flush, 350);
-            }
+            } else row.state = 'filter';                // 切出来了，但每句都被判成没用
           }
-        } catch (e) { /* 这家解析不了就当它没结果 */ }
+        } catch (e) { row.state = 'parse'; row.note = e.message; }
       }
       if (left === 0 && !replied) {
         if (best) flush();
-        else { log('lookup miss: ' + q); reply({ ok: false, name: q, error: '几个搜索源都没查到' }); }
+        else {
+          const why = missReason(diag);
+          log('lookup miss: ' + q + ' (' + why + ') ' + diagLine(diag));
+          reply({ ok: false, name: q, why: why, error: MISS_TEXT[why] }, diag);
+        }
       }
     });
+  });
+}
+
+// 没查到的三种原因，说给人听的也应该是三句话：
+// network（连不上）、parse（连上了但读不懂，多半是搜索站改版）、noresult（真的没有）
+const MISS_TEXT = {
+  network: '连不上搜索站，查不了——先自己说一句它是什么',
+  blocked: '搜索站要求人机验证，查名暂时用不了',
+  parse: '搜索站返回的页面读不懂了（估计改版了），查名暂时用不了',
+  noresult: '几个搜索源都没查到'
+};
+
+function missReason(diag) {
+  const st = diag.map((d) => d.state);
+  if (st.length && st.every((s) => s === 'net')) return 'network';
+  if (st.length && st.every((s) => s === 'net' || s === 'blocked')) return 'blocked';
+  if (st.indexOf('parse') >= 0 || st.indexOf('filter') >= 0) return 'parse';
+  return 'noresult';
+}
+
+function diagLine(diag) {
+  return (diag || []).map((d) => d.src + ' ' + d.state + (d.hits != null ? '/h' + d.hits : '') + (d.note ? ':' + d.note : '')).join(' · ');
+}
+
+// ---- 查名服务的自检 ----
+// 风险不是「报错」，而是「无声失效」：搜索站一改版，接口照样 200，页面照样空白，
+// 用户只会觉得「这破工具连个名字都查不到」。所以定期拿一个已知的词真跑一遍，
+// 不只看通不通，还要看读出来的像不像话。
+const PROBE_NAME = '星露谷物语';
+const PROBE_WORD = /农场|种田|种植|耕种|模拟|像素|乡村|牧场|小镇|村民|钓鱼|采矿|星露谷/;
+const HEALTH_RETRY = [60e3, 5 * 60e3, 20 * 60e3, 60 * 60e3, 3 * 3600e3];
+const HEALTH_OK_GAP = 6 * 3600e3;
+const HEALTH = { state: 'unknown', at: 0, ms: 0, src: '', why: '', detail: '' };
+let healthTries = 0;
+let healthTimer = null;
+
+function selfCheck(manual, cb) {
+  const t0 = Date.now();
+  lookup(PROBE_NAME, { noCache: true }, (data, diag) => {
+    const ms = Date.now() - t0;
+    const got = !!(data && data.ok && data.brief);
+    let state, why = '';
+    if (got && PROBE_WORD.test(data.brief)) state = 'ok';
+    else if (got) { state = 'weak'; why = '查到了，但读出来不像在描述它'; }
+    else { state = 'fail'; why = (data && data.why) || 'unknown'; }
+    HEALTH.state = state;
+    HEALTH.at = Date.now();
+    HEALTH.ms = ms;
+    HEALTH.src = (data && data.src) || '';
+    HEALTH.why = why;
+    HEALTH.detail = diagLine(diag || []);
+    log('lookup selfcheck: ' + state + (why ? ' (' + why + ')' : '') + ' ' + ms + 'ms ' + HEALTH.detail);
+    if (!manual) {
+      if (state === 'ok') { healthTries = 0; planCheck(HEALTH_OK_GAP); }
+      else { healthTries++; planCheck(HEALTH_RETRY[Math.min(healthTries - 1, HEALTH_RETRY.length - 1)]); }
+    }
+    if (cb) cb({ ok: state === 'ok', state: state, why: why, ms: ms, probe: PROBE_NAME, brief: (data && data.brief) || '', detail: HEALTH.detail });
+  });
+}
+
+function planCheck(ms) {
+  if (healthTimer) { clearTimeout(healthTimer); healthTimer = null; }
+  if (process.env.PO_SELFCHECK === '0') return;   // 测试和离线时关掉
+  healthTimer = setTimeout(() => { healthTimer = null; selfCheck(false); }, ms);
+  healthTimer.unref();
+}
+
+function handleLookup(req, res) {
+  let q = '';
+  let wantCheck = false;
+  try {
+    const sp = new URL(req.url, 'http://' + HOST).searchParams;
+    q = sp.get('q') || '';
+    wantCheck = sp.get('selfcheck') === '1';
+  } catch (e) { /* ignore */ }
+  if (wantCheck) return selfCheck(true, (r) => sendJson(res, 200, Object.assign({ health: HEALTH }, r)));
+
+  q = q.replace(/[\r\n\t"'<>|\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+  if (q.length < 2) return sendJson(res, 400, { ok: false, error: '名字太短' });
+
+  lookup(q, null, (data, diag) => {
+    if (data.ok) log('lookup ok: ' + q + ' [' + data.src + '] score=' + data.score + ' -> ' + data.brief.slice(0, 50));
+    // 失败时把每家的状态一起带回去：用户截图发过来就能看出是哪一步断了
+    if (!data.ok) data.detail = diagLine(diag || []);
+    sendJson(res, 200, data);
   });
 }
 
@@ -602,6 +700,18 @@ const server = http.createServer((req, res) => {
     return handleLookup(req, res);
   }
 
+  // 体检：服务活着没、查名还能不能用。排查问题时先让人打开这个地址看一眼
+  if (pathname === '/api/health') {
+    const addr = server.address() || {};
+    return sendJson(res, 200, {
+      ok: true,
+      port: addr.port || PORT,
+      uptime: Math.round(process.uptime()),
+      checkable: process.env.PO_SELFCHECK !== '0',
+      lookup: HEALTH
+    });
+  }
+
   // 页面心跳：只要还有窗口开着，服务就留着；全关掉 10 分钟没人来，自己退出
   if (pathname === '/api/ping' || pathname === '/api/bye') {
     lastSeen = Date.now();
@@ -662,6 +772,10 @@ function start(preferredPort) {
       server.on('error', (err) => log('server error: ' + err.message));
       log('serving ' + APP_ROOT + ' at http://' + HOST + ':' + port + '/');
       startIdleTimer();
+      // 起来 5 秒后先体检一次（别跟首屏抢带宽）：查名要是不行了，日志里当场就有
+      if (process.env.PO_SELFCHECK !== '0') {
+        setTimeout(() => { if (!healthTimer && HEALTH.state === 'unknown') selfCheck(false); }, 5000).unref();
+      }
       resolve(port);
     }
     server.once('error', onError);

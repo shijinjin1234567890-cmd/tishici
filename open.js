@@ -23,24 +23,27 @@ function log(msg) {
   try { fs.appendFileSync(path.join(BASE, 'launcher.log'), '[' + new Date().toISOString() + '] ' + msg + '\n'); } catch (e) { /* ignore */ }
 }
 
+// 端口上有东西在应答，得先分清是谁：是本程序（那就直接开窗），还是别的程序（那就别硬闯）。
+// 以前只判「通不通」，别的程序占着 4010 时会被当成「已经开着」，于是开出一个别人的页面。
 function probe(cb) {
   let done = false;
-  const finish = (ok) => { if (done) return; done = true; cb(ok); };
+  const finish = (state) => { if (done) return; done = true; cb(state); };
   const req = http.get(URL, (res) => {
     let head = '';
     res.setEncoding('utf8');
     res.on('data', (c) => {
       head += c;
-      if (head.length > 600) { finish(head.indexOf('提示词急救站') >= 0); res.destroy(); }
+      if (head.length > 600) { finish(head.indexOf('提示词急救站') >= 0 ? 'ours' : 'other'); res.destroy(); }
     });
-    res.on('end', () => finish(head.indexOf('提示词急救站') >= 0));
-    res.on('close', () => finish(head.indexOf('提示词急救站') >= 0));
+    res.on('end', () => finish(head.indexOf('提示词急救站') >= 0 ? 'ours' : 'other'));
+    res.on('close', () => finish(head.indexOf('提示词急救站') >= 0 ? 'ours' : 'other'));
   });
-  req.on('error', () => finish(false));
-  req.setTimeout(1500, () => { req.destroy(); finish(false); });
+  req.on('error', () => finish('none'));
+  req.setTimeout(2500, () => { req.destroy(); finish('none'); });
 }
 
 function launch(target) {
+  if (process.env.PO_NO_LAUNCH === '1') { log('(no-launch) ' + target); return true; }   // 自动化测试用：别真弹窗
   const browser = BROWSERS.find((p) => fs.existsSync(p));
   if (browser) {
     const child = spawn(browser, ['--app=' + target, '--window-size=1100,900'], { detached: true, stdio: 'ignore' });
@@ -57,12 +60,15 @@ function launch(target) {
 // 起不来的时候不吭声，用户只会以为「双击没反应」。所以写一张说明页，用同一个窗口打开。
 function showError(err) {
   const portBusy = err && err.code === 'EADDRINUSE';
+  const other = !!(err && err.other);     // 端口被别的程序占着，不是本程序开着
   const head = portBusy
     ? '端口 ' + PORT + ' 被别的程序占着'
     : '本地服务没能启动';
   const why = portBusy
-    ? '这个程序靠 <code>127.0.0.1:' + PORT + '</code> 跟自己说话。这个端口现在被别的进程占了，' +
-      '所以页面打不开——通常是因为<strong>已经有一个</strong>提示词急救站还开着（哪怕窗口没显示）。'
+    ? '这个程序靠 <code>127.0.0.1:' + PORT + '</code> 跟自己说话。这个端口现在被占着，所以页面打不开。' +
+      (other
+        ? '占着它的<strong>不是</strong>提示词急救站，是别的程序（常见于别的开发服务、代理工具）。'
+        : '通常是因为<strong>已经有一个</strong>提示词急救站还开着（哪怕窗口没显示）。')
     : '启动本地服务时报错：<code>' + String((err && err.message) || '未知错误').replace(/[<>&]/g, '') + '</code>';
   const html = [
     '<!doctype html><html lang="zh-CN"><meta charset="utf-8">',
@@ -85,8 +91,12 @@ function showError(err) {
     '<p class="sub">页面没打开不是坏了，是它没能把本地服务叫起来。</p>',
     '<p>' + why + '</p>',
     '<ol>',
-    '<li>看一眼任务栏/程序坞，有没有已经开着的<strong>提示词急救站</strong>窗口，直接用它就行。</li>',
-    '<li>没有的话，打开任务管理器，把所有 <code>node.exe</code> 结束掉，再双击一次启动。</li>',
+    other
+      ? '<li>在浏览器打开 <code>http://127.0.0.1:' + PORT + '</code> 看看那是什么页面——如果认出来是别的软件，关掉它再双击启动。</li>'
+      : '<li>看一眼任务栏/程序坞，有没有已经开着的<strong>提示词急救站</strong>窗口，直接用它就行。</li>',
+    other
+      ? '<li>不知道是谁占的：<code>netstat -ano | findstr ' + PORT + '</code> 查 PID，再在任务管理器里对着 PID 找。</li>'
+      : '<li>没有的话，打开任务管理器，把所有 <code>node.exe</code> 结束掉，再双击一次启动。</li>',
     '<li>还想看详细原因：双击目录里的 <code>start.bat</code>（分享版里叫「命令行启动」那个），' +
     '它会留一个黑窗口把错误打出来。</li>',
     '</ol>',
@@ -105,11 +115,17 @@ function showError(err) {
   if (file && fs.existsSync(file)) launch(pathToFileURL(file).href);
 }
 
-probe((alive) => {
-  if (alive) {
+probe((state) => {
+  if (state === 'ours') {
     log('server already running');
     launch(URL);
     return;
+  }
+
+  if (state === 'other') {
+    // 端口上有东西，但不是我们：别开窗（会开成别人的页面），也别尝试 listen（必失败）
+    showError({ code: 'EADDRINUSE', other: true, message: '端口 ' + PORT + ' 被别的程序占用' });
+    process.exit(1);
   }
 
   log('starting server');

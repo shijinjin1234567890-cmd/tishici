@@ -6,6 +6,7 @@ set "BASE=%~dp0"
 
 if exist "%BASE%nodejs\node.exe" (
   "%BASE%nodejs\node.exe" "%BASE%open.js"
+  if errorlevel 1 goto :failed
   goto :done
 )
 
@@ -21,6 +22,15 @@ if errorlevel 1 (
 )
 
 node "%BASE%open.js"
+if errorlevel 1 goto :failed
+goto :done
+
+:failed
+echo.
+echo   Startup failed. A page should have opened with the reason.
+echo   If it did not, read server.log / launcher.log in this folder.
+echo.
+pause
 
 :done
 endlocal

@@ -993,6 +993,7 @@
   // 用户凭什么解释「萌猫公园」是什么？他自己也只是听说。查回来才是本分。
   var lookupBusy = false;
   var lookupNote = '';         // '' | 'loading' | 'ok' | 'fail'
+  var lookupWhy = '';          // 上次没查到的原因：'' | 'network' | 'parse' | 'noresult'
   var lookupTried = '';        // 查过的名字：失败后不再自动重试，免得一直卡人
 
   // 名字词典：查过的、你纠正过的都留着，换题目、重启都不用再查一遍
@@ -1021,22 +1022,31 @@
   }
 
   function lookupName(name, cb) {
-    if (lookupCache[name]) return cb(lookupCache[name]);
+    if (lookupCache[name]) return cb(lookupCache[name], '');
     var done = false;
-    function fin(v) { if (done) return; done = true; cb(v || ''); }
+    function fin(v, why) { if (done) return; done = true; cb(v || '', why || ''); }
     var ac = null;
     try { ac = new AbortController(); } catch (e) { /* 老浏览器就不超时了 */ }
-    var timer = setTimeout(function () { if (ac) { try { ac.abort(); } catch (e) {} } fin(''); }, 9000);
+    var timer = setTimeout(function () { if (ac) { try { ac.abort(); } catch (e) {} } fin('', 'network'); }, 9000);
     var opt = ac ? { signal: ac.signal } : undefined;
     fetch('/api/lookup?q=' + encodeURIComponent(name), opt)
       .then(function (r) { return r.json(); })
       .then(function (d) {
         clearTimeout(timer);
         var v = (d && d.ok && d.brief) ? String(d.brief).trim() : '';
-        if (v) rememberName(name, v);
-        fin(v);
+        if (v) { rememberName(name, v); fin(v, ''); }
+        else fin('', (d && d.why) || 'noresult');   // 没查到要说清是哪一种没查到
       })
-      .catch(function () { clearTimeout(timer); fin(''); });
+      .catch(function () { clearTimeout(timer); fin('', 'network'); });
+  }
+
+  // 查不到时的话不该只有一句「没搜到」：断网、搜索站改版、真没这东西，是三种事，
+  // 用户能做的事也不一样（等网 / 自己补一句 / 换个名字）
+  function failTip(nm, why) {
+    if (why === 'parse') return '查名的服务这会儿读不懂搜索结果（搜索站多半改版了）。「' + nm + '」是什么，你说一句我照办。';
+    if (why === 'blocked') return '搜索站把查名的请求挡下来了（要人机验证）。「' + nm + '」是什么，你说一句我照办。';
+    if (why === 'network') return '连不上搜索站，查不了「' + nm + '」。你说一句它是什么，或者点「按字面来」直接开工。';
+    return '没搜到「' + nm + '」。你说一句它是什么，或者点「按字面来」直接开工。';
   }
 
   // 查到了就直接当成「它是什么」用：用户不用打字，但条上随时能改
@@ -1047,7 +1057,7 @@
     lookupNote = 'loading';
     renderBrief();
     setWheelStatus('正在查「' + nm + '」是什么…不用你解释');
-    lookupName(nm, function (brief) {
+    lookupName(nm, function (brief, why) {
       lookupBusy = false;
       lookupTried = nm;
       if (brief) {
@@ -1064,8 +1074,9 @@
         resumeMachine();
       } else {
         lookupNote = 'fail';
+        lookupWhy = why || '';
         renderBrief();
-        setWheelStatus('没搜到「' + nm + '」。你说一句它是什么，或者点「按字面来」直接开工。');
+        setWheelStatus(failTip(nm, why));
       }
     });
     return false;
@@ -1081,7 +1092,7 @@
     if (lookupTried === nm && !lookupCache[nm]) {
       lookupNote = 'fail';
       renderBrief();
-      setWheelStatus('没搜到「' + nm + '」。你说一句它是什么，或者点「按字面来」直接开工。');
+      setWheelStatus(failTip(nm, lookupWhy));
       return false;
     }
     tryLookup(nm);
@@ -1159,13 +1170,19 @@
       el.innerHTML = '<span class="bk">正在查</span><span class="bv">「' + esc(pn) + '」是什么…</span>' +
         '<span class="bx">联网查一下，不用你解释</span>';
     } else if (pn) {
-      // 查过了没查到，才需要麻烦他说一句
+      // 查过了没查到，才需要麻烦他说一句。
+      // 三种原因给三种说法：搜索站改版不是「没这东西」，别让人以为是自己记错了名字
+      var why = lookupWhy;
+      var bk = why === 'parse' ? '查名不通' : (why === 'network' ? '连不上网' : (why === 'blocked' ? '查名被挡' : '没搜到'));
+      var bx = why === 'parse'
+        ? '联网查名这会儿读不懂搜索结果，写一句最快'
+        : '不写也行，点「按字面来」直接开工';
       el.className = 'briefbar warn';
-      el.innerHTML = '<span class="bk">没搜到</span><span class="bv">「' + esc(pn) + '」是什么？</span>' +
+      el.innerHTML = '<span class="bk">' + bk + '</span><span class="bv">「' + esc(pn) + '」是什么？</span>' +
         '<button type="button" class="bl" id="briefEdit">我来说</button>' +
         '<button type="button" class="bl" id="briefRetry">再查一次</button>' +
         '<button type="button" class="bc" id="briefSkip">按字面来</button>' +
-        '<span class="bx">不写也行，点「按字面来」直接开工</span>';
+        '<span class="bx">' + bx + '</span>';
     } else if (g && unknown) {
       var m = g.match(/「([^」]{1,20})」/);
       el.className = 'briefbar warn';
@@ -1261,6 +1278,7 @@
       forgetName(nm);
       lookupTried = '';
       lookupNote = '';
+      lookupWhy = '';
       tryLookup(nm);
       return;
     }
@@ -1309,7 +1327,7 @@
     if (state.wheels && state.wheelsSeed === activeSeed()) { WHEELS = state.wheels; return; }
     var pn = pendingName();
     if (!nameGate()) {        // 名字不认识：先自己去查，查不到才问他
-      if (pn && !lookupBusy) setWheelStatus('没搜到「' + pn + '」。你说一句它是什么，或者点「按字面来」直接开工。');
+      if (pn && !lookupBusy) setWheelStatus(failTip(pn, lookupWhy));
       return;
     }
     state.wheels = null; state.wheelsSeed = '';
