@@ -2242,8 +2242,10 @@
       h.push('<div class="reel" data-i="' + i + '" data-lock="0">' +
         '<div class="rtop"><b>' + esc(W.k) + '</b><span class="rln">' + esc(W.n) + '</span>' +
         '<span class="rtools">' +
+        '<button type="button" class="lk one" data-one="' + i + '" hidden ' +
+        'title="只把这一格现在这条钉到墙上，不带上另外两格">留这条</button>' +
         '<button type="button" class="lk" data-lock="' + i + '" aria-pressed="false" ' +
-        'title="锁住这一格，只摇另外两个">锁</button></span></div>' +
+        'title="锁住这一格：接着摇的时候它不动">锁</button></span></div>' +
         '<div class="rwin"><div class="rstrip"></div></div></div>');
     });
     h.push('</div>');
@@ -2253,10 +2255,10 @@
       '<div class="sactl">' +
       '<button type="button" class="sbt" id="polishBtn">让模型写成一句</button>' +
       '<button type="button" class="sbt" id="sfxBtn">音效 ' + (SFX.on ? '开' : '关') + '</button>' +
-      '<span class="hint" id="slotHint">空格也能摇 · 摇到喜欢的点「留下来」，存完接着摇 · 中间那句点一下就能改字</span>' +
+      '<span class="hint" id="slotHint">空格也能摇 · 整句都要就点「留下来」；只要某一格，锁住它再点「留这条」 · 中间那句点一下能改字</span>' +
       '</div>' +
       '<div class="sactr">' +
-      '<button type="button" class="keep" id="keepBtn" title="留下来">留下来</button>' +
+      '<button type="button" class="keep" id="keepBtn" title="把三格拼成的这一整句留下来">留下来</button>' +
       '<button type="button" class="lever" id="lever" title="拉杆"><span class="lball"></span><span class="lstick"></span><span class="ltxt">摇一次</span></button>' +
       '</div>' +
       '</div>');
@@ -2312,11 +2314,14 @@
       var reel = $('qwrap').querySelector('.reel[data-i="' + i + '"]');
       if (!reel) continue;
       reel.dataset.lock = s.lock[i] ? '1' : '0';
-      var lk = reel.querySelector('.lk');
+      var lk = reel.querySelector('button[data-lock]');
       if (lk) {
         lk.setAttribute('aria-pressed', s.lock[i] ? 'true' : 'false');
         lk.textContent = s.lock[i] ? '锁住' : '锁';
       }
+      // 锁着这一格，才把它那条「留这条」露出来：锁 = 我要这条，别摇跑
+      var one = reel.querySelector('[data-one]');
+      if (one) one.hidden = !s.lock[i];
     }
 
     var line = $('sline');
@@ -2862,6 +2867,22 @@
     flash($('sline'), 'kept', 420);
     toast('钉到右边墙上了');
   }
+  // 只要某一格里的这一条：锁住它，点「留这条」。
+  // 「留下来」留的是三格拼成的一整句；很多人只想要其中一个，不该逼他连另外两个一起收。
+  function keepOne(i) {
+    var s = state.slot;
+    if (!s) return;
+    var W = WHEELS[i];
+    var item = W && W.bank[s.w[i]];
+    var t = item ? String(item.t || '').replace(/\s+/g, ' ').trim() : '';
+    if (!t) return toast('这一格还没定下来，先摇一下');
+    if (!addToWall(t, W.k)) return toast('这条已经在墙上了');
+    SFX.keep();
+    var reel = $('qwrap').querySelector('.reel[data-i="' + i + '"]');
+    flash(reel, 'kept', 420);
+    toast('只把「' + t.slice(0, 14) + (t.length > 14 ? '…' : '') + '」钉上去了');
+  }
+
   /* ---------- events ---------- */
   $('modelBtn').addEventListener('click', openModelModal);
   $('mCancel').addEventListener('click', function () { $('modelMask').classList.remove('on'); });
@@ -2950,6 +2971,9 @@
 
     var pp = closest('.ppart');
     if (pp) return togglePart(+pp.getAttribute('data-i'));
+
+    var one = closest('[data-one]');
+    if (one && state.slot) return keepOne(+one.getAttribute('data-one'));
 
     var lk = closest('[data-lock]');
     if (lk && state.slot) return toggleLock(+lk.dataset.lock);

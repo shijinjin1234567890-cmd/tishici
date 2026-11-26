@@ -184,6 +184,9 @@
        color:#5a5570;background:#ffffff;line-height:1.6}
   .rtop .lk:hover{border-color:#ff6ec7;color:#c44b96}
   .rtop .lk[aria-pressed="true"]{background:#0f9d58;border-color:#0f9d58;color:#fff}
+  /* 锁住之后才出现的「留这条」：锁 = 我要这条，那就得能单独把它拿走 */
+  .rtop .lk.one{border-color:#0f9d58;color:#0b7a44;background:#e6f7ee;letter-spacing:.06em}
+  .rtop .lk.one:hover{background:#0f9d58;border-color:#0f9d58;color:#fff}
   .rwin{height:108px;overflow:hidden;position:relative;background:#f7f5fd}
   .rwin:after{content:"";position:absolute;left:0;right:0;top:var(--pad,30px);height:48px;
        pointer-events:none;border-top:2px solid #0f9d58;border-bottom:2px solid #0f9d58;
