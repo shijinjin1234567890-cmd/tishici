@@ -11,6 +11,331 @@
    主题就没法自己决定恒深（墨夜）还是跟随系统（其余四套）。
    =========================================================================== */
 
+/* ===========================================================================
+   0. 基线手感（原本烤在三个页面 <style> 末尾的「主题层：纸感」）
+   这里只管形状、字号、间距、层级——颜色一律走下面的变量。
+   加新主题只需写一组变量；要换手感再补一小段覆盖，不必重写组件。
+   规则用 :where(html[data-page=x]) 限定，零特异性，与原先写在页面里时权重一致。
+   =========================================================================== */
+
+/* ---- 三页完全一致的部分，只写一次 ---- */
+::selection{background:var(--accent-soft);color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bar{background:color-mix(in srgb,var(--bg) 92%,transparent);border-bottom:1px solid var(--line2)}
+.brand{font-family:var(--serif);font-size:17px;font-weight:600;letter-spacing:.02em}
+.tag{border-radius:3px;font-size:10.5px;letter-spacing:.06em;padding:2px 6px;background:transparent}
+.pill{border-radius:4px;background:transparent}
+.panel{border-radius:8px;box-shadow:none;border-color:var(--line2)}
+.mask{background:rgba(20,18,15,.5)}
+.modal{border-radius:10px;box-shadow:0 30px 70px rgba(20,18,15,.3)}
+.mhead h3{font-family:var(--serif);font-size:19px;font-weight:600}
+html[data-scheme="dark"] .primary,html[data-scheme="dark"] .btn.primary{background:var(--accent-solid)}
+*{scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+::-webkit-scrollbar{width:11px;height:11px}
+::-webkit-scrollbar-thumb{background:var(--line2);border-radius:6px;border:3px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:var(--dim);border:3px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---- 只作用于 首页 index ---- */
+:where(html[data-page="index"]) body{font-size:15px;line-height:1.65}
+:where(html[data-page="index"]) .brand svg{color:var(--accent)}
+:where(html[data-page="index"]) .link{border-radius:4px;font-size:13px;letter-spacing:.01em}
+:where(html[data-page="index"]) .link:hover{background:var(--card)}
+/* 标题：衬线，字号拉开 */
+:where(html[data-page="index"]) .hero h1{font-family:var(--serif);font-size:34px;font-weight:600;line-height:1.34;letter-spacing:.01em;margin-bottom:12px}
+:where(html[data-page="index"]) .hero p{font-size:13.5px;line-height:1.75;max-width:640px}
+:where(html[data-page="index"]) .step{margin-top:30px}
+:where(html[data-page="index"]) .slabel{font-size:12.5px;letter-spacing:.06em;color:var(--dim)}
+:where(html[data-page="index"]) .num{border-radius:3px;width:19px;height:19px;font-size:10.5px;font-family:var(--mono)}
+/* 卡片：靠线分层，不靠影子 */
+:where(html[data-page="index"]) .grid{gap:9px}
+:where(html[data-page="index"]) .scene{border-radius:7px;box-shadow:none;padding:14px 13px 13px;background:var(--card);border-color:var(--line2)}
+:where(html[data-page="index"]) .scene:hover{border-color:var(--accent-line);background:var(--card2)}
+:where(html[data-page="index"]) .scene[aria-pressed="true"]{border-color:var(--accent-line);background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+:where(html[data-page="index"]) .scene .t{font-size:13.5px;font-weight:600;letter-spacing:0}
+:where(html[data-page="index"]) .scene .h{font-size:11.5px;line-height:1.5}
+:where(html[data-page="index"]) textarea#draft,
+:where(html[data-page="index"]) textarea#gDraft{font-size:15px;line-height:1.8;padding:17px;padding-right:56px}
+:where(html[data-page="index"]) .extra input{font-size:14px}
+:where(html[data-page="index"]) .mic{border-radius:50%;background:var(--card2);border-color:var(--line)}
+:where(html[data-page="index"]) .micinfo{border-radius:4px}
+/* 按钮：方一点，实色，不要发光 */
+:where(html[data-page="index"]) .btn{border-radius:5px;font-weight:600;letter-spacing:.01em;padding:10px 20px}
+:where(html[data-page="index"]) .primary{box-shadow:none;background:var(--accent)}
+:where(html[data-page="index"]) .primary:hover{filter:brightness(1.05)}
+:where(html[data-page="index"]) .primary:active{transform:translateY(1px)}
+:where(html[data-page="index"]) .ghost{border-radius:5px;background:transparent}
+:where(html[data-page="index"]) .ghost:hover{background:var(--card2)}
+:where(html[data-page="index"]) .kbd{font-family:var(--mono);font-size:10px;border-radius:3px;border-color:var(--line2)}
+/* 结果区：正文按长文排版，行距给足 */
+:where(html[data-page="index"]) .rhead{background:transparent;border-bottom:1px solid var(--line);font-size:12px;letter-spacing:.04em;padding:11px 17px}
+:where(html[data-page="index"]) .rhead .badge{border-radius:3px;background:transparent;font-size:10.5px;letter-spacing:.06em}
+:where(html[data-page="index"]) .rbody{padding:18px 17px}
+:where(html[data-page="index"]) #out{font-size:15px;line-height:1.9;letter-spacing:.01em}
+:where(html[data-page="index"]) #out .caret{width:2px;height:1.05em;border-radius:0}
+:where(html[data-page="index"]) .rfoot{background:transparent;border-top:1px solid var(--line);padding:12px 17px;gap:9px}
+:where(html[data-page="index"]) details.why summary{letter-spacing:.03em;font-size:12px}
+:where(html[data-page="index"]) .whylist li{font-size:12.5px;line-height:1.75}
+:where(html[data-page="index"]) .whylist li:before{width:3px;height:3px;border-radius:0;top:10px}
+:where(html[data-page="index"]) .chip{border-radius:4px;font-size:12.5px;background:transparent}
+:where(html[data-page="index"]) .chip:hover{background:var(--card2);color:var(--text)}
+:where(html[data-page="index"]) .refinebox input{border-radius:5px;background:var(--card2)}
+:where(html[data-page="index"]) .iconbtn{border-radius:5px}
+/* 先问后做 */
+:where(html[data-page="index"]) .clarify .q{border-radius:7px;background:var(--card)}
+:where(html[data-page="index"]) .clarify .q:hover{border-color:var(--line2)}
+:where(html[data-page="index"]) .qnum{border-radius:3px;font-family:var(--mono);font-size:11px}
+:where(html[data-page="index"]) .qwhy{font-size:12.5px;line-height:1.65}
+:where(html[data-page="index"]) .opt{border-radius:5px;background:transparent;font-size:13px;padding:7px 12px}
+:where(html[data-page="index"]) .opt:hover{background:var(--card2)}
+:where(html[data-page="index"]) .opt[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+:where(html[data-page="index"]) .qother input{border-radius:5px;background:var(--card2)}
+:where(html[data-page="index"]) .cfoot{background:transparent}
+:where(html[data-page="index"]) .modes{background:transparent;border-radius:6px;padding:3px;border-color:var(--line)}
+:where(html[data-page="index"]) .modes button{border-radius:4px;font-size:12.5px}
+:where(html[data-page="index"]) .modes button[aria-pressed="true"]{box-shadow:none}
+:where(html[data-page="index"]) .gchip{border-radius:4px;background:transparent}
+:where(html[data-page="index"]) .gsyntax{border-radius:5px;background:var(--card2);font-size:11.5px;line-height:1.7}
+:where(html[data-page="index"]) .pblock{border-radius:7px;background:var(--card)}
+:where(html[data-page="index"]) .phead{background:var(--card2);letter-spacing:.03em}
+:where(html[data-page="index"]) .guse{border-radius:5px;background:var(--card2)}
+:where(html[data-page="index"]) .field input,
+:where(html[data-page="index"]) .field select{border-radius:5px;background:var(--card)}
+:where(html[data-page="index"]) .field label{letter-spacing:.04em;font-size:12px}
+:where(html[data-page="index"]) .note{border-radius:5px}
+:where(html[data-page="index"]) .qcell,
+:where(html[data-page="index"]) .qpkg{border-radius:5px;background:var(--card)}
+:where(html[data-page="index"]) .qbig #qBig{font-family:var(--serif);font-weight:600}
+:where(html[data-page="index"]) .qbar{border-radius:2px}
+:where(html[data-page="index"]) .qbar i{border-radius:2px}
+:where(html[data-page="index"]) #qRaw{border-radius:5px;font-family:var(--mono);font-size:10.5px}
+:where(html[data-page="index"]) .drawer{border-left:1px solid var(--line2);box-shadow:-10px 0 40px rgba(20,18,15,.1)}
+:where(html[data-page="index"]) .dhead{font-family:var(--serif);font-size:15px}
+:where(html[data-page="index"]) .hitem{border-radius:5px}
+:where(html[data-page="index"]) .toast{background:var(--text);color:var(--bg);border-radius:5px;font-size:13px;box-shadow:0 10px 30px rgba(20,18,15,.22)}
+:where(html[data-page="index"]) .err{border-radius:0}
+:where(html[data-page="index"]) .err .fix{border-radius:4px}
+@media (max-width:620px){
+  :where(html[data-page="index"]) .hero h1{font-size:26px}
+  :where(html[data-page="index"]) .brand{font-size:15px}
+}
+:where(html[data-page="index"][data-scheme="dark"]) .num{background:var(--accent-solid);border-color:var(--accent-solid)}
+
+/* ---- 只作用于 脑洞页 brainstorm ---- */
+:where(html[data-page="brain"]) body{line-height:1.65}
+/* 背景光斑：紫青两团换成一点暖色晕，别抢纸面 */
+:where(html[data-page="brain"]) .blob{opacity:.5}
+:where(html[data-page="brain"]) .b1{background:radial-gradient(circle,rgba(168,58,43,.10),transparent 68%)}
+:where(html[data-page="brain"]) .b2{background:radial-gradient(circle,rgba(52,97,90,.09),transparent 68%)}
+:where(html[data-page="brain"]) .brand .mark{border-radius:3px;background:var(--accent)}
+:where(html[data-page="brain"]) .link{border-radius:4px}
+:where(html[data-page="brain"]) .hero{max-width:680px}
+:where(html[data-page="brain"]) .hero h1{font-family:var(--serif);font-size:36px;font-weight:600;line-height:1.32;letter-spacing:.01em}
+:where(html[data-page="brain"]) .hero h1 em{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:var(--accent);-webkit-text-fill-color:var(--accent)}
+:where(html[data-page="brain"]) .hero p{font-size:13.5px;line-height:1.85}
+@media (max-width:600px){
+  :where(html[data-page="brain"]) .hero h1{font-size:25px}
+}
+:where(html[data-page="brain"]) textarea#seed{font-size:15px;line-height:1.8}
+:where(html[data-page="brain"]) .btn{border-radius:5px;letter-spacing:.01em}
+:where(html[data-page="brain"]) .primary{box-shadow:none}
+:where(html[data-page="brain"]) .primary:hover{filter:brightness(1.05)}
+:where(html[data-page="brain"]) .primary:active{transform:translateY(1px)}
+:where(html[data-page="brain"]) .ghost{background:transparent}
+:where(html[data-page="brain"]) .seedbar{border-radius:5px}
+:where(html[data-page="brain"]) .sbt{border-radius:3px}
+:where(html[data-page="brain"]) .wild{border-radius:4px}
+:where(html[data-page="brain"]) .kbd{font-family:var(--mono);font-size:10px;border-radius:3px;border-color:var(--line2)}
+:where(html[data-page="brain"]) .roundhead .rt{font-size:12.5px;letter-spacing:.05em}
+:where(html[data-page="brain"]) .rnum{border-radius:2px;letter-spacing:.08em;padding:2px 6px}
+/* 机箱：粗墨线 + 硬投影，像油印，不像街机 */
+:where(html[data-page="brain"]) .slot{border:3px solid #241f1a;box-shadow:inset 0 0 0 3px #e3d9c6,0 5px 0 #241f1a}
+:where(html[data-page="brain"]) .slot:after{background:repeating-linear-gradient(0deg,rgba(36,31,26,.015) 0 2px,transparent 2px 4px)}
+:where(html[data-page="brain"]) .mach{gap:8px}
+:where(html[data-page="brain"]) .reel{border-width:2px}
+:where(html[data-page="brain"]) .rtop{border-bottom-width:2px}
+:where(html[data-page="brain"]) .rwin{background:#faf5e8}
+:where(html[data-page="brain"]) .rwin:after{border-width:2px}
+:where(html[data-page="brain"]) .ritem{font-size:12.5px}
+:where(html[data-page="brain"]) .sline{border-width:2px;border-radius:0}
+:where(html[data-page="brain"]) .wheelstat{border-width:2px;border-radius:0;font-size:12px}
+:where(html[data-page="brain"]) .marquee{height:9px;border-bottom-width:2px}
+:where(html[data-page="brain"]) .modes button{border-width:2px;box-shadow:0 2px 0 #241f1a}
+:where(html[data-page="brain"]) .modes button[aria-pressed="true"]{box-shadow:0 2px 0 #16120e}
+:where(html[data-page="brain"]) .modes button:active{box-shadow:0 1px 0 #241f1a}
+
+@keyframes pxspin{0%{box-shadow:inset 0 0 0 3px #e3d9c6,0 5px 0 #241f1a,0 0 0 3px #3f6b4a} 50%{box-shadow:inset 0 0 0 3px #e3d9c6,0 5px 0 #241f1a,0 0 0 3px #c0442e}}
+:where(html[data-page="brain"]) .shd .sbadge{background:var(--accent);color:#fdf5ef;border-radius:2px}
+:where(html[data-page="brain"]) .shd .sleft{font-family:var(--mono)}
+:where(html[data-page="brain"]) .briefbar{border-width:2px;border-radius:0}
+:where(html[data-page="brain"]) .aucbar .chip{border-width:2px;box-shadow:inset 0 0 0 2px #e3d9c6}
+:where(html[data-page="brain"]) .aucbar .chip b{font-family:var(--mono)}
+:where(html[data-page="brain"]) .lot{border-width:2px}
+:where(html[data-page="brain"]) .lot .ltag{box-shadow:0 2px 0 #c2a768;font-family:var(--mono)}
+:where(html[data-page="brain"]) .lot .lgo{box-shadow:0 2px 0 #97331f,0 0 0 2px #241f1a}
+:where(html[data-page="brain"]) .lot .lgo:active{box-shadow:0 1px 0 #97331f,0 0 0 2px #241f1a}
+:where(html[data-page="brain"]) .aucmsg{border-width:2px;border-radius:0}
+:where(html[data-page="brain"]) .ppart{border-width:2px}
+:where(html[data-page="brain"]) .ppart .pnum{border-width:2px;font-family:var(--mono)}
+:where(html[data-page="brain"]) .psplit{box-shadow:0 3px 0 #97331f,0 0 0 2px #241f1a}
+:where(html[data-page="brain"]) .pparts.empty{border-width:2px}
+/* 想法墙：便签纸，小圆角，别像 App 卡片 */
+:where(html[data-page="brain"]) .wall{border-radius:8px;box-shadow:none;border-color:var(--line2)}
+:where(html[data-page="brain"]) .whead{background:transparent;border-bottom:1px solid var(--line);font-size:12px;letter-spacing:.04em}
+:where(html[data-page="brain"]) .whead .cnt{border-radius:2px;font-family:var(--mono);background:transparent}
+:where(html[data-page="brain"]) .spark{border-radius:4px}
+:where(html[data-page="brain"]) .spark:hover{filter:none;box-shadow:inset 0 0 0 1px var(--spark-line)}
+:where(html[data-page="brain"]) .spark .sact,
+:where(html[data-page="brain"]) .spark .sgo{border-radius:3px}
+:where(html[data-page="brain"]) .wfoot{background:transparent}
+:where(html[data-page="brain"]) .whint{font-size:10.5px}
+:where(html[data-page="brain"]) .result .rhead{background:transparent;border-bottom:1px solid var(--line);font-size:12px;letter-spacing:.04em}
+:where(html[data-page="brain"]) .result .rhead .badge{border-radius:2px;background:transparent;letter-spacing:.06em}
+:where(html[data-page="brain"]) #out{font-size:15px;line-height:1.9}
+:where(html[data-page="brain"]) #out .caret{width:2px;height:1.05em;border-radius:0}
+:where(html[data-page="brain"]) .rfoot{background:transparent}
+:where(html[data-page="brain"]) .field input,
+:where(html[data-page="brain"]) .field select{border-radius:5px;background:var(--card)}
+:where(html[data-page="brain"]) .field label{letter-spacing:.04em}
+:where(html[data-page="brain"]) details.kb{border-radius:5px}
+:where(html[data-page="brain"]) .toast{border-radius:5px;box-shadow:0 10px 30px rgba(20,18,15,.22)}
+/* 暗色：机箱不能是一整块亮白，压成暗房里的牛皮纸 */
+:where(html[data-page="brain"][data-scheme="dark"]) .slot{background:#1e1b17;border-color:#0b0907;box-shadow:inset 0 0 0 3px #3a3227,0 5px 0 #0b0907}
+:where(html[data-page="brain"][data-scheme="dark"]) .slot:after{background:repeating-linear-gradient(0deg,rgba(255,255,255,.02) 0 2px,transparent 2px 4px)}
+:where(html[data-page="brain"][data-scheme="dark"]) .reel{background:#262119;border-color:#3d3529}
+:where(html[data-page="brain"][data-scheme="dark"]) .reel[data-lock="1"]{background:#1e2a20;border-color:#3f6b4a;box-shadow:0 0 0 2px #0b0907}
+:where(html[data-page="brain"][data-scheme="dark"]) .rtop{background:#2b2620;border-bottom-color:#3d3529}
+:where(html[data-page="brain"][data-scheme="dark"]) .rtop b{color:#eae4d9}
+:where(html[data-page="brain"][data-scheme="dark"]) .rtop .rln{color:#a29a8d}
+:where(html[data-page="brain"][data-scheme="dark"]) .rtop .lk{background:#262119;border-color:#3d3529;color:#c9c0b1}
+:where(html[data-page="brain"][data-scheme="dark"]) .rtop .lk.one{background:#1e2a20;border-color:#3f6b4a;color:#8fc39c}
+:where(html[data-page="brain"][data-scheme="dark"]) .rwin{background:#191613}
+:where(html[data-page="brain"][data-scheme="dark"]) .ritem{color:#eae4d9}
+:where(html[data-page="brain"][data-scheme="dark"]) .sline{background:#2a2416;border-color:#4a3f26;color:#f0e2bd}
+:where(html[data-page="brain"][data-scheme="dark"]) .sline.empty{background:#191613;border-color:#3d3529;color:#a29a8d}
+:where(html[data-page="brain"][data-scheme="dark"]) .wheelstat{background:#1b2422;border-color:#2f4a45;color:#b7d3cc}
+:where(html[data-page="brain"][data-scheme="dark"]) .marquee{background-color:#2b2620}
+:where(html[data-page="brain"][data-scheme="dark"]) .modes button{background:#262119;border-color:#0b0907;color:#c9c0b1;box-shadow:0 2px 0 #0b0907}
+:where(html[data-page="brain"][data-scheme="dark"]) .modes button b{color:#eae4d9}
+:where(html[data-page="brain"][data-scheme="dark"]) .modes button i{color:#a29a8d}
+:where(html[data-page="brain"][data-scheme="dark"]) .modes button[aria-pressed="true"]{background:#2b2620;box-shadow:inset 0 0 0 2px #c0442e,0 2px 0 #0b0907}
+:where(html[data-page="brain"][data-scheme="dark"]) .modes button[aria-pressed="true"] b{color:#e6a08c}
+:where(html[data-page="brain"][data-scheme="dark"]) .modes button[aria-pressed="true"] i{color:#a29a8d}
+:where(html[data-page="brain"][data-scheme="dark"]) .modes button:hover:not([aria-pressed="true"]){background:#2e2820}
+:where(html[data-page="brain"][data-scheme="dark"]) .briefbar{background:#221d18;border-color:#3d3529}
+:where(html[data-page="brain"][data-scheme="dark"]) .briefbar .bv{color:#d9d2c5}
+:where(html[data-page="brain"][data-scheme="dark"]) .briefbar .bv em{color:#e6a08c}
+:where(html[data-page="brain"][data-scheme="dark"]) .briefbar .bw{color:#a29a8d}
+:where(html[data-page="brain"][data-scheme="dark"]) .briefbar .bk,
+:where(html[data-page="brain"][data-scheme="dark"]) .briefbar .bx{color:#a29a8d}
+:where(html[data-page="brain"][data-scheme="dark"]) .briefbar .bl{color:#b7d3cc}
+:where(html[data-page="brain"][data-scheme="dark"]) .briefbar input{background:#191613;border-color:#0b0907;color:#eae4d9}
+:where(html[data-page="brain"][data-scheme="dark"]) .briefbar .bs{background:#eae4d9;color:#1c1917}
+:where(html[data-page="brain"][data-scheme="dark"]) .briefbar .bc{background:#262119;border-color:#3d3529;color:#c9c0b1}
+:where(html[data-page="brain"][data-scheme="dark"]) .briefbar.warn{background:#2e1e18;border-color:#6b3a2c}
+:where(html[data-page="brain"][data-scheme="dark"]) .briefbar.warn .bv{color:#f0bfae}
+:where(html[data-page="brain"][data-scheme="dark"]) .aucbar .chip{background:#262119;border-color:#0b0907;box-shadow:inset 0 0 0 2px #3a3227}
+:where(html[data-page="brain"][data-scheme="dark"]) .aucbar .chip b{color:#eae4d9}
+:where(html[data-page="brain"][data-scheme="dark"]) .aucbar .chip .cl{color:#a29a8d}
+:where(html[data-page="brain"][data-scheme="dark"]) .aucbar .chip.money b{color:#b7d3cc}
+:where(html[data-page="brain"][data-scheme="dark"]) .aucbar .chip.low{background:#2e1c1a;border-color:#8c2e21}
+:where(html[data-page="brain"][data-scheme="dark"]) .lot{background:#262119;border-color:#3d3529}
+:where(html[data-page="brain"][data-scheme="dark"]) .lot .ltxt{color:#eae4d9}
+:where(html[data-page="brain"][data-scheme="dark"]) .lot .ltag{background:#3a2f16;border-color:#0b0907;color:#f0e2bd;box-shadow:0 2px 0 #584a25}
+:where(html[data-page="brain"][data-scheme="dark"]) .lot .lpass{background:#262119;border-color:#3d3529;color:#c9c0b1}
+:where(html[data-page="brain"][data-scheme="dark"]) .aucmsg{background:#191613;color:#a29a8d}
+:where(html[data-page="brain"][data-scheme="dark"]) .ppart{background:#262119;border-color:#3d3529}
+:where(html[data-page="brain"][data-scheme="dark"]) .ppart .ptx{color:#eae4d9}
+:where(html[data-page="brain"][data-scheme="dark"]) .ppart .pnum{background:#332c22;border-color:#0b0907;color:#eae4d9}
+:where(html[data-page="brain"][data-scheme="dark"]) .ppart .pst{background:#262119;border-color:#0b0907;color:#c9c0b1}
+:where(html[data-page="brain"][data-scheme="dark"]) .ppart[data-drop="1"]{background:#241a16;border-color:#4a2f26}
+:where(html[data-page="brain"][data-scheme="dark"]) .pparts.empty{background:#191613;color:#a29a8d}
+:where(html[data-page="brain"][data-scheme="dark"]) .part .pintro{color:#b8b0a2}
+:where(html[data-page="brain"][data-scheme="dark"]) .part .pintro b{color:#eae4d9}
+:where(html[data-page="brain"][data-scheme="dark"]) .slot .sbt,
+:where(html[data-page="brain"][data-scheme="dark"]) .part .sbt,
+:where(html[data-page="brain"][data-scheme="dark"]) .aucfoot .sbt{background:#262119;border-color:#3d3529;color:#c9c0b1}
+:where(html[data-page="brain"][data-scheme="dark"]) .slot .hint,
+:where(html[data-page="brain"][data-scheme="dark"]) .auct .hint,
+:where(html[data-page="brain"][data-scheme="dark"]) .part .hint{color:#a29a8d}
+:where(html[data-page="brain"][data-scheme="dark"]) .shd .sseed{color:#b8b0a2}
+:where(html[data-page="brain"][data-scheme="dark"]) .shd .sleft{color:#a29a8d}
+:where(html[data-page="brain"][data-scheme="dark"]) .aucfoot .hint{color:#a29a8d}
+:where(html[data-page="brain"][data-scheme="dark"]) .rnum{background:var(--accent-solid)}
+
+/* ---- 只作用于 竞技台 arena ---- */
+:where(html[data-page="arena"]) body{line-height:1.65}
+:where(html[data-page="arena"]) .link{border-radius:4px}
+:where(html[data-page="arena"]) .hero h1{font-family:var(--serif);font-size:33px;font-weight:600;line-height:1.34;letter-spacing:.01em;margin-bottom:12px}
+:where(html[data-page="arena"]) .hero p{font-size:13.5px;line-height:1.75}
+@media (max-width:620px){
+  :where(html[data-page="arena"]) .hero h1{font-size:25px}
+}
+:where(html[data-page="arena"]) .step{margin-top:30px}
+:where(html[data-page="arena"]) .slabel{font-size:12.5px;letter-spacing:.06em}
+:where(html[data-page="arena"]) .num{border-radius:3px;width:19px;height:19px;font-family:var(--mono);font-size:10.5px;background:var(--accent);color:#fff;border-color:var(--accent)}
+:where(html[data-page="arena"]) textarea#idea{font-size:15px;line-height:1.8}
+:where(html[data-page="arena"]) .extra input{font-size:13.5px}
+:where(html[data-page="arena"]) .modes button{border-radius:6px;background:var(--card);border-color:var(--line2)}
+:where(html[data-page="arena"]) .modes button[aria-pressed="true"]{border-color:var(--accent-line);background:var(--card);box-shadow:inset 3px 0 0 var(--accent)}
+:where(html[data-page="arena"]) .modes button.malt{border-radius:6px}
+:where(html[data-page="arena"]) .usecase{border-radius:5px;background:transparent}
+:where(html[data-page="arena"]) .usecase button{border-radius:4px}
+:where(html[data-page="arena"]) .usecase button[aria-pressed="true"]{box-shadow:none;background:var(--card)}
+:where(html[data-page="arena"]) .seg{border-radius:5px;background:transparent}
+:where(html[data-page="arena"]) .seg button{border-radius:4px}
+:where(html[data-page="arena"]) .seg button[aria-pressed="true"]{box-shadow:none}
+:where(html[data-page="arena"]) .btn{border-radius:5px;padding:10px 20px;letter-spacing:.01em}
+:where(html[data-page="arena"]) .btn.primary{box-shadow:none}
+:where(html[data-page="arena"]) .btn.primary:active{transform:translateY(1px)}
+:where(html[data-page="arena"]) .btn.ghost{background:transparent}
+:where(html[data-page="arena"]) .btn.ghost:hover{background:var(--card2)}
+:where(html[data-page="arena"]) .btn.sm{border-radius:4px}
+:where(html[data-page="arena"]) .pickwrap{border-radius:8px;padding:14px}
+:where(html[data-page="arena"]) .pcard{border-radius:6px}
+:where(html[data-page="arena"]) .pcard.top{box-shadow:inset 3px 0 0 var(--accent)}
+:where(html[data-page="arena"]) .pbadge{border-radius:3px}
+:where(html[data-page="arena"]) .ptags span{border-radius:3px}
+:where(html[data-page="arena"]) .lbar{margin:28px 0 11px}
+:where(html[data-page="arena"]) .lanes{gap:10px}
+:where(html[data-page="arena"]) .lane{border-radius:8px;box-shadow:none;border-color:var(--line2)}
+:where(html[data-page="arena"]) .lane.won{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+:where(html[data-page="arena"]) .lhead{background:transparent;border-bottom:1px solid var(--line);padding:10px}
+:where(html[data-page="arena"]) .lnum{font-family:var(--mono);font-size:10.5px}
+:where(html[data-page="arena"]) .lmodel{font-size:12.5px;letter-spacing:0}
+:where(html[data-page="arena"]) .lout{font-size:13px;line-height:1.8;padding:13px}
+:where(html[data-page="arena"]) .lfoot{background:transparent}
+:where(html[data-page="arena"]) .lqbar{background:transparent}
+:where(html[data-page="arena"]) .qpill{border-radius:3px;font-family:var(--mono)}
+:where(html[data-page="arena"]) .lcfg{background:transparent}
+:where(html[data-page="arena"]) .lcfg select,
+:where(html[data-page="arena"]) .lcfg input{border-radius:4px;background:var(--card)}
+:where(html[data-page="arena"]) .lscore{background:transparent}
+:where(html[data-page="arena"]) .dotb{border-radius:3px;border-color:var(--line2)}
+:where(html[data-page="arena"]) .dotb.on{background:var(--accent);border-color:var(--accent)}
+:where(html[data-page="arena"]) .rankbox{border-radius:8px;box-shadow:none;border-color:var(--line2)}
+:where(html[data-page="arena"]) .rpos,
+:where(html[data-page="arena"]) .rscore,
+:where(html[data-page="arena"]) .rmeta,
+:where(html[data-page="arena"]) .htime{font-family:var(--mono)}
+:where(html[data-page="arena"]) .rtrack{height:6px;border-radius:2px}
+:where(html[data-page="arena"]) .rbar{height:6px;border-radius:2px;opacity:.9}
+:where(html[data-page="arena"]) .verdict{border-radius:5px;background:var(--card);border-color:var(--line2);border-left:2px solid var(--accent)}
+:where(html[data-page="arena"]) .verdict.done{background:var(--card2);border-left-color:var(--line2)}
+:where(html[data-page="arena"]) .hitem{border-radius:7px;box-shadow:none;border-color:var(--line2)}
+:where(html[data-page="arena"]) .huse{border-radius:3px}
+:where(html[data-page="arena"]) .htext{border-radius:5px;font-size:12.5px;line-height:1.8}
+:where(html[data-page="arena"]) .hempty{border-radius:7px}
+:where(html[data-page="arena"]) #qBig{font-family:var(--serif);font-weight:600}
+:where(html[data-page="arena"]) .qcell,
+:where(html[data-page="arena"]) .qpkg{border-radius:5px;background:var(--card)}
+:where(html[data-page="arena"]) .qmeter{border-radius:2px}
+:where(html[data-page="arena"]) .qmeter i{border-radius:2px}
+:where(html[data-page="arena"]) #qRaw{border-radius:5px;font-family:var(--mono);font-size:10.5px}
+:where(html[data-page="arena"]) details.kb{border-radius:5px}
+:where(html[data-page="arena"]) #toast{background:var(--text);color:var(--bg);border-radius:5px}
+:where(html[data-page="arena"][data-scheme="dark"]) .num{background:var(--accent-solid);border-color:var(--accent-solid)}
+
 /* ---------- 1. 纸感：暖白纸 + 宋体 + 朱红（默认） ---------- */
 html[data-theme="paper"]{
   --bg:#f6f3ec; --card:#fffdf7; --card2:#faf7ee; --text:#1c1917; --dim:#5f594f;
