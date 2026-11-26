@@ -342,7 +342,7 @@
     </button>
     <button class="link" id="histBtn">历史</button>
     <a class="link" href="/arena" title="同一句话，三个模型各写一版，并排比谁写得好">竞技台</a>
-    <a class="link" href="/brainstorm" title="没想法的时候来这儿，用 7 个镜头把可能性炸开">脑洞</a>
+    <a class="link" href="/brainstorm" title="没想法的时候来这儿，摇三个轮子，把可能性撞出来">脑洞</a>
   </div>
 </div>
 
@@ -545,6 +545,32 @@
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
   })();
 
+
+  /* ---------- 从脑洞的想法墙接住一句起点 ---------- */
+  // 阶段 0：只认 ?seed=，填进草稿框、把光标放到末尾，其余一概不动。
+  (function takeSeed() {
+    var m = /[?&]seed=([^&#]*)/.exec(location.search || '');
+    if (!m) return;
+    var txt = '';
+    try { txt = decodeURIComponent(m[1].replace(/\+/g, ' ')); } catch (e) { return; }
+    txt = txt.replace(/\s+/g, ' ').trim();
+    if (!txt) return;
+    var d = $('draft');
+    if (!d) return;
+    d.value = txt;
+    window.__seedIn = true;                   // 从墙上来的人，别再被别的引导提示顶掉
+    window.__seedInText = txt;                // 记下原句：还是这句就跳过追问，改了才恢复
+    try { history.replaceState(null, '', location.pathname); } catch (e) { /* ignore */ }
+    setTimeout(function () {
+      // 墙上带来的多半是个点子，不是「解释概念」；套错模板会写出完全不对的东西
+      var plan = document.querySelector('.scene[data-id="plan"]');
+      if (plan) plan.click();
+      d.focus();
+      try { d.setSelectionRange(txt.length, txt.length); } catch (e) { /* ignore */ }
+      try { d.scrollIntoView({ block: 'center' }); } catch (e) { /* ignore */ }
+      toast('想法带来了，场景先放「做计划 / 其它」，不合适就点别的');
+    }, 150);
+  })();
 
   var ICONS = {
     bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.4.3.5.7.5 1.1v.5h6v-.5c0-.4.1-.8.5-1.1A6 6 0 0 0 12 3z"/>',
@@ -2144,6 +2170,7 @@
             '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>' +
             '复制提示词</button>' +
           '<button class="btn ghost" id="retryBtn">换一个版本</button>' +
+          '<button class="btn ghost" id="toArenaBtn" title="这句话同时交给三个模型写，并排看谁写得好">去比稿</button>' +
           '<button class="btn ghost" id="saveBtn">存起来</button>' +
         '</div>' +
       '</div>' +
@@ -2170,6 +2197,7 @@
       clipboard(state.lastPrompt).then(function () { toast('已复制，去粘给 AI 吧'); },
         function () { toast('复制失败，请手动选中文字'); });
     });
+    $('toArenaBtn').addEventListener('click', function () { goWith('/arena', state.lastPrompt); });
     $('retryBtn').addEventListener('click', function () { run(true); });
     $('saveBtn').addEventListener('click', function () { saveHistory(true); });
     $('refineBtn').addEventListener('click', function () { refine($('refineInput').value); });
@@ -2206,6 +2234,18 @@
   }
 
   /* ---------- main flow ---------- */
+  // 把一段话交给另一个页面。太长就不塞地址栏了，免得被截断
+  function goWith(path, txt) {
+    txt = String(txt || '').replace(/^\s+|\s+$/g, '');
+    if (!txt) return toast('还没有能带走的东西');
+    if (txt.length > 900) {
+      try { sessionStorage.setItem('po:handoff', txt); } catch (e) { /* ignore */ }
+      location.href = path;
+    } else {
+      location.href = path + '?seed=' + encodeURIComponent(txt);
+    }
+  }
+
   function startFlow() {
     if (state.busy) return;
     if (!state.model) { openModelModal(); return toast('先接一个模型'); }
@@ -2213,6 +2253,8 @@
     if (!draft) { $('draft').focus(); return toast('先把你的草稿粘进来'); }
 
     var c = state.clarify || { draft: '', questions: [], answers: [] };
+    // 从脑洞带着点子来的：那句是他自己挑的，别再弹「问你 7 件事」
+    if (window.__seedInText && draft === window.__seedInText) return run(false);
     if (!state.askEnabled) return run(false);
     if (c.draft === draft && c.questions.length) return run(false);   // 这份草稿已经问过，直接生成
     askThenShow(draft);
@@ -2927,8 +2969,10 @@
     // 打开页面顺手把余额对一下，10 分钟内不重复查
     if (state.model && quotaProv()) setTimeout(function () { loadQuota(false); }, 900);
     if (window.__imported && state.model) { toast('旧版的 Key 和历史已经搬过来了'); return; }
-    if (!state.model) setTimeout(function () { toast('第一次用选「智谱」（免费）；换过地址就点模型→搬旧版配置'); }, 700);
-    else if (state.model.fromFull) toast('已自动用上你之前配的模型');
+    if (!window.__seedIn) {
+      if (!state.model) setTimeout(function () { toast('第一次用选「智谱」（免费）；换过地址就点模型→搬旧版配置'); }, 700);
+      else if (state.model.fromFull) toast('已自动用上你之前配的模型');
+    }
   });
 })();
 </script>
