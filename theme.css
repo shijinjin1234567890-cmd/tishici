@@ -157,12 +157,33 @@ html[data-scheme="dark"] .primary,html[data-scheme="dark"] .btn.primary{backgrou
 :where(html[data-page="brain"]) .roundhead .rt{font-size:12.5px;letter-spacing:.05em}
 :where(html[data-page="brain"]) .rnum{border-radius:2px;letter-spacing:.08em;padding:2px 6px}
 /* 机箱：粗墨线 + 硬投影，像油印，不像街机 */
-:where(html[data-page="brain"]) .slot{border:3px solid #241f1a;box-shadow:inset 0 0 0 3px #e3d9c6,0 5px 0 #241f1a}
+:where(html[data-page="brain"]) .slot{
+  border:3px solid #241f1a;
+  box-shadow:
+    inset 0 1px 0 #fffdf7,
+    inset 0 0 0 3px #e3d9c6,
+    inset 0 -12px 16px -10px rgba(36,31,26,.20),
+    0 5px 0 #241f1a,
+    0 8px 0 #1a1611,
+    0 20px 28px -12px rgba(36,31,26,.48);
+}
 :where(html[data-page="brain"]) .slot:after{background:repeating-linear-gradient(0deg,rgba(36,31,26,.015) 0 2px,transparent 2px 4px)}
 :where(html[data-page="brain"]) .mach{gap:8px}
 :where(html[data-page="brain"]) .reel{border-width:2px}
 :where(html[data-page="brain"]) .rtop{border-bottom-width:2px}
-:where(html[data-page="brain"]) .rwin{background:#faf5e8}
+:where(html[data-page="brain"]) .rwin{
+  background:#faf5e8;
+  /* 卷轴窗做成"凹进去"的：上下各一道内阴影，字才有沉在里面的感觉 */
+  box-shadow:
+    inset 0 14px 18px -12px rgba(36,31,26,.40),
+    inset 0 -14px 18px -12px rgba(36,31,26,.40),
+    inset 0 0 0 1px rgba(36,31,26,.10);
+}
+:where(html[data-page="brain"]) .rwin:before{
+  /* 玻璃罩上的一道斜高光，位置固定在左上，不随卷轴滚动 */
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(150deg,rgba(255,255,255,.30) 0%,rgba(255,255,255,.10) 22%,rgba(255,255,255,0) 38%);
+}
 :where(html[data-page="brain"]) .rwin:after{border-width:2px}
 :where(html[data-page="brain"]) .ritem{font-size:12.5px}
 :where(html[data-page="brain"]) .sline{border-width:2px;border-radius:0}
@@ -171,6 +192,105 @@ html[data-scheme="dark"] .primary,html[data-scheme="dark"] .btn.primary{backgrou
 :where(html[data-page="brain"]) .modes button{border-width:2px;box-shadow:0 2px 0 #241f1a}
 :where(html[data-page="brain"]) .modes button[aria-pressed="true"]{box-shadow:0 2px 0 #16120e}
 :where(html[data-page="brain"]) .modes button:active{box-shadow:0 1px 0 #241f1a}
+
+/* ---- 拉杆：靠四层拼立体感（投影 / 圆柱杆 / 金属底座 / 球头），球头跟着 --accent 走 ----
+   几何：轴心在底座中心 (32,71)，杆往外斜 14°，球头沿半径 48 的弧线偏出去。
+   所以球和杆各自写死一份偏移量，改角度时两者要一起算，别只改一边。 */
+:where(html[data-page="brain"]) .lever{
+  position:relative;width:64px;height:94px;padding:0;border:0;background:transparent;box-shadow:none;
+  display:block;flex:none;animation:none;cursor:pointer;
+}
+:where(html[data-page="brain"]) .lever::before{
+  /* 落在机箱上的投影：光从左上来，所以影子偏右下 */
+  content:"";position:absolute;left:0;right:-4px;bottom:9px;height:15px;border-radius:50%;
+  background:radial-gradient(ellipse at 58% 50%,rgba(36,31,26,.32),rgba(36,31,26,0) 72%);
+  filter:blur(2.5px);z-index:0;
+}
+:where(html[data-page="brain"]) .lever::after{
+  /* 金属底座：上面亮、下面收暗，再压一条落地边，让它贴在机箱上而不是浮着 */
+  content:"";position:absolute;left:50%;bottom:15px;width:44px;height:16px;
+  transform:translateX(-50%);border-radius:5px;z-index:3;
+  background:linear-gradient(180deg,#fffdf7 0%,#f4ead8 16%,#d4c5ab 46%,#a3947c 74%,#6b6051 100%);
+  box-shadow:
+    0 0 0 2px #241f1a,
+    inset 0 2px 1px rgba(255,255,255,.95),
+    inset 0 -5px 8px rgba(0,0,0,.34),
+    0 3px 0 #4a4238,
+    0 7px 11px -5px rgba(36,31,26,.55);
+}
+:where(html[data-page="brain"]) .lever .lstick{
+  /* 圆柱杆：左边缘压暗→左中高光→右半漫反射→右边缘压暗，纵向再加一道底部积影 */
+  position:absolute;top:22px;left:50%;width:10px;height:40px;z-index:2;
+  transform:translate(calc(-50% + 4px)) rotate(14deg);transform-origin:50% 100%;
+  border-radius:5px 5px 3px 3px;
+  background:linear-gradient(90deg,
+    #574c42 0%,#9b8c79 9%,#f4ecdc 28%,#fffdf7 39%,#dbcbb4 66%,#8e8170 86%,#574c42 100%);
+  box-shadow:0 0 0 2px #241f1a,inset 0 -9px 9px -6px rgba(0,0,0,.55);
+}
+:where(html[data-page="brain"]) .lever .lstick::before{
+  /* 卡箍：把杆和底座咬合起来，缺了这一圈，杆子就像插在一块浮着的金属片上 */
+  content:"";position:absolute;left:-5px;right:-5px;bottom:-2px;height:10px;border-radius:4px;
+  background:linear-gradient(180deg,#fffdf7 0%,#eae0cc 30%,#bfb096 62%,#857964 100%);
+  box-shadow:
+    0 0 0 2px #241f1a,
+    inset 0 1px 0 rgba(255,255,255,.9),
+    inset 0 -3px 5px rgba(0,0,0,.35);
+}
+:where(html[data-page="brain"]) .lever .lball{
+  /* 球头：径向渐变定大面 + 双向内阴影定体积 + 墨线定轮廓 */
+  position:absolute;top:0;left:50%;width:30px;height:30px;border-radius:50%;
+  transform:translate(calc(-50% + 12px),9px);z-index:4;
+  transition:transform .11s cubic-bezier(.3,.9,.3,1);
+  background:radial-gradient(circle at 34% 26%,
+    color-mix(in srgb,var(--accent) 36%,#fff) 0%,
+    var(--accent) 31%,
+    color-mix(in srgb,var(--accent) 74%,#000) 71%,
+    color-mix(in srgb,var(--accent) 50%,#000) 100%);
+  box-shadow:
+    inset -6px -8px 12px rgba(0,0,0,.40),
+    inset 3px 4px 9px rgba(255,255,255,.42),
+    0 0 0 2px #241f1a,
+    0 7px 12px -3px rgba(36,31,26,.40);
+  animation:ballglow 2.2s ease-in-out infinite;
+}
+:where(html[data-page="brain"]) .lever .lball::before{
+  /* 锐高光点：球面最有说服力的一笔 */
+  content:"";position:absolute;left:22%;top:15%;width:8px;height:6px;border-radius:50%;
+  background:radial-gradient(ellipse at 42% 42%,#fff 0%,rgba(255,255,255,.8) 38%,rgba(255,255,255,0) 72%);
+  transform:rotate(-24deg);
+}
+:where(html[data-page="brain"]) .lever .lball::after{
+  /* 底部反光：把下半球"托"起来，否则像贴纸 */
+  content:"";position:absolute;left:20%;right:20%;bottom:7%;height:24%;border-radius:50%;
+  background:radial-gradient(ellipse at 50% 100%,rgba(255,232,214,.55),rgba(255,232,214,0) 72%);
+}
+:where(html[data-page="brain"]) .lever .ltxt{
+  position:absolute;left:0;right:0;bottom:0;text-align:center;
+  font-size:11px;font-weight:800;line-height:1.15;letter-spacing:.04em;
+  color:#241f1a;white-space:nowrap;z-index:5;
+}
+:where(html[data-page="brain"]) .lever:hover:not(:disabled) .lball{transform:translate(calc(-50% + 12px),7px) scale(1.03)}
+:where(html[data-page="brain"]) .lever:active:not(:disabled) .lball{transform:translate(calc(-50% + 17px),4px) scale(.97)}
+:where(html[data-page="brain"]) .lever:active:not(:disabled) .lstick{
+  transform:translate(calc(-50% + 4px)) rotate(24deg);transform-origin:50% 100%;
+}
+/* 不可拉时不整体降透明度（那会把立体感也抹平），换成"金属球头冷着" */
+:where(html[data-page="brain"]) .lever:disabled{cursor:not-allowed}
+:where(html[data-page="brain"]) .lever:disabled .lball{
+  background:radial-gradient(circle at 34% 26%,#fdfaf4 0%,#dbd3c3 30%,#aba18f 72%,#7c7365 100%);
+  animation:none;
+  box-shadow:
+    inset -6px -8px 12px rgba(0,0,0,.32),
+    inset 3px 4px 9px rgba(255,255,255,.58),
+    0 0 0 2px #241f1a,
+    0 7px 12px -3px rgba(36,31,26,.28);
+}
+:where(html[data-page="brain"]) .lever:disabled .lball::after{opacity:.35}
+:where(html[data-page="brain"]) .lever:disabled .ltxt{color:#8b8377}
+@keyframes ballglow{
+  0%,100%{filter:drop-shadow(0 0 0 rgba(36,31,26,0))}
+  50%{filter:drop-shadow(0 0 8px color-mix(in srgb,var(--accent) 62%,transparent))}
+}
 
 @keyframes pxspin{0%{box-shadow:inset 0 0 0 3px #e3d9c6,0 5px 0 #241f1a,0 0 0 3px #3f6b4a} 50%{box-shadow:inset 0 0 0 3px #e3d9c6,0 5px 0 #241f1a,0 0 0 3px #c0442e}}
 :where(html[data-page="brain"]) .shd .sbadge{background:var(--accent);color:#fdf5ef;border-radius:2px}
@@ -270,6 +390,64 @@ html[data-scheme="dark"] .primary,html[data-scheme="dark"] .btn.primary{backgrou
 :where(html[data-page="brain"][data-scheme="dark"]) .shd .sleft{color:#a29a8d}
 :where(html[data-page="brain"][data-scheme="dark"]) .aucfoot .hint{color:#a29a8d}
 :where(html[data-page="brain"][data-scheme="dark"]) .rnum{background:var(--accent-solid)}
+/* 深色下金属要收成枪灰，否则亮奶油色在暗底上像块塑料；标签也得翻成浅色 */
+:where(html[data-page="brain"][data-scheme="dark"]) .lever::before{
+  background:radial-gradient(ellipse at 58% 50%,rgba(0,0,0,.55),rgba(0,0,0,0) 72%);
+}
+:where(html[data-page="brain"][data-scheme="dark"]) .lever::after{
+  background:linear-gradient(180deg,#6b6154 0%,#544c42 18%,#3e382f 50%,#2b2620 78%,#1b1815 100%);
+  box-shadow:
+    0 0 0 2px #0b0907,
+    inset 0 1px 0 rgba(255,255,255,.20),
+    inset 0 -5px 8px rgba(0,0,0,.55),
+    0 3px 0 #0b0907,
+    0 7px 11px -5px rgba(0,0,0,.75);
+}
+:where(html[data-page="brain"][data-scheme="dark"]) .lever .lstick{
+  background:linear-gradient(90deg,
+    #14110e 0%,#372f27 10%,#8a8073 28%,#b0a595 40%,#585045 68%,#302a23 88%,#13110e 100%);
+  box-shadow:0 0 0 2px #0b0907,inset 0 -9px 9px -6px rgba(0,0,0,.7);
+}
+:where(html[data-page="brain"][data-scheme="dark"]) .lever .lstick::before{
+  background:linear-gradient(180deg,#7a7062 0%,#5a5247 32%,#403931 64%,#28231d 100%);
+  box-shadow:
+    0 0 0 2px #0b0907,
+    inset 0 1px 0 rgba(255,255,255,.16),
+    inset 0 -3px 5px rgba(0,0,0,.55);
+}
+:where(html[data-page="brain"][data-scheme="dark"]) .lever .ltxt{color:#d9d2c5}
+:where(html[data-page="brain"][data-scheme="dark"]) .lever:disabled .lball{
+  background:radial-gradient(circle at 34% 26%,#6f675c 0%,#4e473e 32%,#37312a 72%,#221e19 100%);
+}
+/* 深色下金属要收成枪灰，否则亮奶油色在暗底上像块塑料；标签也得翻成浅色 */
+:where(html[data-page="brain"][data-scheme="dark"]) .lever::before{
+  background:radial-gradient(ellipse at 58% 50%,rgba(0,0,0,.55),rgba(0,0,0,0) 72%);
+}
+:where(html[data-page="brain"][data-scheme="dark"]) .lever::after{
+  background:linear-gradient(180deg,#6b6154 0%,#544c42 18%,#3e382f 50%,#2b2620 78%,#1b1815 100%);
+  box-shadow:
+    0 0 0 2px #0b0907,
+    inset 0 1px 0 rgba(255,255,255,.20),
+    inset 0 -5px 8px rgba(0,0,0,.55),
+    0 3px 0 #0b0907,
+    0 7px 11px -5px rgba(0,0,0,.75);
+}
+:where(html[data-page="brain"][data-scheme="dark"]) .lever .lstick{
+  background:linear-gradient(90deg,
+    #14110e 0%,#372f27 10%,#8a8073 28%,#b0a595 40%,#585045 68%,#302a23 88%,#13110e 100%);
+  box-shadow:0 0 0 2px #0b0907,inset 0 -9px 9px -6px rgba(0,0,0,.7);
+}
+:where(html[data-page="brain"][data-scheme="dark"]) .lever .lstick::before{
+  background:linear-gradient(180deg,#7a7062 0%,#5a5247 32%,#403931 64%,#28231d 100%);
+  box-shadow:
+    0 0 0 2px #0b0907,
+    inset 0 1px 0 rgba(255,255,255,.16),
+    inset 0 -3px 5px rgba(0,0,0,.55);
+}
+:where(html[data-page="brain"][data-scheme="dark"]) .lever .ltxt{color:#d9d2c5}
+:where(html[data-page="brain"][data-scheme="dark"]) .lever:disabled .lball{
+  background:radial-gradient(circle at 34% 26%,#6f675c 0%,#4e473e 32%,#37312a 72%,#221e19 100%);
+}
 
 /* ---- 只作用于 竞技台 arena ---- */
 :where(html[data-page="arena"]) body{line-height:1.65}
