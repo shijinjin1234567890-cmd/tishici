@@ -396,6 +396,43 @@ function lookup(q, opts, cb) {
     if (!best || replied) return;
     reply({ ok: true, name: q, brief: best.text, src: best.src, score: best.score, hits: best.hits }, diag);
   }
+  // 三家全灭不等于「没有这个东西」。它们同一天改版、同一天要验证码都很常见，
+  // 头条的风控和它们不是一套，这时候它往往还能用——所以只在失败时问它，成功路上不多花一毫秒。
+  let fellBack = false;
+  function tryFallback() {
+    if (fellBack || replied) return;
+    fellBack = true;
+    fetchText('https://so.toutiao.com/search?keyword=' + encodeURIComponent(q), 0, (err2, html2) => {
+      const row = { src: '头条', ms: Date.now() - t0 };
+      diag.push(row);
+      if (err2 || !html2) { row.state = 'net'; row.note = (err2 && err2.message) || '空响应'; }
+      else {
+        try {
+          const hits = toHitsToutiao(html2);
+          row.hits = hits.length;
+          if (!hits.length) row.state = 'parse';
+          else if (!relevant(hits, q)) row.state = 'mismatch';
+          else {
+            const r = compress(hits, q);
+            if (r) {
+              row.state = 'ok';
+              row.score = r.score;
+              best = {
+                text: r.text, score: r.score, src: '头条',
+                hits: hits.slice(0, 3).map((h) => ({ title: String(h.title || '').slice(0, 60) }))
+              };
+              return flush();
+            }
+            row.state = 'filter';
+          }
+        } catch (e) { row.state = 'parse'; row.note = e.message; }
+      }
+      const why = missReason(diag);
+      log('lookup miss: ' + q + ' (' + why + ') ' + diagLine(diag));
+      reply({ ok: false, name: q, why: why, error: MISS_TEXT[why] }, diag);
+    });
+  }
+
   sources.forEach((src) => {
     fetchText(src.url, 0, (err, html, finalUrl) => {
       left--;
@@ -427,11 +464,7 @@ function lookup(q, opts, cb) {
       }
       if (left === 0 && !replied) {
         if (best) flush();
-        else {
-          const why = missReason(diag);
-          log('lookup miss: ' + q + ' (' + why + ') ' + diagLine(diag));
-          reply({ ok: false, name: q, why: why, error: MISS_TEXT[why] }, diag);
-        }
+        else tryFallback();
       }
     });
   });
@@ -499,6 +532,37 @@ function planCheck(ms) {
   if (process.env.PO_SELFCHECK === '0') return;   // 测试和离线时关掉
   healthTimer = setTimeout(() => { healthTimer = null; selfCheck(false); }, ms);
   healthTimer.unref();
+}
+
+// 头条搜索（兜底）：另外三家被风控挡住时它还肯给结果。页面是服务端渲染的，
+// 每条结果是一个指向 /search/jump 的 a 标签，正文散在若干 role="text" 的 div 里：
+// 短的是标题/作者，长的是摘要，带 #话题 标签的也是摘要。
+// 头条卡片的标题和摘要是挤在同一个 div 里的：「一款…的游戏》如果你最近…」。
+// 标题的《被卡片截掉了，只剩一个落单的 》，那里其实就是标题和正文的缝。
+// 不拆开的话，这句话会被当成「一句 48 字的描述」直接进摘要，开头全是标题的钩子话。
+function fixToutiaoSeg(s0) {
+  let s = String(s0 || '').replace(/#[^\s#]{1,24}/g, ' ');
+  const open = (s.match(/《/g) || []).length;
+  const close = (s.match(/》/g) || []).length;
+  if (close > open) s = s.replace('》', '》。');
+  return s.replace(/\s+([，。；、！？])/g, '$1').replace(/([，。；、！？])\s+/g, '$1')
+    .replace(/\s+([》」』])/g, '$1').replace(/([《「『])\s+/g, '$1')
+    .replace(/\s+/g, ' ').trim();
+}
+
+function toHitsToutiao(html) {
+  const blocks = html.match(/<a[^>]+href="\/search\/jump[\s\S]*?<\/a>/g) || [];
+  const out = [];
+  for (const b of blocks) {
+    const segs = (b.match(/<div[^>]*role="text"[^>]*>[\s\S]*?<\/div>/g) || [])
+      .map((x) => fixToutiaoSeg(textOf(x)))
+      .filter((s) => s.length >= 8);
+    if (!segs.length) continue;
+    const long = segs.filter((s) => s.length >= 24);
+    out.push({ title: segs[0], desc: (long.length ? long : segs.slice(1)).join(' ') });
+  }
+  const seen = new Set();
+  return out.filter((h) => { const k = h.title.slice(0, 12); if (seen.has(k)) return false; seen.add(k); return true; });
 }
 
 function handleLookup(req, res) {
