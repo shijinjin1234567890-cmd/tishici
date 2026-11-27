@@ -1,14 +1,10 @@
-// 分工卡：环节 × 模型 的覆盖实验。3 场能填几格？有几格够下结论？
-const { spawn } = require('child_process');
-const http = require('http');
 const fs = require('fs');
-const TMP = 'D:/workbuddy任务/2026-11-26-10-04-55/tmp';
-const APP = 'C:/Users/13704/Apps/提示词急救站';
-const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
+const { ROOT, WORK, sleep, waitFor, waitHttp, launch, noteProc, startServer, startFake, startEdge, errText } = require('../lib/env');
+const http = require('http');
+const TMP = WORK, APP = ROOT;
 const DP = 9531, PORT = 4071, UPPORT = 4401;
 const BASE = `http://127.0.0.1:${PORT}`, UP = `http://127.0.0.1:${UPPORT}/v1`;
 const SHOT = TMP + '/ui-stage.png';
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const procs = [];
 const kill = () => procs.forEach((p) => { try { p.kill(); } catch (e) {} });
 let pass = 0, fail = 0;
@@ -16,7 +12,6 @@ function ok(name, cond, extra) {
   if (cond) { pass++; console.log('  OK  ' + name); }
   else { fail++; console.log('  XX  ' + name + (extra ? '  ' + extra : '')); }
 }
-async function waitFor(fn, ms = 20000) { const t = Date.now(); while (Date.now() - t < ms) { try { const v = await fn(); if (v) return v; } catch (e) {} await sleep(150); } return null; }
 function cdp(u) {
   const ws = new WebSocket(u); let id = 0; const p = new Map();
   ws.addEventListener('message', (e) => { const m = JSON.parse(e.data); if (m.id && p.has(m.id)) { const { resolve, reject } = p.get(m.id); p.delete(m.id); m.error ? reject(new Error(JSON.stringify(m.error))) : resolve(m.result); } });
@@ -45,13 +40,9 @@ function fakeUpstream() {
 
 (async () => {
   fakeUpstream();
-  procs.push(spawn(process.execPath, [APP + '/server.js'], { env: { ...process.env, PO_PORT: String(PORT), PO_SELFCHECK: '0' }, stdio: 'ignore' }));
-  await waitFor(async () => (await fetch(BASE + '/api/health')).ok, 15000);
-
-  const PROFILE = TMP + '/prof-stage';
-  try { fs.rmSync(PROFILE, { recursive: true, force: true }); } catch (e) {}
-  procs.push(spawn(EDGE, ['--headless=new', `--remote-debugging-port=${DP}`, `--user-data-dir=${PROFILE}`, '--no-first-run', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' }));
-  await waitFor(async () => (await fetch(`http://127.0.0.1:${DP}/json/version`)).ok, 25000);
+  await waitHttp('http://127.0.0.1:4401/', { any: true, label: '假上游 4401' });
+  await startServer(procs, PORT);
+  await startEdge(procs, DP, TMP + '/prof-stage', ['--hide-scrollbars', 'about:blank']);
   const tl = await (await fetch(`http://127.0.0.1:${DP}/json/list`)).json();
   const c = cdp(tl.find((t) => t.type === 'page').webSocketDebuggerUrl); await c.ready;
   await c.send('Page.enable'); await c.send('Runtime.enable');

@@ -1,12 +1,12 @@
 // 自检链路验收：真实网络 + 两种坏情况（解析失效 / 端口被别人占）
-const { spawn, spawnSync } = require('child_process');
+const { spawnSync } = require('child_process');
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
 const os = require('os');
-
-const APP = 'C:/Users/13704/Apps/提示词急救站';
-const TMP = path.join('D:/workbuddy任务/2026-11-26-10-04-55/tmp', 'selfcheck');
+const { ROOT, WORK, sleep, noteProc, launch, errText } = require('../lib/env');
+const APP = ROOT;
+const TMP = path.join(WORK, 'selfcheck');
 try { fs.mkdirSync(TMP, { recursive: true }); } catch (e) {}
 
 let pass = 0, fail = 0;
@@ -14,8 +14,6 @@ function ok(name, cond, extra) {
   if (cond) { pass++; console.log('  ok   ' + name + (extra ? '  ' + extra : '')); }
   else { fail++; console.log('  FAIL ' + name + (extra ? '  ' + extra : '')); }
 }
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
 function get(url) {
   return new Promise((resolve) => {
     const req = http.get(url, (res) => {
@@ -29,7 +27,7 @@ function get(url) {
   });
 }
 
-function waitUp(port, ms) {
+function waitUp(port, ms, proc) {
   const until = Date.now() + ms;
   return (async () => {
     while (Date.now() < until) {
@@ -37,6 +35,7 @@ function waitUp(port, ms) {
       if (r.code === 200) return r;
       await sleep(150);
     }
+    if (proc) console.log('  [服务没起来]\n' + noteProc(proc));
     return null;
   })();
 }
@@ -44,11 +43,10 @@ function waitUp(port, ms) {
 (async () => {
   console.log('\n== 1. 真网络：自检应报 ok ==');
   const portA = 4031;
-  const a = spawn(process.execPath, [path.join(APP, 'server.js')], {
-    env: Object.assign({}, process.env, { PO_PORT: String(portA), PO_IDLE_MS: '0' }),
-    stdio: 'ignore'
+  const a = launch(null, 'sc-a', process.execPath, [path.join(APP, 'server.js')], {
+    env: Object.assign({}, process.env, { PO_PORT: String(portA), PO_IDLE_MS: '0' })
   });
-  const upA = await waitUp(portA, 8000);
+  const upA = await waitUp(portA, 8000, a);
   ok('服务起来了', !!upA, upA ? 'port=' + upA.json.port : 'no');
 
   // 刚起来时 health 可能还是 unknown（5 秒后才体检）
@@ -80,11 +78,10 @@ function waitUp(port, ms) {
   const badFile = path.join(TMP, 'server-broken.js');
   fs.writeFileSync(badFile, bad, 'utf8');
   const portB = 4032;
-  const b = spawn(process.execPath, [badFile], {
-    env: Object.assign({}, process.env, { PO_PORT: String(portB), PO_IDLE_MS: '0', PO_SELFCHECK: '0' }),
-    stdio: 'ignore'
+  const b = launch(null, 'sc-b', process.execPath, [badFile], {
+    env: Object.assign({}, process.env, { PO_PORT: String(portB), PO_IDLE_MS: '0', PO_SELFCHECK: '0' })
   });
-  const upB = await waitUp(portB, 8000);
+  const upB = await waitUp(portB, 8000, b);
   ok('坏实例起来了', !!upB);
   const sb = await get('http://127.0.0.1:' + portB + '/api/lookup?selfcheck=1');
   console.log('   selfcheck →', JSON.stringify(sb.json && { state: sb.json.state, why: sb.json.why, detail: sb.json.detail }));
@@ -103,9 +100,8 @@ function waitUp(port, ms) {
   try { fs.unlinkSync(openFile); } catch (e) {}
   // 必须异步起：spawnSync 会把本进程（也就是那个占端口的假服务）冻住，probe 只能超时
   const r2 = await new Promise((resolve) => {
-    const p = spawn(process.execPath, [path.join(APP, 'open.js')], {
-      env: Object.assign({}, process.env, { PO_PORT: String(portC), PO_NO_LAUNCH: '1' }),
-      stdio: 'ignore'
+    const p = launch(null, 'sc-open-fail', process.execPath, [path.join(APP, 'open.js')], {
+      env: Object.assign({}, process.env, { PO_PORT: String(portC), PO_NO_LAUNCH: '1' })
     });
     p.on('exit', (code) => resolve({ status: code }));
   });
@@ -122,11 +118,10 @@ function waitUp(port, ms) {
 
   console.log('\n== 4. 本程序已开着：不该报错 ==');
   const portD = 4034;
-  const d = spawn(process.execPath, [path.join(APP, 'server.js')], {
-    env: Object.assign({}, process.env, { PO_PORT: String(portD), PO_IDLE_MS: '0', PO_SELFCHECK: '0' }),
-    stdio: 'ignore'
+  const d = launch(null, 'sc-d', process.execPath, [path.join(APP, 'server.js')], {
+    env: Object.assign({}, process.env, { PO_PORT: String(portD), PO_IDLE_MS: '0', PO_SELFCHECK: '0' })
   });
-  await waitUp(portD, 8000);
+  await waitUp(portD, 8000, d);
   const r3 = spawnSync(process.execPath, [path.join(APP, 'open.js')], {
     env: Object.assign({}, process.env, { PO_PORT: String(portD), PO_NO_LAUNCH: '1' }),
     encoding: 'utf8',
@@ -137,4 +132,4 @@ function waitUp(port, ms) {
 
   console.log('\n结果：' + pass + ' 通过 / ' + fail + ' 失败');
   process.exit(fail ? 1 : 0);
-})();
+})().catch((e) => { console.error('崩了:\n' + errText(e)); process.exit(1); });

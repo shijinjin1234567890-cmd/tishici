@@ -120,7 +120,7 @@
 ## 6. 验收
 
 **脚本已经在仓库里了，但还没整理好。**
-`tests/legacy/` 有 12 个文件和一份 `INDEX.md`。那里的路径**仍然是仓库外的绝对路径**（`APP` 指运行目录、`TMP` 指原来的 tmp），所以现在直接 `node tests/legacy/t7.js` 跑不起来——要按 `INDEX.md` 第 2 节改五处再用。
+`tests/legacy/` 有 12 个文件和一份 `INDEX.md`，外加 `tests/lib/env.js`（公共底座：路径探测、等就绪、子进程日志）。路径已全部收敛到仓库内，`./nodejs/node.exe tests/legacy/t7.js` 直接能跑；规矩写在 `INDEX.md` 第 2 节。
 
 原来它们在 `D:/workbuddy任务/2026-11-26-10-04-55/tmp/`（仓库外，AI 助手看不见），2026-11-28 搬入。
 

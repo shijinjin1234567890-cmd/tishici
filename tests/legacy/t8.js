@@ -1,15 +1,10 @@
-// 查名失败的三种说法：页面得说人话，不能一律「没搜到」
-const { spawn } = require('child_process');
-const fs = require('fs');
-const APP = 'C:/Users/13704/Apps/提示词急救站', TMP = 'D:/workbuddy任务/2026-11-26-10-04-55/tmp';
+const { ROOT, WORK, sleep, waitFor, waitHttp, launch, noteProc, startServer, startFake, startEdge, errText } = require('../lib/env');
+const TMP = WORK, APP = ROOT;
 const PORT = 4035, DP = 9465;
 const PROFILE = TMP + '/prof-t8';
-const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 const BASE = `http://127.0.0.1:${PORT}`;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const procs = [];
 const killAll = () => procs.forEach((p) => { try { p.kill(); } catch (e) {} });
-async function waitFor(fn, ms = 20000, gap = 200) { const t = Date.now(); while (Date.now() - t < ms) { try { const v = await fn(); if (v) return v; } catch (e) {} await sleep(gap); } return null; }
 function cdp(u) {
   const ws = new WebSocket(u); let id = 0; const p = new Map(); const subs = [];
   ws.addEventListener('message', (e) => { const m = JSON.parse(e.data); if (m.id && p.has(m.id)) { const { resolve, reject } = p.get(m.id); p.delete(m.id); m.error ? reject(new Error(JSON.stringify(m.error))) : resolve(m.result); } else if (m.method) subs.forEach((s) => s(m)); });
@@ -21,13 +16,8 @@ function ok(name, cond, extra) { if (cond) { pass++; console.log('  ok   ' + nam
 
 (async () => {
   const errs = [];
-  procs.push(spawn(process.execPath, ['-e', `require(${JSON.stringify(APP + '/server.js')}).start(${PORT})`], {
-    cwd: APP, stdio: 'ignore', env: Object.assign({}, process.env, { PO_SELFCHECK: '0' })
-  }));
-  await waitFor(async () => (await fetch(`${BASE}/brainstorm`)).ok, 15000);
-  try { fs.rmSync(PROFILE, { recursive: true, force: true }); } catch (e) {}
-  procs.push(spawn(EDGE, ['--headless=new', `--remote-debugging-port=${DP}`, `--user-data-dir=${PROFILE}`, '--no-first-run', '--disable-extensions', `${BASE}/brainstorm`], { stdio: 'ignore' }));
-  await waitFor(async () => (await fetch(`http://127.0.0.1:${DP}/json/version`)).ok, 25000);
+  await startServer(procs, PORT);
+  await startEdge(procs, DP, PROFILE, ['--disable-extensions', `${BASE}/brainstorm`]);
   const tl = await (await fetch(`http://127.0.0.1:${DP}/json/list`)).json();
   const pg = tl.find((t) => t.type === 'page' && /127\.0\.0\.1/.test(t.url));
   const c = cdp(pg.webSocketDebuggerUrl); await c.ready;
@@ -84,4 +74,4 @@ function ok(name, cond, extra) { if (cond) { pass++; console.log('  ok   ' + nam
   console.log('\n结果：' + pass + ' 通过 / ' + fail + ' 失败');
   killAll();
   process.exit(fail ? 1 : 0);
-})().catch((e) => { console.log('崩了', e); killAll(); process.exit(1); });
+})().catch((e) => { console.log('崩了\n' + errText(e)); killAll(); process.exit(1); });

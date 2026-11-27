@@ -1,12 +1,10 @@
 // 极简版的 7 问：主模型答得不成形时，应该换备用模型再问，而不是直接掉进预设题库
-const { spawn } = require('child_process');
 const fs = require('fs');
-const TMP = 'D:/workbuddy任务/2026-11-26-10-04-55/tmp';
-const APP = 'C:/Users/13704/Apps/提示词急救站';
-const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
+const { ROOT, WORK, sleep, waitFor, waitHttp, launch, noteProc, startServer, startFake, startEdge, errText } = require('../lib/env');
+const TMP = WORK;   // 老变量名留着，下面派生的路径一处不用改
+const APP = ROOT;
 const DP = 9511, PORT = 4052, BASE = `http://127.0.0.1:${PORT}`, UP = 'http://127.0.0.1:4398/v1';
 const LOG = TMP + '/fault.jsonl';
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const procs = [];
 const kill = () => procs.forEach((p) => { try { p.kill(); } catch (e) {} });
 let pass = 0, fail = 0;
@@ -14,7 +12,6 @@ function ok(name, cond, extra) {
   if (cond) { pass++; console.log('  OK  ' + name); }
   else { fail++; console.log('  XX  ' + name + (extra ? '  ' + extra : '')); }
 }
-async function waitFor(fn, ms = 20000) { const t = Date.now(); while (Date.now() - t < ms) { try { const v = await fn(); if (v) return v; } catch (e) {} await sleep(200); } return null; }
 function cdp(u) {
   const ws = new WebSocket(u); let id = 0; const p = new Map();
   ws.addEventListener('message', (e) => { const m = JSON.parse(e.data); if (m.id && p.has(m.id)) { const { resolve, reject } = p.get(m.id); p.delete(m.id); m.error ? reject(new Error(JSON.stringify(m.error))) : resolve(m.result); } });
@@ -24,14 +21,11 @@ function cdp(u) {
 const hits = () => fs.readFileSync(LOG, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
 
 (async () => {
-  procs.push(spawn('node', [TMP + '/fake-fault.js'], { stdio: 'ignore' }));
-  procs.push(spawn(process.execPath, [APP + '/server.js'], { env: { ...process.env, PO_PORT: String(PORT), PO_SELFCHECK: '0' }, stdio: 'ignore' }));
-  await waitFor(async () => (await fetch(BASE + '/api/health')).ok, 15000);
+  await startFake(procs, __dirname + '/fake-fault.js', 4398);
+  await startServer(procs, PORT);
 
   const PROFILE = TMP + '/prof-fbui';
-  try { fs.rmSync(PROFILE, { recursive: true, force: true }); } catch (e) {}
-  procs.push(spawn(EDGE, ['--headless=new', `--remote-debugging-port=${DP}`, `--user-data-dir=${PROFILE}`, '--no-first-run', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' }));
-  await waitFor(async () => (await fetch(`http://127.0.0.1:${DP}/json/version`)).ok, 25000);
+  await startEdge(procs, DP, PROFILE, ['--hide-scrollbars', 'about:blank']);
   const tl = await (await fetch(`http://127.0.0.1:${DP}/json/list`)).json();
   const c = cdp(tl.find((t) => t.type === 'page').webSocketDebuggerUrl); await c.ready;
   await c.send('Page.enable'); await c.send('Runtime.enable');
@@ -84,4 +78,4 @@ const hits = () => fs.readFileSync(LOG, 'utf8').split('\n').filter(Boolean).map(
   console.log(`\n结果：${pass} 通过，${fail} 失败`);
   kill();
   process.exit(fail ? 1 : 0);
-})().catch((e) => { console.error(e); kill(); process.exit(1); });
+})().catch((e) => { console.error(errText(e)); kill(); process.exit(1); });

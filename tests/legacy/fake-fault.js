@@ -2,7 +2,8 @@
 const http = require('http');
 const fs = require('fs');
 
-const LOG = 'D:/workbuddy任务/2026-11-26-10-04-55/tmp/fault.jsonl';
+const { WORK } = require('../lib/env');
+const LOG = require('path').join(WORK, 'fault.jsonl');
 fs.writeFileSync(LOG, '', 'utf8');
 
 const WHEEL = `理解：一个靠互相配合把东西弄过关的多人小游戏

@@ -1,7 +1,8 @@
 const http = require('http');
 const fs = require('fs');
 
-const LOG = 'D:/workbuddy任务/2026-11-26-10-04-55/tmp/prompts.jsonl';
+const { WORK } = require('../lib/env');
+const LOG = require('path').join(WORK, 'prompts.jsonl');
 fs.writeFileSync(LOG, '', 'utf8');
 
 const CORS = {

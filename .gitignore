@@ -28,4 +28,5 @@ preview-*.png
 /icon.ico
 
 # 验收脚本的运行时产物（浏览器 profile、日志、截图）
+tests/.work/
 tests/legacy/.work/

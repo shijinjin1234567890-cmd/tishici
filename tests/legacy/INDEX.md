@@ -2,9 +2,9 @@
 
 这批验收脚本原本在仓库**外面**的 `D:\workbuddy任务\2026-11-26-10-04-55\tmp\`。AI 助手和 CI 都只能看见仓库目录，所以搬了进来。
 
-**原样搬入，路径一个没改。** 所以现在直接 `node tests/legacy/t7.js` 是跑不起来的——它还在找 `C:/Users/13704/Apps/提示词急救站` 和 `D:\workbuddy任务\...\tmp`。要改哪几处见第 2 节。
+路径原先都指着仓库外，2026-11-28 已全部收敛到 `../lib/env.js`（见第 2 节），现在 `./nodejs/node.exe tests/legacy/t7.js` 直接能跑。
 
-搬进来只是先让它能被看见、能跑通，再整理成 `npm test` 一键回归。
+搬进来只是先让它能被看见、能跑通，再整理成 `npm test` 一键回归。现在「能跑通」这步做完了（11 个脚本全绿），剩串行 runner。
 
 ## 0. 先决条件：node 在哪（2026-11-28 补）
 
@@ -59,31 +59,24 @@ export-test.js:41  fallback-test.js:28  index-fb-test.js:27  mach-test.js:42  ma
 | `fake-up.js` | 121 | **4399** | — | — | 正常假上游，固定回一份 JSON |
 | `fake-fault.js` | 174 | **4398** | — | — | 故障假上游，按请求内容返回 429 / 500 / 空 / 拒答 / 半截流 |
 
-## 2. 要改的硬编码
+## 2. 状态：五处硬编码已全部解决（2026-11-28）
 
-五处，都在这几个脚本的头部：
+原先指仓库外的 `APP` / `TMP` / 写死 32 位的 `EDGE`、5 处 `spawn('node')`、固定 sleep 等就绪，
+全部收敛到 `../lib/env.js`。现在任何一个脚本 `./nodejs/node.exe tests/legacy/xxx.js` 直接能跑，
+跑出来的日志、截图、profile 全进 `tests/.work/`（已 gitignore）。
 
-**① `const APP`** —— 指向 `C:/Users/13704/Apps/提示词急救站`（运行目录）。搬到仓库后应指向**仓库根**。
-两边代码目前 md5 一致，所以测哪个都一样。但 Codex 这类沙箱只看得见仓库目录，看不见运行目录，**必须改成仓库根**才能跑。
-起服务用的 node 见第 0 节（`nodejs/node.exe`），不要依赖系统 PATH。
+`env.js` 里四条有用的规矩，别再散回去写：
 
-**② `const TMP`** —— 指向 `D:\workbuddy任务\...\tmp`（日志、截图、浏览器 profile 都往这儿写）。应改成 `tests/legacy/.work`。
-这个目录要加进 `.gitignore`。
+- 起服务：`await startServer(procs, 端口)`——用 `process.execPath` 起仓库根的 server.js，
+  等 `/api/health` 真就绪才算数
+- 起浏览器：`await startEdge(procs, cdp端口, profile目录, 额外参数)`——按顺序探测 Edge，
+  等 CDP 真就绪
+- 起假上游：`await startFake(procs, 绝对路径, 端口)`
+- 起任何子进程：`launch(procs, 名字, 命令, 参数, opts)`——输出落 `.work/logs/<名字>.log`，
+  并留末尾 4KB 在内存里，报错时能直接拼进错误信息
 
-**③ `const EDGE`** —— 写死了 32 位路径。改成按顺序探测：
-
-```js
-const EDGE = process.env.PO_EDGE || [
-  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
-  'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe'
-].find(fs.existsSync);
-```
-
-**④ `spawn('node', ...)`** —— 5 处，全是给假上游起进程：`export-test.js:41` `fallback-test.js:28` `index-fb-test.js:27` `mach-test.js:42` `make-test.js:28`。
-应换成 `process.execPath`（原因见第 0 节），否则在没把 node 加进 PATH 的环境里起不来。
-
-**⑤ 端口** —— 服务端口（4050–4062）和 CDP 端口（9503–9521）是分开的，**互不冲突**；
-但假上游写死 4398 / 4399，见下节。
+**真踩过的坑：Edge 被 spawn 出来的那个进程立刻 exit 0，不代表失败**——它只是启动器，
+真身是子进程，CDP 照常可用。所以 `waitHttp` 只在**非零退出码**时判死，0 只继续等。
 
 ## 3. 必须串行跑
 
