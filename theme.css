@@ -194,15 +194,20 @@ html[data-scheme="dark"] .primary,html[data-scheme="dark"] .btn.primary{backgrou
 :where(html[data-page="brain"]) .modes button:active{box-shadow:0 1px 0 #241f1a}
 
 /* ---- 拉杆：靠四层拼立体感（投影 / 圆柱杆 / 金属底座 / 球头），球头跟着 --accent 走 ----
-   几何：轴心在底座中心 (32,71)，杆往外斜 14°，球头沿半径 48 的弧线偏出去。
-   所以球和杆各自写死一份偏移量，改角度时两者要一起算，别只改一边。 */
+   动作是"往里按"，不是左右摆：杆身绕底座轴心做 rotateX，借 .lever 上的 perspective
+   投影出去 —— 杆身纵向缩短，同时球头往下走、略微缩小，读起来是被按进机身里。
+   几何：箱高 118，底座中心即轴心 (32,95)。杆 24..88（长 64），球心在轴上 72px 处。
+   静止后仰 8°，按下 58°，球头行程 41px（原来左右摆只有 17px，还全在横轴上）。
+   球头不参与旋转：球体在任何角度下投影都是正圆，转它只会被压成椭圆。 */
 :where(html[data-page="brain"]) .lever{
-  position:relative;width:64px;height:94px;padding:0;border:0;background:transparent;box-shadow:none;
+  position:relative;width:64px;height:118px;padding:0;border:0;background:transparent;box-shadow:none;
   display:block;flex:none;animation:none;cursor:pointer;
+  --tip:8deg;--by:0px;--bs:1;      /* 静止：杆后仰 8°，球在杆尖 */
+  perspective:260px;perspective-origin:50% 80.5%;
 }
 :where(html[data-page="brain"]) .lever::before{
   /* 落在机箱上的投影：光从左上来，所以影子偏右下 */
-  content:"";position:absolute;left:0;right:-4px;bottom:9px;height:15px;border-radius:50%;
+  content:"";position:absolute;left:0;right:-4px;bottom:10px;height:15px;border-radius:50%;
   background:radial-gradient(ellipse at 58% 50%,rgba(36,31,26,.32),rgba(36,31,26,0) 72%);
   filter:blur(2.5px);z-index:0;
 }
@@ -220,8 +225,9 @@ html[data-scheme="dark"] .primary,html[data-scheme="dark"] .btn.primary{backgrou
 }
 :where(html[data-page="brain"]) .lever .lstick{
   /* 圆柱杆：左边缘压暗→左中高光→右半漫反射→右边缘压暗，纵向再加一道底部积影 */
-  position:absolute;top:22px;left:50%;width:10px;height:40px;z-index:2;
-  transform:translate(calc(-50% + 4px)) rotate(14deg);transform-origin:50% 100%;
+  position:absolute;top:24px;left:calc(50% - 5px);width:10px;height:64px;z-index:2;
+  transform-origin:50% 71px;transform:rotateX(var(--tip));
+  transition:transform .12s cubic-bezier(.3,.9,.3,1);
   border-radius:5px 5px 3px 3px;
   background:linear-gradient(90deg,
     #574c42 0%,#9b8c79 9%,#f4ecdc 28%,#fffdf7 39%,#dbcbb4 66%,#8e8170 86%,#574c42 100%);
@@ -238,9 +244,11 @@ html[data-scheme="dark"] .primary,html[data-scheme="dark"] .btn.primary{backgrou
 }
 :where(html[data-page="brain"]) .lever .lball{
   /* 球头：径向渐变定大面 + 双向内阴影定体积 + 墨线定轮廓 */
-  position:absolute;top:0;left:50%;width:30px;height:30px;border-radius:50%;
-  transform:translate(calc(-50% + 12px),9px);z-index:4;
-  transition:transform .11s cubic-bezier(.3,.9,.3,1);
+  position:absolute;top:8px;left:calc(50% - 15px);width:30px;height:30px;border-radius:50%;z-index:4;
+  /* 球体在透视里始终是正圆，所以不跟着转，只做"下移 + 按距离缩小"；
+     下移量 --by 与杆的 --tip 是算好的配套值（球心落在杆尖的投影点上） */
+  transform:translateY(var(--by)) scale(var(--bs));
+  transition:transform .12s cubic-bezier(.3,.9,.3,1);
   background:radial-gradient(circle at 34% 26%,
     color-mix(in srgb,var(--accent) 36%,#fff) 0%,
     var(--accent) 31%,
@@ -267,12 +275,28 @@ html[data-scheme="dark"] .primary,html[data-scheme="dark"] .btn.primary{backgrou
 :where(html[data-page="brain"]) .lever .ltxt{
   position:absolute;left:0;right:0;bottom:0;text-align:center;
   font-size:11px;font-weight:800;line-height:1.15;letter-spacing:.04em;
-  color:#241f1a;white-space:nowrap;z-index:5;
+  color:#241f1a;white-space:nowrap;z-index:6;
 }
-:where(html[data-page="brain"]) .lever:hover:not(:disabled) .lball{transform:translate(calc(-50% + 12px),7px) scale(1.03)}
-:where(html[data-page="brain"]) .lever:active:not(:disabled) .lball{transform:translate(calc(-50% + 17px),4px) scale(.97)}
-:where(html[data-page="brain"]) .lever:active:not(:disabled) .lstick{
-  transform:translate(calc(-50% + 4px)) rotate(24deg);transform-origin:50% 100%;
+/* 悬停先轻轻往里探一点，按下才真正压到底。
+   三个数一起改：--tip 杆的后仰角，--by 球跟着杆尖往下走的距离，--bs 球因远离而缩小。
+   这些是按 perspective:240 算出来的配套值，改一个就得重算另外两个。 */
+:where(html[data-page="brain"]) .lever:hover:not(:disabled){--tip:26deg;--by:14px;--bs:.89}
+:where(html[data-page="brain"]) .lever:active:not(:disabled){--tip:75deg;--by:57px;--bs:.79}
+/* 压到底时球退到机箱阴影里：高光收小、下半球压暗，不然还是一颗"贴"上去的亮球 */
+:where(html[data-page="brain"]) .lever:active:not(:disabled) .lball::before{opacity:.85;transform:rotate(-24deg) scale(.9)}
+:where(html[data-page="brain"]) .lever:active:not(:disabled) .lball::after{
+  background:radial-gradient(ellipse at 50% 100%,rgba(0,0,0,.34),rgba(0,0,0,0) 71%);
+}
+/* 压到底时底座顶端压出"插孔"内影：杆是插进去的，不是搁在上面的 */
+:where(html[data-page="brain"]) .lever:active:not(:disabled)::after{
+  z-index:5;
+  box-shadow:
+    0 0 0 2px #241f1a,
+    inset 0 5px 7px -2px rgba(0,0,0,.55),
+    inset 0 2px 1px rgba(255,255,255,.55),
+    inset 0 -5px 8px rgba(0,0,0,.34),
+    0 3px 0 #4a4238,
+    0 7px 11px -5px rgba(36,31,26,.55);
 }
 /* 不可拉时不整体降透明度（那会把立体感也抹平），换成"金属球头冷着" */
 :where(html[data-page="brain"]) .lever:disabled{cursor:not-allowed}
