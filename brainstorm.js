@@ -20,11 +20,11 @@
     briefSrc: '',    // 这句是哪来的：'web' 联网查的（可能不准）/ 'user' 用户亲口说的（算数）
     guess: '',       // 模型读完起点后写下的「我当它是……」，用来让用户一眼看出它有没有认错
     nameSkip: '',    // 用户点了「按字面来」的那句起点：问过一次就别再拦他
-    mode: 'slot',    // 这一局玩哪台机器：'slot' 老虎机 / 'auct' 拍卖会 / 'part' 拆零件
+    mode: 'slot',    // 这一局玩哪台机器：'slot' 老虎机 / 'auct' 举牌 / 'part' 反转
     auct: null,      // 拍卖会 {money, spent, passes, items[], loading, mounted}
-    part: null,      // 拆零件 {parts[{t,drop}], result, stage, loading, mounted}
+    part: null,      // 反转 {pairs[{t,rev,on}], result, stage, loading, mounted}
     // 三台机器共用的原料。默认是「用户写的那句话」；
-    // 但墙上任何一条都能被拎上来当起点——拆的是它、不是原句，这才是三台互补的地方。
+    // 但墙上任何一条都能被拎上来当起点——反的是它、不是原句，这才是三台互补的地方。
     focus: null,     // {key, text}：当前这台机器吃的是墙上哪一条；null = 回到原句
     busy: false
   };
@@ -234,8 +234,9 @@
       nameSkip: state.nameSkip,
       mode: state.mode,
       focus: state.focus ? { key: state.focus.key, text: state.focus.text } : null,
-      auct: a ? { money: a.money, spent: a.spent, passes: a.passes, cap: a.cap, items: a.items } : null,
-      part: p ? { parts: p.parts, result: p.result, stage: p.stage } : null
+      auct: a ? { items: a.items, bids: a.bids, redeals: a.redeals, done: a.done,
+                  phase: a.phase, exp: a.exp } : null,
+      part: p ? { pairs: p.pairs, result: p.result, stage: p.stage } : null
     };
   }
   function saveNow() {
@@ -324,44 +325,48 @@
       state.slot.text = typeof sl.text === 'string' ? sl.text.slice(0, 90) : '';
     }
 
-    // 这一局玩的是哪台机器 + 拍卖会的账（钱、流拍权、桌上还没拍掉的货）
+    // 这一局玩的是哪台机器 + 拍卖会的牌（举了几次、换了几批、桌上还剩什么）
     state.mode = normMode(raw.mode);
     state.auct = blankAuct();
     var au = raw.auct;
     if (au && typeof au === 'object') {
-      var mi = Math.floor(+au.money);
-      state.auct.money = isFinite(mi) ? Math.max(0, Math.min(AUC.budget, mi)) : AUC.budget;
-      state.auct.spent = Math.max(0, Math.floor(+au.spent) || 0);
-      var pa = Math.floor(+au.passes);
-      // 老存档是按「3 次」发的牌：把涨上去的那几次补给它，不用重开一局
-      var oldCap = Math.floor(+au.cap);
-      if (!isFinite(oldCap) || oldCap < 1) oldCap = 3;
-      var gain = Math.max(0, AUC.passes - oldCap);
-      state.auct.cap = AUC.passes;
-      state.auct.passes = isFinite(pa) ? Math.max(0, Math.min(AUC.passes, pa + gain)) : AUC.passes;
+      var bd = Math.floor(+au.bids), rc = Math.floor(+au.redeals), dn = Math.floor(+au.done);
+      state.auct.bids = isFinite(bd) ? Math.max(0, Math.min(AUC.bids, bd)) : AUC.bids;
+      state.auct.redeals = isFinite(rc) ? Math.max(0, Math.min(AUC.redeals, rc)) : AUC.redeals;
+      state.auct.done = isFinite(dn) ? Math.max(0, dn) : 0;
       state.auct.items = (Array.isArray(au.items) ? au.items : []).filter(function (x) {
         return x && typeof x.id === 'string' && typeof x.text === 'string' && x.text;
-      }).slice(0, 12).map(function (x) {
-        var p = Math.floor(+x.price);
-        return {
-          id: x.id,
-          text: String(x.text).slice(0, 60),
-          price: isFinite(p) ? Math.max(1, Math.min(999, p)) : AUC.base
-        };
+      }).slice(0, AUC.lots).map(function (x) {
+        return { id: x.id, text: String(x.text).slice(0, 60) };
       });
+      // 上次停在展开台上：能接着挑就接着挑；推不动的把那张牌还给他，别白花
+      var ex = au.exp;
+      if (au.phase === 'expand' && ex && typeof ex.src === 'string' && ex.src) {
+        var op = (Array.isArray(ex.opts) ? ex.opts : []).filter(function (t) {
+          return typeof t === 'string' && t;
+        }).slice(0, 3);
+        if (op.length) {
+          state.auct.phase = 'expand';
+          state.auct.exp = { src: String(ex.src).slice(0, 80), opts: op, loading: false };
+        } else {
+          state.auct.bids = Math.min(AUC.bids, state.auct.bids + 1);
+        }
+      } else if (au.phase === 'over') {
+        state.auct.phase = 'over';
+      }
     }
 
-    // 拆零件：五块零件 + 拼出来的那句 + 走到哪一步
+    // 反转：五组「默认 / 翻成」+ 翻过的结果 + 走到哪一步
     state.part = blankPart();
     var pt = raw.part;
     if (pt && typeof pt === 'object') {
-      state.part.parts = (Array.isArray(pt.parts) ? pt.parts : []).filter(function (x) {
-        return x && typeof x.t === 'string' && x.t.trim();
-      }).slice(0, 8).map(function (x) {
-        return { t: String(x.t).slice(0, 40), drop: !!x.drop };
+      state.part.pairs = (Array.isArray(pt.pairs) ? pt.pairs : []).filter(function (x) {
+        return x && typeof x.t === 'string' && x.t.trim() && typeof x.rev === 'string' && x.rev.trim();
+      }).slice(0, REV_MIN).map(function (x) {
+        return { t: String(x.t).slice(0, 40), rev: String(x.rev).slice(0, 40), on: !!x.on };
       });
       state.part.result = typeof pt.result === 'string' ? pt.result.slice(0, 160) : '';
-      state.part.stage = (pt.stage === 'parts' || pt.stage === 'result') ? pt.stage : 'idle';
+      state.part.stage = (pt.stage === 'pairs' || pt.stage === 'result') ? pt.stage : 'idle';
     }
 
     state.result = (raw.result && typeof raw.result.text === 'string' && raw.result.text)
@@ -379,7 +384,7 @@
     state.wheels = null; state.wheelsSeed = '';   // 新起点，轮子得重造
     state.brief = ''; state.briefSeed = ''; state.briefSrc = ''; state.guess = '';   // 换题目了，旧解释作废
     state.nameSkip = '';                                        // 「按字面来」也只对那一句算数
-    state.focus = null;                                         // 新的一次发散，没有「拆的是哪条」了
+    state.focus = null;                                         // 新的一次发散，没有「翻的是哪条」了
     WHEELS = GENERIC_WHEELS;
     editingKey = null;
     $('qwrap').innerHTML = '';
@@ -850,7 +855,7 @@
     var f = state.focus;
     if (f) {
       return '<span class="sseed focus" title="' + esc(f.text) + '">' +
-        '<em>' + (state.mode === 'part' ? '拆的是' : '起点') + '</em>' +
+        '<em>' + (state.mode === 'part' ? '翻的是' : '起点') + '</em>' +
         '<span class="stxt">' + esc(f.text) + '</span>' +
         '<button type="button" class="sback" data-unfocus="1" title="回到原来那句话">×</button>' +
         '</span>';
@@ -1242,7 +1247,7 @@
       if (!a.items.length && !a.loading) dealAuct();
       else renderAuction();
     } else if (state.mode === 'part') {
-      renderPart();          // 拆零件是用户自己点「拆开」，这里只把状态刷一遍
+      renderPart();          // 反转是用户自己点「找出五个默认」，这里只把状态刷一遍
     } else {
       ensureWheels();
       renderSlot();
@@ -1380,15 +1385,15 @@
 
   if (!state.slot) state.slot = blankSlot();
 
-  /* ---------- 拍卖会：一百块钱，买下你最舍不得不要的那几条 ---------- */
-  // 规则：一批 5 条现成点子摆上桌，每条起拍 ¥18；买一条，剩下每条涨 ¥8；
-  // 流拍权 6 次，用来把明显不对的一件点掉（不花钱、也不涨价）；钱花完这一场就结束。
-  // 「再上一批」要付上货费 —— 想换货得掏钱，这就是它跟老虎机「无限摇」的区别。
-  var AUC = { budget: 100, base: 18, step: 8, passes: 6, redeal: 10, lots: 5 };
+  /* ---------- 举牌：八条上桌，只举两次，举中的当场往前推三步 ---------- */
+  // 规则：一批 8 条点子摆上桌，你只有 2 次举牌、2 次换批。
+  // 举牌不是收藏，是承诺——举中的那条立刻被推到「再往前一步」的三个做法上，
+  // 挑定一个才上墙。换批不花钱，但次数有限，这才是真要掂量的地方。
+  var AUC = { lots: 8, bids: 2, redeals: 2 };
 
   function blankAuct() {
-    return { money: AUC.budget, spent: 0, passes: AUC.passes, cap: AUC.passes,
-             items: [], loading: false, mounted: false };
+    return { items: [], bids: AUC.bids, redeals: AUC.redeals, done: 0,
+             loading: false, mounted: false, phase: 'lots', exp: null };
   }
 
   function auctPrompt(seed) {
@@ -1424,7 +1429,7 @@
   function fallbackLots() {
     var src = (WHEELS && WHEELS.length === 3) ? WHEELS : GENERIC_WHEELS;
     var out = [], guard = 0;
-    while (out.length < AUC.lots && guard++ < 80) {
+    while (out.length < AUC.lots && guard++ < 120) {
       var s = src.map(function (W) {
         var b = W.bank;
         return b[Math.floor(Math.random() * b.length)].t;
@@ -1439,29 +1444,78 @@
     return once([
       { role: 'system', content: '你只输出符合要求的列表，不解释、不寒暄、不加前后缀。' },
       { role: 'user', content: auctPrompt(activeSeed()) }
-    ], { t: 0.95, max_tokens: 700, ok: function (x) { return !!parseLots(x); } }).then(function (text) {
+    ], { t: 0.95, max_tokens: 780, ok: function (x) { return !!parseLots(x); } }).then(function (text) {
       var list = parseLots(text);
       if (!list) throw new Error('这批货没挑好');
       return list;
     }).catch(function () { return fallbackLots(); });
   }
 
-  function dealAuct() {
+  /* --- 举牌之后：把一条点子推到三个方向 --- */
+  function expandPrompt(src) {
+    return [
+      '刚才摆上桌的一条点子，被人举牌拿下了：',
+      '「' + src + '」',
+      '',
+      '现在请把它往前推一步，给出 3 个「具体怎么做」的版本。',
+      '',
+      '要求：',
+      '1. 三条方向必须完全不同：',
+      '   一条往小了做（一个人、一天之内就能做完的规模），',
+      '   一条往怪里做（做法本身就让人想不到，但仍然做得出来），',
+      '   一条往实了做（真能写成一份流程交给别人执行）。',
+      '2. 每条 18-32 个字，必须出现具体的动作、物件或场面。',
+      '3. 不许写「优化」「提升」「完善」「打造」这类词。',
+      '4. 三条都要能一眼看出是「' + String(src).slice(0, 16) + '……」这条延伸出来的，不是另起一个题目。',
+      '5. ' + NO_INVENT,
+      '6. 只输出 3 行，写成「1. ……」「2. ……」「3. ……」，别写标题、别解释、别分点说明。'
+    ].join('\n');
+  }
+
+  function parseOpts(text) {
+    var out = [];
+    String(text || '').split(/\r?\n/).forEach(function (line) {
+      var t = line.replace(/^\s*(?:[-•·*]|\d+[.、)）])\s*/, '').trim()
+        .replace(/^[\"'「『]+|[\"'」』]+$/g, '')
+        .replace(/[。；;]$/, '');
+      if (t.length >= 8 && t.length <= 56 && out.indexOf(t) < 0) out.push(t);
+    });
+    return out.length >= 3 ? out.slice(0, 3) : null;
+  }
+
+  function fetchOpts(src) {
+    // 没接模型就推不动。宁可给个空列表让界面直说「推不出来」，也不假装推了三条
+    if (!state.model) return Promise.resolve([]);
+    return once([
+      { role: 'system', content: '你只输出符合要求的列表，不解释、不寒暄、不加前后缀。' },
+      { role: 'user', content: expandPrompt(src) }
+    ], { t: 0.95, max_tokens: 420, ok: function (x) { return !!parseOpts(x); } }).then(function (text) {
+      return parseOpts(text) || [];
+    }).catch(function () { return []; });
+  }
+
+  function dealAuct(free) {
     var a = state.auct || (state.auct = blankAuct());
     if (a.loading) return;
-    if (!nameGate()) {        // 名字不认识：先查，别急着花这 ¥100
+    if (!free) {
+      if (!a.redeals) return toast('换批用完了，这批里挑吧');
+      a.redeals -= 1;
+    }
+    if (!nameGate()) {        // 名字不认识：先查清它是什么，别拿八条空话糊弄
       a.loading = false;
       renderAuction();
       return;
     }
     a.loading = true;
+    a.phase = 'lots';
+    a.exp = null;
     renderAuction();
     var seed = activeSeed();
     fetchLots().then(function (list) {
       if (activeSeed() !== seed) return;        // 中途改了起点，这批作废
       a.loading = false;
       a.items = list.slice(0, AUC.lots).map(function (t, i) {
-        return { id: 'L' + Date.now().toString(36) + i, text: t, price: AUC.base };
+        return { id: 'L' + Date.now().toString(36) + i, text: t };
       });
       renderAuction();
       save();
@@ -1486,7 +1540,8 @@
     h.push('<div class="aucbar" id="aucbar"></div>');
     h.push('<div class="lots" id="lots"></div>');
     h.push('<div class="aucfoot">' +
-      '<button type="button" class="sbt" id="redealBtn">再上一批（¥' + AUC.redeal + '）</button>' +
+      '<button type="button" class="sbt" id="redealBtn">换一批</button>' +
+      '<button type="button" class="sbt" id="newAuctBtn">开新的一场</button>' +
       '<button type="button" class="sbt" id="asfxBtn">音效 ' + (SFX.on ? '开' : '关') + '</button>' +
       '<span class="hint" id="aucHint"></span>' +
       '</div>');
@@ -1496,188 +1551,288 @@
     updateAuctUI();
   }
 
+  // 举牌/换批都做成小圆点：剩几个一眼看得见，比数字诚实
+  function dotRow(n, cap) {
+    var s = '';
+    for (var i = 0; i < cap; i++) s += '<i' + (i < n ? ' class="on"' : '') + '></i>';
+    return '<span class="dots">' + s + '</span>';
+  }
+
+  function lotHtml(a, it, i) {
+    return '<div class="lot">' +
+      '<span class="lnum">' + (i + 1) + '</span>' +
+      '<div class="ltxt">' + esc(it.text) + '</div>' +
+      '<button type="button" class="lbid"' + (a.bids ? '' : ' disabled') + ' data-bid="' + it.id + '">举牌</button>' +
+      '</div>';
+  }
+
+  function expHtml(a) {
+    var e = a.exp;
+    if (!e) return '';
+    var h = ['<div class="expbox">'];
+    h.push('<div class="expsrc"><span class="exlab">你举的这条</span>' + esc(e.src) + '</div>');
+    if (e.loading) {
+      h.push('<div class="aucmsg">正在把它往三个方向推…（几秒钟）</div>');
+    } else if (!e.opts.length) {
+      h.push('<div class="aucmsg">这台机器推不动——要接上模型才能展开成三个做法。' +
+        '这条你可以直接用原句钉上去。</div>');
+      h.push('<div class="expfoot"><button type="button" class="sbt" data-takesrc="1">就用原句</button></div>');
+    } else {
+      h.push('<div class="exphint">三条完全不同的走法。挑一条钉上墙，这次举牌就用掉了。</div>');
+      e.opts.forEach(function (t, k) {
+        h.push('<div class="expopt">' +
+          '<span class="onum">' + (k + 1) + '</span>' +
+          '<div class="otxt">' + esc(t) + '</div>' +
+          '<button type="button" class="ogo" data-opt="' + k + '">要这条</button>' +
+          '</div>');
+      });
+    }
+    h.push('</div>');
+    return h.join('');
+  }
+
+  function overText(a) {
+    if (!a.done) return '这一场一条都没钉上。换个起点，或者直接开新的一场。';
+    if (!a.bids) return '举牌用完了，这一场就这些。钉上去的都在右边墙上。';
+    return '桌上没货了。钉上去的都在右边墙上。';
+  }
+
   function updateAuctUI() {
     var a = state.auct;
     if (!a || !$('lots')) return;
-    var canAny = a.items.some(function (x) { return x.price <= a.money; });
+    var ph = a.phase;
 
-    $('aleft').textContent = a.loading ? '正在挑货…'
-      : (a.spent ? ('这一场买了 ' + a.spent + ' 件') : '还没落槌');
+    $('aleft').textContent = a.loading ? '正在上货…'
+      : (a.done ? ('已经钉了 ' + a.done + ' 条') : '还没举牌');
 
     $('aucbar').innerHTML =
-      '<div class="chip money' + (a.money < AUC.base ? ' low' : '') + '"><span class="cl">预算</span><b>¥' + a.money + '</b></div>' +
-      '<div class="chip"><span class="cl">成交</span><b>' + a.spent + ' 件</b></div>' +
-      '<div class="chip' + (a.passes ? '' : ' low') + '"><span class="cl">流拍权</span><b>' + a.passes + ' 次</b></div>';
+      '<div class="chip' + (a.bids ? '' : ' low') + '"><span class="cl">举牌</span><b>' +
+      dotRow(a.bids, AUC.bids) + '</b></div>' +
+      '<div class="chip' + (a.redeals ? '' : ' low') + '"><span class="cl">换批</span><b>' +
+      dotRow(a.redeals, AUC.redeals) + '</b></div>' +
+      '<div class="chip"><span class="cl">已钉</span><b>' + a.done + ' 条</b></div>';
 
     var h = [];
     if (a.loading) {
       h.push('<div class="aucmsg">正在照你这句话挑货…（几秒钟）</div>');
+    } else if (ph === 'expand') {
+      h.push(expHtml(a));
+    } else if (ph === 'over') {
+      h.push('<div class="aucmsg">' + overText(a) + '</div>');
     } else if (!a.items.length) {
-      h.push('<div class="aucmsg">这一批都处理完了。' +
-        (a.money >= AUC.redeal ? '点下面「再上一批」接着拍。' : '钱不够再上一批了，直接去合成墙上的东西。') +
-        '</div>');
+      h.push('<div class="aucmsg">桌上空了。</div>');
     } else {
-      a.items.forEach(function (it) {
-        var short = it.price > a.money;
-        h.push('<div class="lot" data-lot="' + it.id + '">' +
-          '<span class="ltag">¥' + it.price + '</span>' +
-          '<div class="ltxt">' + esc(it.text) + '</div>' +
-          '<div class="lacts">' +
-          '<button type="button" class="lgo" data-buy="' + it.id + '"' + (short ? ' disabled' : '') + '>' +
-          (short ? '差 ¥' + (it.price - a.money) : '买下') + '</button>' +
-          '<button type="button" class="lpass" data-pass="' + it.id + '"' +
-          (a.passes ? '' : ' disabled') + '>流拍</button>' +
-          '</div></div>');
-      });
+      a.items.forEach(function (it, i) { h.push(lotHtml(a, it, i)); });
     }
     $('lots').innerHTML = h.join('');
 
     var rd = $('redealBtn');
-    if (rd) rd.disabled = a.loading || a.money < AUC.redeal;
+    if (rd) {
+      rd.textContent = a.redeals ? ('换一批（还剩 ' + a.redeals + ' 次）') : '换一批';
+      rd.disabled = a.loading || !a.redeals || ph !== 'lots';
+    }
+    var na = $('newAuctBtn');
+    if (na) na.disabled = a.loading;
     var hint = $('aucHint');
     if (hint) {
-      hint.textContent = canAny
-        ? ('买一条，剩下每条涨 ¥' + AUC.step + ' · 流拍不花钱，但只有 ' + AUC.passes + ' 次')
-        : '钱已经买不起任何一条了——墙上的东西可以直接去合成';
+      hint.textContent = ph === 'expand'
+        ? '举牌是承诺：挑定一条就上墙，这次举牌就用掉了'
+        : (a.bids ? '八条里只举两次牌，举中的当场往前推一步'
+                  : '举牌用完了。没挑中的可以换一批，或者开新的一场');
     }
   }
 
-  function buyLot(id) {
+  function bidLot(id) {
     var a = state.auct;
-    if (!a || a.loading) return;
+    if (!a || a.loading || a.phase !== 'lots') return;
+    if (!a.bids) return toast('举牌机会用完了');
     var i = -1;
     a.items.forEach(function (x, k) { if (x.id === id) i = k; });
     if (i < 0) return;
     var it = a.items[i];
-    if (it.price > a.money) return toast('钱不够：这件 ¥' + it.price + '，你只剩 ¥' + a.money);
-    a.money -= it.price;
-    a.spent += 1;
-    var ok = addToWall(it.text, '拍卖会');
-    a.items.splice(i, 1);
-    a.items.forEach(function (x) { x.price += AUC.step; });
+    a.bids -= 1;
+    a.items.splice(i, 1);            // 举中的从桌上撤下来，进到展开台
+    var exp = { src: it.text, opts: [], loading: true };
+    a.exp = exp;
+    a.phase = 'expand';
     SFX.sold();
     updateAuctUI();
     save();
-    toast(ok ? ('落槌 ¥' + it.price + '，钉到墙上了') : '这一条墙上已经有了');
+    var seed = activeSeed();
+    fetchOpts(it.text).then(function (list) {
+      if (state.auct !== a || a.exp !== exp || activeSeed() !== seed) return;
+      exp.loading = false;
+      exp.opts = list || [];
+      updateAuctUI();
+      save();
+    });
   }
 
-  function passLot(id) {
+  // 挑定一条：上墙。这是唯一真正的产出动作
+  function takeOpt(k) {
     var a = state.auct;
-    if (!a || a.loading) return;
-    if (a.passes <= 0) return toast('流拍权用完了');
-    var i = -1;
-    a.items.forEach(function (x, k) { if (x.id === id) i = k; });
-    if (i < 0) return;
-    a.passes -= 1;
-    a.items.splice(i, 1);
-    SFX.pass();
+    if (!a || !a.exp || a.exp.loading) return;
+    var t = a.exp.opts[k];
+    if (!t) return;
+    var ok = addToWall(t, '拍卖会');
+    a.done += 1;
+    a.exp = null;
+    a.phase = (a.bids && a.items.length) ? 'lots' : 'over';
+    SFX.keep();
     updateAuctUI();
     save();
-    toast('这件流拍，流拍权还剩 ' + a.passes + ' 次');
+    toast(ok ? '钉到墙上了' : '这一条墙上已经有了');
   }
 
-  function redealAuct() {
+  // 推不动的时候：原来那句也是能用的，别让这次举牌白花
+  function takeSrc() {
     var a = state.auct;
-    if (!a || a.loading) return;
-    if (a.money < AUC.redeal) return toast('上货费 ¥' + AUC.redeal + ' 都付不起了');
-    a.money -= AUC.redeal;
-    a.items = [];
+    if (!a || !a.exp) return;
+    var ok = addToWall(a.exp.src, '拍卖会');
+    a.done += 1;
+    a.exp = null;
+    a.phase = (a.bids && a.items.length) ? 'lots' : 'over';
+    SFX.keep();
     updateAuctUI();
     save();
-    dealAuct();
-    toast('付了 ¥' + AUC.redeal + ' 上货费');
+    toast(ok ? '钉到墙上了' : '这一条墙上已经有了');
   }
 
-  /* ---------- 拆零件：把「这事通常怎么做」拆成五块，扔掉不要的再重拼 ---------- */
-  var PART_MIN = 5;
+  function newAuction() {
+    var a = state.auct;
+    if (!a || a.loading) return;
+    state.auct = blankAuct();
+    renderAuction();
+    dealAuct(true);
+    toast('新的一场，牌和换批都发回来了');
+  }
+
+  /* ---------- 反转：把「这件事的五个默认设定」一条条翻过来 ---------- */
+  // 原来是「点一下＝扔掉」，问题是扔完没有回声：你点掉门槛，拼出来的句子
+  // 好不好你归不了因，玩三次就会发现随便扔都一样。
+  // 现在是「点一下＝翻转」：每条默认都带着一个具体的反面，翻完你能预期结果往哪偏。
+  var REV_MIN = 5;
 
   function blankPart() {
-    return { parts: [], result: '', stage: 'idle', loading: false, mounted: false, fallback: false };
+    return { pairs: [], result: '', stage: 'idle', loading: false, mounted: false, fallback: false };
   }
 
   function splitPrompt(seed) {
     return [
-      '你是一台「拆零件」机器的拆解工。',
+      '你是一台「反转」机器的拆解工。',
       '',
       seedCtx(seed),
       '',
-      '请把「大多数人现在会怎么解决这句话」拆成 5 个零件，每个零件一句话，6-14 个字：',
-      '1. 给谁用（具体到一种人）',
-      '2. 做成什么形式（具体到一种东西）',
-      '3. 有什么门槛（开始之前必须先有或先做的一件事）',
-      '4. 谁来做（具体到一个角色）',
-      '5. 怎么算完（做到什么程度就收手）',
+      '大多数人做这件事，都默认了五件事。请把这五个默认找出来，',
+      '每一条都要同时写清楚两半：默认是什么、翻过来是什么。',
+      '',
+      '五条分别管：给谁用 / 做成什么形式 / 开始之前要先做什么 / 谁来做 / 做到什么程度就算完。',
       '',
       '硬性要求：',
-      '1. 每个零件都要死死贴着这件事，出现具体的对象和动作，绝不许写「这个产品」「这个东西」「它」。',
-      '2. 每个零件都要写得平凡、正常，一眼看去就是常规做法——这台机器的价值是靠「被你扔掉」产生的。',
-      '3. 五个零件合起来必须是「你现在真会这么做」的一条路，不许拿题目里的一个字反复凑数。',
-      '4. ' + NO_INVENT,
-      '5. 只输出 5 行，写成「1. ……」「2. ……」，别写标题、别解释、别分点说明。'
+      '1. 每一行必须写成「默认 ||| 反过来」（中间用三个竖线隔开），两半都是具体的说法。',
+      '2. 「反过来」必须同样具体、同样能直接做，不许只是加一个「不」字。',
+      '   例：默认「只给本校学生用」→ 反过来「给校门外路过的人用」；',
+      '   绝不许写「不给本校学生用」这种只是否定的东西。',
+      '3. 两半都要死死贴着这件事，出现具体的对象和动作，不许写「这个产品」「这个东西」。',
+      '4. 默认那一半要平凡到人看一眼就点头——它不值钱，值钱的是翻过来那半。',
+      '5. 五条之间不许互相重复，翻过来的那一半尤其不许彼此撞车。',
+      '6. ' + NO_INVENT,
+      '7. 只输出 5 行，别写标题、别解释、别分点说明。'
     ].join('\n');
   }
 
-  function parseParts(text) {
-    var out = [];
-    String(text || '').split(/\r?\n/).forEach(function (line) {
-      var t = line.replace(/^\s*(?:[-•·*]|\d+[.、)）])\s*/, '').trim()
-        .replace(/^["'「『]+|["'」』]+$/g, '')
-        .replace(/[。；;]$/, '');
-      if (t.length >= 4 && t.length <= 26 && out.indexOf(t) < 0) out.push(t);
-    });
-    return out.length >= 4 ? out.slice(0, PART_MIN) : null;
+  function cleanHalf(s) {
+    return String(s || '')
+      .replace(/^[\s「『"'（(]+|[\s」』"'）)]+$/g, '')
+      .replace(/^(?:默认|原来是|现在)?\s*[:：]\s*/, '')
+      .replace(/^(?:默认|原来|现在)\s*(?:是|改成|变成)?\s*/, '')
+      .replace(/^(?:反过来|翻过来|改成|变成)\s*(?:是|成)?\s*[:：]?\s*/, '')
+      .replace(/[。；;，,]$/, '')
+      .trim();
   }
 
-  // 没接模型时的兜底：拿当前轮子的词凑五块，至少还贴着题目
-  function fallbackParts() {
-    var src = (WHEELS && WHEELS.length === 3) ? WHEELS : GENERIC_WHEELS;
-    var pick = function (W) { return W.bank[Math.floor(Math.random() * W.bank.length)].t; };
-    // 只取开头那一小截当「给谁用」：整句塞进去会变成「给第一次听说『一个巴掌那么大；只收现金』的人」这种怪话
-    var s = String(activeSeed() || '').replace(/[；;，,。！!？?].*$/, '').slice(0, 14);
+  var PAIR_SEP = /\s*(?:\|\|\||\|\||→|⇒|=>|->|\s\/\s|／)\s*/;
+
+  function parsePairs(text) {
+    var out = [];
+    String(text || '').split(/\r?\n/).forEach(function (line) {
+      var raw = String(line || '').trim();
+      if (!raw) return;
+      raw = raw.replace(/^\s*(?:[-•·*]|\d+[.、)）])\s*/, '');
+      var parts = raw.split(PAIR_SEP);
+      if (parts.length < 2) {                     // 模型没听话：退一步按「，但是」这类转折切
+        var m = raw.match(/^(.{4,40}?)\s*(?:但是|不过|其实|而是|改成|换成|反过来说)\s*(.{4,40})$/);
+        if (!m) return;
+        parts = [m[1], m[2]];
+      }
+      var a = cleanHalf(parts[0]);
+      var b = cleanHalf(parts.slice(1).join(' '));
+      if (!a || !b || a === b) return;
+      if (a.length < 3 || a.length > 34 || b.length < 3 || b.length > 34) return;
+      var dup = false;
+      out.forEach(function (x) { if (x.t === a || x.rev === b) dup = true; });
+      if (dup) return;
+      out.push({ t: a, rev: b, on: false });
+    });
+    return out.length >= 4 ? out.slice(0, REV_MIN) : null;
+  }
+
+  // 没接模型时的兜底：五条通用默认，至少是「人真会这么干」的那五件
+  function fallbackPairs() {
+    var s = String(activeSeed() || '').replace(/[；;，,。！!？?].*$/, '').slice(0, 12);
     return [
-      '给第一次听说「' + s + '」的人',
-      '做成一个一个人就能玩完的小东西',
-      pick(src[0]),
-      pick(src[2]),
-      '做到他一眼就想试为止'
+      { t: '给第一次听说「' + s + '」的人', rev: '只给已经被这件事烦透的人', on: false },
+      { t: '做成一个手机里能用的小东西', rev: '做成一张能贴在墙上的纸', on: false },
+      { t: '要先报名、先登记才能参与', rev: '路过就能上手，不登记', on: false },
+      { t: '由一个固定的人负责张罗', rev: '谁先到谁管，没有负责人', on: false },
+      { t: '做到凑够人数就收工', rev: '不设结束，一直挂在那儿', on: false }
     ];
   }
 
-  function fetchParts() {
-    if (!state.model) return Promise.resolve(fallbackParts());
+  function fetchPairs() {
+    if (!state.model) return Promise.resolve(fallbackPairs());
     return once([
       { role: 'system', content: '你只输出符合要求的列表，不解释、不寒暄、不加前后缀。' },
       { role: 'user', content: splitPrompt(activeSeed()) }
-    ], { t: 0.8, max_tokens: 500, ok: function (x) { return !!parseParts(x); } }).then(function (text) {
-      var list = parseParts(text);
+    ], { t: 0.8, max_tokens: 600, ok: function (x) { return !!parsePairs(x); } }).then(function (text) {
+      var list = parsePairs(text);
       if (!list) throw new Error('拆得不成形');
       return list;
-    }).catch(function () { return fallbackParts(); });
+    }).catch(function () { return fallbackPairs(); });
   }
 
-  function mixPrompt(remain, dropped, prev) {
-    var few = remain.length <= 2;      // 只剩一两块时，模型最容易干的事就是把零件原话复述一遍
+  function mixPrompt(pairs, prev) {
+    var on = pairs.filter(function (x) { return x.on; });
+    var off = pairs.filter(function (x) { return !x.on; });
     var lines = [
       seedCtx(),
       '',
-      '他把原来那套做法拆成了零件，扔掉了这些：',
-      dropped.length ? dropped.map(function (t, i) { return (i + 1) + '. ' + t; }).join('\n') : '（没扔）',
-      '',
-      '只剩下这几个零件：',
-      remain.map(function (t, i) { return (i + 1) + '. ' + t; }).join('\n'),
-      '',
-      few
-        ? '零件只剩这么点，别把它们原话复述一遍——那就等于什么都没做。把它们当成唯一的约束，把其它环节全换掉，'
-          + '重新发明一种做法：和「常规做法」明显不同，但今天就能动手。一句话，20-45 个字。'
-        : '请只用「只剩」的这些零件，重拼一条能直接动手做的点子，一句话，20-40 个字。',
+      '这件事有五个默认设定，其中 ' + on.length + ' 个已经被翻掉了：'
+    ];
+    if (on.length) {
+      lines.push(on.map(function (x, i) {
+        return (i + 1) + '. 原来默认「' + x.t + '」，现在改成「' + x.rev + '」';
+      }).join('\n'));
+    } else {
+      lines.push('（一个都没翻）');
+    }
+    lines.push('');
+    if (off.length) {
+      lines.push('仍然按默认来的：');
+      lines.push(off.map(function (x, i) { return (i + 1) + '. ' + x.t; }).join('\n'));
+      lines.push('');
+    }
+    lines.push(
+      '请按「现在改成」的那几条，把这件事重新做一遍，一句话，20-45 个字。',
       '硬性要求：',
-      '1. 不许照抄零件原句，也不许只换一两个字；必须出现零件里没有的新动作、新场面。',
-      '2. 必须出现具体的人和动作；扔掉的那些零件一律不许偷偷用回来。',
-      '3. 不许写「提升体验」「增强互动」这类空话。',
-      prev ? '4. 上一版是：「' + prev + '」。这一版必须明显不一样，换个角度，别改几个字交差。' : '',
+      '1. 翻掉的那几条必须真的改掉，不许偷偷把它改回默认。',
+      '2. 没翻的那几条照旧，不要自己乱动。',
+      '3. 不许照抄上面任何一条的原话，必须出现新的动作和场面。',
+      '4. 不许写「提升体验」「增强互动」这类空话，要是一个能拍出来的具体场面。',
+      prev ? '5. 上一版是：「' + prev + '」。这一版必须明显不一样，别改几个字交差。' : '',
       NO_INVENT,
       '不解释，只输出这一句。'
-    ];
+    );
     return lines.filter(function (x) { return x !== ''; }).join('\n');
   }
 
@@ -1691,141 +1846,85 @@
     return t.length >= 8 && t.length <= 90 ? t : null;
   }
 
-  function fetchMix(remain, dropped, prev) {
-    var local = remain.join('，') + '。';
+  function fetchMix(pairs, prev) {
+    var local = pairs.filter(function (x) { return x.on; }).map(function (x) { return x.rev; }).join('，') + '。';
     if (!state.model) return Promise.resolve(local);
     return once([
       { role: 'system', content: '你只输出一句话，不解释、不寒暄、不加前后缀。' },
-      { role: 'user', content: mixPrompt(remain, dropped, prev) }
-    ], { t: 1.05, max_tokens: 200, ok: function (x) { return !!parseMix(x); } }).then(function (text) {
+      { role: 'user', content: mixPrompt(pairs, prev) }
+    ], { t: 1.05, max_tokens: 220, ok: function (x) { return !!parseMix(x); } }).then(function (text) {
       return parseMix(text) || local;
     }).catch(function () { return local; });
   }
 
-  // 扔掉的零件不会自己回来；但可以按扔掉的块数，补同样多的「新材料」，让下一拼有新东西可用
-  function refillPrompt(kept, dropped, need) {
-    return [
-      seedCtx(),
-      '',
-      '他要把「大多数人现在会怎么解决这句话」拆成零件。这些是他留下的，不要重复：',
-      kept.length ? kept.map(function (t, i) { return (i + 1) + '. ' + t; }).join('\n') : '（一块都没留）',
-      '',
-      '这些他扔掉了，也不许再出现：',
-      dropped.map(function (t, i) { return (i + 1) + '. ' + t; }).join('\n'),
-      '',
-      '请再给 ' + need + ' 个新零件，每个零件一句话，6-14 个字。',
-      '要求：和上面扔掉的那些不一样，也和留下的不重复；写得平凡、具体，一眼看去就是常规做法；每条都死死贴着这件事。',
-      '只输出 ' + need + ' 行，写成「1. ……」，别写标题、别解释、别分点说明。'
-    ].join('\n');
-  }
-
-  function parseRefill(text, need) {
-    var out = [];
-    String(text || '').split(/\r?\n/).forEach(function (line) {
-      var t = line.replace(/^\s*(?:[-•·*]|\d+[.、)）])\s*/, '').trim()
-        .replace(/^["'「『]+|["'」』]+$/g, '')
-        .replace(/[。；;]$/, '');
-      if (t.length >= 4 && t.length <= 26 && out.indexOf(t) < 0) out.push(t);
-    });
-    return out.length >= need ? out.slice(0, need) : null;
-  }
-
-  function fetchRefill(kept, dropped, need) {
-    if (!state.model) return Promise.resolve(null);
-    return once([
-      { role: 'system', content: '你只输出符合要求的列表，不解释、不寒暄、不加前后缀。' },
-      { role: 'user', content: refillPrompt(kept, dropped, need) }
-    ], {
-      t: 0.95, max_tokens: 400,
-      ok: function (x) { return !!parseRefill(x, need); }
-    }).then(function (text) {
-      return parseRefill(text, need);
-    }).catch(function () { return null; });
-  }
-
-  // 补几块：把已经扔掉的槽位换上新零件（留下的原样不动）
-  function refillParts() {
-    var p = state.part;
-    if (!p || p.loading || !p.parts.length) return;
-    var dropped = p.parts.filter(function (x) { return x.drop; });
-    if (!dropped.length) return toast('还没扔，不用补。点零件＝扔掉');
-    if (!state.model) return toast('接上模型，才能补出贴合这句题目的新零件');
-    var kept = p.parts.filter(function (x) { return !x.drop; }).map(function (x) { return x.t; });
-    var dropTxt = dropped.map(function (x) { return x.t; });
-    p.loading = true;
-    updatePartUI();
-    var seed = activeSeed();
-    fetchRefill(kept, dropTxt, dropped.length).then(function (list) {
-      if (activeSeed() !== seed) return;
-      p.loading = false;
-      if (!list) { renderPart(); return toast(state.model ? '这次没补出来，再点一次试试' : '没接模型，补不了新零件——先去接一个'); }
-      var k = 0;
-      p.parts.forEach(function (x) { if (x.drop) { x.t = list[k++]; x.drop = false; } });
-      p.stage = 'parts';
-      p.result = '';
-      renderPart();
-      SFX.pull();
-      toast('补了 ' + dropped.length + ' 块新的，再拼一次试试');
-      save();
-    });
-  }
-
-  function splitParts() {
+  function splitPairs() {
     var p = state.part || (state.part = blankPart());
     if (p.loading) return;
     if (!activeSeed()) return toast('先写一句你想做的事');
-    if (!nameGate()) {        // 不知道它是什么，五个零件会拆成一堆废话
+    if (!nameGate()) {        // 不知道它是什么，五个默认会拆成一堆废话
       p.loading = false;
       renderPart();
       return;
     }
     p.loading = true;
-    p.stage = 'parts';
+    p.stage = 'pairs';
     p.result = '';
-    p.parts = [];
+    p.pairs = [];
     p.fallback = !state.model;
     renderPart();
     SFX.pull();
     var seed = activeSeed();
-    fetchParts().then(function (list) {
+    fetchPairs().then(function (list) {
       if (activeSeed() !== seed) return;    // 中途换了起点，这批作废
       p.loading = false;
-      p.parts = list.slice(0, PART_MIN).map(function (t) { return { t: t, drop: false }; });
-      p.stage = 'parts';
+      p.pairs = list.slice(0, REV_MIN);
+      p.stage = 'pairs';
       renderPart();
       save();
     });
   }
 
-  function togglePart(i) {
+  function flipPair(i) {
     var p = state.part;
-    if (!p || p.loading || !p.parts[i]) return;
-    p.parts[i].drop = !p.parts[i].drop;
-    SFX.pass();
+    if (!p || p.loading || !p.pairs[i]) return;
+    p.pairs[i].on = !p.pairs[i].on;
+    p.result = '';          // 约束变了，上一版的结果已经不算数了
+    p.stage = 'pairs';
+    SFX.lock();
     updatePartUI();
     save();
   }
 
+  function revCount() {
+    var p = state.part;
+    if (!p) return 0;
+    return p.pairs.filter(function (x) { return x.on; }).length;
+  }
+
+  function resetReverse() {
+    var p = state.part;
+    if (!p || p.loading || !p.pairs.length) return;
+    if (!revCount()) return;
+    p.pairs.forEach(function (x) { x.on = false; });
+    p.result = '';
+    p.stage = 'pairs';
+    SFX.pass();
+    updatePartUI();
+    save();
+    toast('都翻回去了，回到老办法');
+  }
+
   function mixParts() {
     var p = state.part;
-    if (!p || p.loading || !p.parts.length) return;
-    var remain = p.parts.filter(function (x) { return !x.drop; }).map(function (x) { return x.t; });
-    var dropped = p.parts.filter(function (x) { return x.drop; }).map(function (x) { return x.t; });
-    if (!remain.length) return toast('全扔了就没得拼了，至少留一块');
-    if (!dropped.length) return toast('先点掉至少一块零件，重拼才有意义');
-    // 没接模型时「重拼」只是把零件用逗号连起来：零件不换，点几次都是同一句。
-    // 与其假装重算了一遍，不如直接说清楚——上一版就是这么让人以为机器坏了。
-    var sig = remain.join('|');
-    if (!state.model && p.result && p.lastSig === sig) {
-      return toast('零件没变，拼出来还是同一句。再扔掉一块，或者接上模型让它重写。');
-    }
-    var prev = p.result || '';        // 上一版：让模型别再交一份改几个字的作业
-    p.lastSig = sig;
+    if (!p || p.loading || !p.pairs.length) return;
+    var n = revCount();
+    if (!n) return toast('一条都没翻，拼出来就是老办法。先翻一个。');
+    var prev = p.result || '';
     p.loading = true;
     p.result = '';
     updatePartUI();
     var seed = activeSeed();
-    fetchMix(remain, dropped, prev).then(function (text) {
+    fetchMix(p.pairs, prev).then(function (text) {
       if (activeSeed() !== seed) return;
       p.loading = false;
       p.result = text;
@@ -1839,14 +1938,14 @@
   function partMain() {
     var p = state.part;
     if (!p || p.loading) return;
-    if (!p.parts.length) return splitParts();
+    if (!p.pairs.length) return splitPairs();
     return mixParts();
   }
 
   function keepPart() {
     var p = state.part;
     if (!p || !p.result) return;
-    var ok = addToWall(p.result, '拆零件');
+    var ok = addToWall(p.result, '反转');
     SFX.keep();
     flash($('pline'), 'kept', 420);
     toast(ok ? '钉到右边墙上了' : '这一条已经在墙上了');
@@ -1864,7 +1963,7 @@
     var h = [];
     h.push('<div class="panel slot part" id="partPanel">');
     h.push('<div class="marquee" aria-hidden="true"></div>');
-    h.push('<div class="shd"><span class="sbadge">拆零件</span>' +
+    h.push('<div class="shd"><span class="sbadge">反转</span>' +
       seedHead() +
       '<span class="sleft" id="pleft"></span></div>');
     h.push('<div class="pintro" id="pintro"></div>');
@@ -1873,13 +1972,13 @@
     h.push('<div class="sacts">' +
       '<div class="sactl">' +
       '<button type="button" class="sbt" id="presetBtn">重新拆</button>' +
-      '<button type="button" class="sbt" id="prefillBtn">补几块</button>' +
+      '<button type="button" class="sbt" id="resetRevBtn">全部翻回去</button>' +
       '<button type="button" class="sbt" id="psfxBtn">音效 ' + (SFX.on ? '开' : '关') + '</button>' +
       '<span class="hint" id="phint"></span>' +
       '</div>' +
       '<div class="sactr">' +
       '<button type="button" class="keep" id="pkeepBtn" title="留下来">留下来</button>' +
-      '<button type="button" class="psplit" id="pmainBtn">拆开它</button>' +
+      '<button type="button" class="psplit" id="pmainBtn">找出五个默认</button>' +
       '</div>' +
       '</div>');
     h.push('</div>');
@@ -1888,27 +1987,45 @@
     updatePartUI();
   }
 
+  function pairHtml(x, i) {
+    return '<button type="button" class="ppair" data-i="' + i + '" data-on="' + (x.on ? '1' : '0') + '">' +
+      '<span class="pnum">' + (i + 1) + '</span>' +
+      '<span class="pbody">' +
+      '<span class="prow pdef"><i>默认</i>' + esc(x.t) + '</span>' +
+      '<span class="prow prev"><i>翻成</i>' + esc(x.rev) + '</span>' +
+      '</span>' +
+      '</button>';
+  }
+
+  // 五格刻度：翻了几条，一眼看得出来，不用数
+  function revScale(n) {
+    var s = '';
+    for (var i = 0; i < REV_MIN; i++) s += '<i' + (i < n ? ' class="on"' : '') + '></i>';
+    return '<span class="revscale">' + s + '</span>';
+  }
+
   function updatePartUI() {
     var p = state.part;
     if (!p || !$('pparts')) return;
-    var dropped = p.parts.filter(function (x) { return x.drop; }).length;
-    var remain = p.parts.length - dropped;
+    var n = revCount();
+    var total = p.pairs.length;
 
-    $('pleft').textContent = p.loading ? '正在拆…'
-      : (p.parts.length ? ('扔了 ' + dropped + ' 块 · 剩 ' + remain + ' 块') : '还没拆');
+    $('pleft').innerHTML = p.loading ? '正在找默认…'
+      : (total ? ('翻了 ' + n + ' / ' + total + ' 条' + revScale(n)) : '还没找');
 
     var intro = $('pintro');
     if (intro) {
-      if (!p.parts.length && !p.loading) {
-        intro.innerHTML = '点<b>「拆开它」</b>，我把「这件事通常会怎么做」拆成五块零件。' +
-          '你点掉不要的，剩下的重拼——<b>扔得越多，拼出来越不像老办法</b>。';
+      if (!total && !p.loading) {
+        intro.innerHTML = '点<b>「找出五个默认」</b>，我把「这件事的五个默认」摆出来——' +
+          '给谁用、做成什么、要先做什么、谁来做、做到什么程度算完。' +
+          '每条都带着一个<b>具体的反面</b>，点一下就翻过去。';
       } else if (p.stage === 'result') {
-        intro.innerHTML = '这是只剩 <b>' + remain + '</b> 块零件拼出来的。不满意就<b>再拼一次</b>' +
-          '（换句子不换零件）；想换材料就点<b>「补几块」</b>，把扔掉的换成新的。';
+        intro.innerHTML = '这是翻掉 <b>' + n + '</b> 条之后的版本。不满意就<b>再拼一次</b>' +
+          '（设定不变），或者继续翻别的默认。';
       } else {
-        intro.innerHTML = '点零件＝<b>扔掉</b>，再点一次＝<b>捡回来</b>。至少扔一块，' +
-          '再点右边<b>「用剩下的重拼」</b>。扔掉的不会自己回来，' +
-          (remain <= 2 ? '<b>剩太少就先「补几块」</b>。' : '嫌少可以<b>「补几块」</b>换新材料。');
+        intro.innerHTML = '点一条＝<b>翻过去</b>，再点一次＝翻回来。' +
+          '翻得越多越不像老办法。' +
+          (n ? '现在可以<b>按翻过的重拼</b>。' : '<b>至少翻一条</b>再重拼，不然拼出来就是老办法。');
       }
     }
 
@@ -1916,16 +2033,11 @@
     if (box) {
       var h = [];
       if (p.loading) {
-        h.push('<div class="aucmsg">正在把这件事拆成五块…（几秒钟）</div>');
-      } else if (!p.parts.length) {
-        h.push('<div class="aucmsg">还没拆。点下面「拆开它」。</div>');
+        h.push('<div class="aucmsg">正在把这件事的五个默认找出来…（几秒钟）</div>');
+      } else if (!total) {
+        h.push('<div class="aucmsg">还没找。点下面「找出五个默认」。</div>');
       } else {
-        p.parts.forEach(function (x, i) {
-          h.push('<button type="button" class="ppart" data-i="' + i + '" data-drop="' + (x.drop ? '1' : '0') + '">' +
-            '<span class="pnum">' + (i + 1) + '</span>' +
-            '<span class="ptx">' + esc(x.t) + '</span>' +
-            '<span class="pst">' + (x.drop ? '扔掉' : '留着') + '</span></button>');
-        });
+        p.pairs.forEach(function (x, i) { h.push(pairHtml(x, i)); });
       }
       box.innerHTML = h.join('');
     }
@@ -1933,19 +2045,15 @@
     var main = $('pmainBtn');
     if (main) {
       main.textContent = p.loading ? '…'
-        : (!p.parts.length ? '拆开它' : (p.stage === 'result' ? '再拼一次' : '用剩下的重拼'));
-      main.disabled = p.loading || (p.parts.length > 0 && remain === 0);
+        : (!total ? '找出五个默认' : (p.stage === 'result' ? '再拼一次' : '按翻过的重拼'));
+      main.disabled = p.loading || (total > 0 && n === 0);
     }
     var keep = $('pkeepBtn');
     if (keep) keep.disabled = p.loading || !p.result;
     var rs = $('presetBtn');
-    if (rs) rs.disabled = p.loading || !p.parts.length;
-    var rf = $('prefillBtn');
-    if (rf) {
-      rf.textContent = dropped ? ('补 ' + dropped + ' 块新的') : '补几块';
-      rf.disabled = p.loading || !dropped || !p.parts.length;
-      rf.title = dropped ? '把扔掉的这几块换成新的零件' : '先扔几块，再来补新的';
-    }
+    if (rs) rs.disabled = p.loading || !total;
+    var rr = $('resetRevBtn');
+    if (rr) rr.disabled = p.loading || !n;
     var line = $('pline');
     if (line) {
       if (p.result) {
@@ -1953,22 +2061,22 @@
         line.textContent = p.result;
       } else {
         line.className = 'sline empty';
-        line.textContent = p.loading ? '拆着呢…' : '重拼出来的那句话会出现在这里';
+        line.textContent = p.loading ? '拆着呢…' : '翻过之后重拼出来的那句话会出现在这里';
       }
     }
     var hint = $('phint');
     if (hint) {
-      hint.textContent = (p.fallback && p.parts.length)
-        ? '还没接模型：这几块零件是通用库凑的，接上模型才会真照你那句话拆'
-        : '扔得越多越偏离老办法；剩太少就「补几块」换新材料';
+      hint.textContent = (p.fallback && total)
+        ? '还没接模型：这五条是通用默认，接上模型才会真照你那句话找'
+        : '翻得越多越偏离老办法';
     }
   }
 
   // 机器切换：机箱上方的换台条
   var MODE_SUB = {
     slot: '摇到你笑出来，就留下它',
-    auct: '一百块，买下你最舍不得不要的那几条',
-    part: '把老办法拆成五块零件，扔掉不要的再重拼'
+    auct: '八条上桌，你只举两次牌',
+    part: '把这件事的五个默认一条条翻过来'
   };
   function normMode(m) { return MODE_SUB[m] ? m : 'slot'; }
 
@@ -1997,7 +2105,7 @@
     if (m === 'auct') {
       if (!state.auct) state.auct = blankAuct();
       renderAuction();
-      if (!state.auct.items.length && !state.auct.loading) dealAuct();
+      if (!state.auct.items.length && !state.auct.loading && state.auct.phase === 'lots') dealAuct(true);
     } else if (m === 'part') {
       if (!state.part) state.part = blankPart();
       renderPart();
@@ -2079,7 +2187,7 @@
           '<button type="button" class="sact" data-act="down" title="下移"' + (idx === state.order.length - 1 ? ' disabled' : '') + '>↓</button>' +
           '<button type="button" class="sact" data-act="edit" title="改一下措辞">改</button>' +
           '<button type="button" class="sact' + (state.focus && state.focus.key === k ? ' on' : '') +
-            '" data-act="focus" title="把它当成起点，拆的是这一条">拆这条</button>' +
+            '" data-act="focus" title="把它当成起点，翻的是这一条">翻这条</button>' +
           '<button type="button" class="sact" data-act="arena" title="交给三个模型各写一版，并排比谁写得好">比稿</button>' +
           '<button type="button" class="sact" data-act="del" title="从墙上删掉">×</button>' +
           '<button type="button" class="sgo" data-use="1" title="把这条带到首页，接着写成能直接用的提示词">' +
@@ -2169,7 +2277,7 @@
       if (state.mode === 'part') { if (state.part) state.part.mounted = false; renderPart(); }
       else if (state.mode === 'auct') { if (state.auct) state.auct.mounted = false; renderAuction(); }
       else { if (state.slot) state.slot.mounted = false; renderSlot(); }
-      return toast('改好了，这条现在不是原来那句了，点「拆开它」重拆');
+      return toast('改好了，这条现在不是原来那句了，点「找出五个默认」重找');
     }
     if (changed) toast('改好了，合成时用新的说法');
   }
@@ -2653,7 +2761,7 @@
     showSeedArea(false);
     state.slot = blankSlot();
     state.auct = blankAuct();          // 新起点：拍卖会也重新开一场
-    state.part = blankPart();          // 拆零件同理，换起点就从「还没拆」开始
+    state.part = blankPart();          // 反转同理，换起点就从「还没找」开始
     applyModeUI();
     renderBrief();                     // 名字不认识的，下面就自己去查了，不打断他
     if (state.mode === 'auct') {
@@ -3076,12 +3184,12 @@
     state.auct = blankAuct();
     state.part = blankPart();
     state.slot = blankSlot();
-    setMode('part');                              // 拆零件是唯一会「读」这条的机器，直接送过去
-    renderWall();                                 // 墙上那颗「拆这条」要变成按下态，不然看不出在拆哪条
-    splitParts();
+    setMode('part');                              // 反转是唯一会「读」这条的机器，直接送过去
+    renderWall();                                 // 墙上那颗「翻这条」要变成按下态，不然看不出在翻哪条
+    splitPairs();
     save();
     $('main2').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    toast(again ? '换个角度再拆一次' : '现在拆的是这条，不是原来那句话');
+    toast(again ? '换个角度再翻一次' : '现在翻的是这条，不是原来那句话');
   }
 
   // 退回原句：机器上的 × ，或者点机器条上那颗小叉
@@ -3214,13 +3322,14 @@
     var t = e.target;
     var closest = function (sel) { return t.closest ? t.closest(sel) : null; };
 
-    var by = closest('[data-buy]');
-    if (by) return buyLot(by.getAttribute('data-buy'));
-    var ps = closest('[data-pass]');
-    if (ps) return passLot(ps.getAttribute('data-pass'));
+    var bid = closest('[data-bid]');
+    if (bid) return bidLot(bid.getAttribute('data-bid'));
+    var op = closest('[data-opt]');
+    if (op) return takeOpt(+op.getAttribute('data-opt'));
+    if (closest('[data-takesrc]')) return takeSrc();
 
-    var pp = closest('.ppart');
-    if (pp) return togglePart(+pp.getAttribute('data-i'));
+    var pp = closest('.ppair');
+    if (pp) return flipPair(+pp.getAttribute('data-i'));
 
     var one = closest('[data-one]');
     if (one && state.slot) return keepOne(+one.getAttribute('data-one'));
@@ -3234,12 +3343,13 @@
     if (id === 'keepBtn') return keepIdea();
     if (id === 'polishBtn') return polishIdea();
     if (id === 'sfxBtn') return toggleSfx();
-    if (id === 'redealBtn') return redealAuct();
+    if (id === 'redealBtn') return dealAuct(false);
+    if (id === 'newAuctBtn') return newAuction();
     if (id === 'asfxBtn') return toggleSfx();
     if (id === 'pmainBtn') return partMain();
     if (id === 'pkeepBtn') return keepPart();
-    if (id === 'presetBtn') return splitParts();
-    if (id === 'prefillBtn') return refillParts();
+    if (id === 'presetBtn') return splitPairs();
+    if (id === 'resetRevBtn') return resetReverse();
     if (id === 'psfxBtn') return toggleSfx();
   });
 
@@ -3259,8 +3369,8 @@
     if (m === state.mode) return;
     if (state.slot && state.slot.spinning) return toast('等轮子停下来再换');
     setMode(m);
-    toast(m === 'auct' ? '换到拍卖会：¥100，买下最舍不得不要的那几条'
-      : m === 'part' ? '换到拆零件：把老办法拆成五块，扔掉不要的再重拼'
+    toast(m === 'auct' ? '换到拍卖会：八条上桌，你只举两次牌'
+      : m === 'part' ? '换到反转：五个默认，一条条翻过来'
       : '换回老虎机：一直摇，摇到满意就留');
   });
 
@@ -3390,14 +3500,14 @@
       dealAuct();
     }
     // 模型这时才就位：如果进来时有起点、但轮子还没照这句话造过，现在补造。
-    // 拍卖会不摇轮子，别在那儿白花一次调用
+    // 举牌和反转都不摇轮子，别在那儿白花一次调用
     if (state.mode === 'slot' && state.seed && !(state.wheels && state.wheelsSeed === activeSeed())) ensureWheels();
     if (state.migrated) setTimeout(function () { toast('墙上的想法都搬过来了，现在可以摇轮子'); }, 900);
     if (!state.model) setTimeout(function () {
       toast(state.mode === 'auct'
-        ? '拍卖会现在上的是通用货；接上模型，才会照你这句话挑'
+        ? '拍卖会现在上的是通用货；接上模型，举牌后的三个做法才推得动'
         : state.mode === 'part'
-          ? '拆零件没接模型，拆出来的是通用零件；接上模型才会真照你那句话拆'
+          ? '反转没接模型，翻出来的是五条通用默认；接上模型才会真照你那句话找'
           : '摇杆不用模型也能用；想让句子更好读，点右上角接一个');
     }, 800);
   });
