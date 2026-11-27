@@ -254,6 +254,17 @@
   .rank .slabel{flex-wrap:wrap}
   .rank .slabel .seg button{font-size:11.5px;padding:4px 10px}
   .rankhint{font-size:11px;color:var(--dim);margin-top:7px;line-height:1.6}
+  .stagerow{display:flex;align-items:center;gap:9px;margin-top:10px;flex-wrap:wrap}
+  .stagerow .usecase{margin-top:0}
+  .stagerow .usecase button{font-size:12px;padding:5px 11px}
+  .stagebox{overflow-x:auto}
+  .stagebox table{border-collapse:collapse;width:100%;font-size:12px}
+  .stagebox th,.stagebox td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+  .stagebox th:first-child{text-align:left;color:var(--dim);font-weight:500}
+  .stagebox thead th{color:var(--dim);font-weight:500}
+  .stagebox td.empty{color:var(--line)}
+  .stagebox td.thin{color:var(--dim)}
+  .stagebox td.solid{color:var(--text);font-weight:600}
   /* 场次太少的分先灰着，别让人拿两场的分数当真 */
   .rrow.thin .rscore,.rrow.thin .rbar{opacity:.5}
 
@@ -387,6 +398,10 @@
       <button data-u="image" aria-pressed="false">画图提示词</button>
       <button data-u="video" aria-pressed="false">视频提示词</button>
     </div>
+    <div class="stagerow">
+      <span class="tiny" title="写提示词/画图是产出类型，问需求/写成品是步骤。积分榜按前者分，下面那张分工卡按后者分">这轮算哪一步</span>
+      <div class="usecase" id="stagePick"></div>
+    </div>
     <div class="actions">
       <button class="btn primary" id="run">三栏一起跑</button>
       <button class="btn ghost" id="stop" hidden>停下</button>
@@ -440,8 +455,17 @@
     <div class="rankhint" id="rankhint"></div>
   </section>
 
+  <section class="rank" id="stageWrap" hidden>
+    <div class="slabel"><span class="num">4</span>哪一步用谁
+      <span class="spacer"></span>
+      <span class="tiny">环节 × 模型，数的是胜负不是排名</span>
+    </div>
+    <div class="rankbox stagebox"><table id="stageTable"></table></div>
+    <div class="rankhint" id="stageHint"></div>
+  </section>
+
   <section class="hist" id="histWrap" hidden>
-    <div class="slabel"><span class="num">4</span>历史对战
+    <div class="slabel"><span class="num">5</span>历史对战
       <span class="tiny" id="histCount" style="font-weight:400"></span>
       <span class="spacer"></span>
       <button class="link" id="expMd" style="font-size:11.5px">导出 .md</button>
@@ -492,6 +516,7 @@
   var LS_COLS = 'po:arena:cols';
   var LS_SCOPE = 'po:arena:scope';
   var LS_MODE = 'po:arena:mode';
+  var LS_STAGE = 'po:arena:stage';
   var LS_QUOTA = 'po:arena:quota';
   var MAX_HIST = 100;
   var K = 32;
@@ -535,6 +560,20 @@
   ];
   function scoreDims() { return mode === 'do' ? SCORE_DIM_DO : SCORE_DIM; }
 
+  // 「哪一步用谁」的轴。写提示词/画图是产出类型，问需求/写成品是步骤，两回事。
+  // 环节名沿用主页面的流程，结论才落得到你实际走的那条路上
+  var STAGES = [
+    { k: 'ask', label: '问需求' },
+    { k: 'detail', label: '补细节' },
+    { k: 'draft', label: '写成品' },
+    { k: 'crit', label: '挑刺' },
+    { k: 'rewrite', label: '改写' }
+  ];
+  function stageLabel(k) {
+    for (var i = 0; i < STAGES.length; i++) if (STAGES[i].k === k) return STAGES[i].label;
+    return '写成品';
+  }
+
   // 榜单的分区。写提示词 / 画图 / 视频考的不是同一种本事，混着算会互相拉分
   var SCOPE_LIST = [
     { k: 'text', label: '写提示词' },
@@ -552,6 +591,7 @@
   var current = null;   // 当前这一轮
   var hist = [];
   var scope = 'text';   // 榜单现在看的是哪个范围
+  var stage = 'draft';  // 这一轮算哪一步。默认写成品——竞技台一直在比的就是这个
   var eloByUse = {};    // { 'do:all':{key:rank}, 'prompt:text':{}, 'prompt:image':{}, 'prompt:video':{} }
                         // 干活和写提示词考的不是一回事，分开算，互不拉分
 
@@ -735,7 +775,8 @@
   }
   // 历史里那枚小标签：干活和写提示词要一眼分得开
   function histTag(h) {
-    return ((h && h.mode === 'do') ? '干活' : useLabel(h && h.use));
+    return ((h && h.mode === 'do') ? '干活' : useLabel(h && h.use)) +
+      ' · ' + stageLabel(h && h.stage);
   }
 
   /* ---------- 配置 ---------- */
@@ -786,6 +827,8 @@
       if (Array.isArray(h)) hist = h.filter(function (x) { return x && x.entries; });
       var u = localStorage.getItem(LS_USE);
       if (u === 'image' || u === 'video') use = u;
+      var st = localStorage.getItem(LS_STAGE);
+      if (st && STAGES.some(function (s) { return s.k === st; })) stage = st;
       // 模式故意不读回来：每次进来都从「直接干活」开始，
       // 「比提示词写法」只是顺手对照，不该变成默认入口
       var c = Number(localStorage.getItem(LS_COLS));
@@ -1641,6 +1684,7 @@
       ts: Date.now(),
       mode: mode,
       use: use,
+      stage: stage,
       idea: idea,
       extra: extra,
       winnerIdx: null,
@@ -1666,6 +1710,7 @@
       ts: current.ts,
       mode: current.mode || mode,
       use: current.use,
+      stage: current.stage || 'draft',
       idea: current.idea,
       extra: current.extra,
       winner: current.winnerIdx,
@@ -1685,6 +1730,7 @@
     saveHist();
     rebuildElo();
     paintRank();
+    paintStages();
     paintHist();
     paintVerdict();
   }
@@ -1857,6 +1903,7 @@
     scope = k;
     try { localStorage.setItem(LS_SCOPE, k); } catch (e) { /* ignore */ }
     paintRank();
+    paintStages();
   }
 
   function paintScopeTabs() {
@@ -1915,6 +1962,104 @@
         : '比对提示词写法 · ' + useLabel(scope) + '。差异主要来自模型，不代表提示词写得好坏。');
   }
 
+  /* ---------- 分工卡：环节 × 模型 ----------
+     积分榜回答「谁最强」，这张表回答「这一步该用谁」。所以数的是胜负场次，
+     不是 Elo——分工要的是「这一步它赢过几次」，一个标量排名给不出这个。
+     和积分榜同一条规矩：只算判过的轮次，「都不行」对排位没信息 */
+  function buildStageTable() {
+    var cells = {}, models = {};
+    hist.forEach(function (h) {
+      if (!h.entries || !h.entries.length) return;
+      if (((h.mode === 'do') ? 'do' : 'prompt') !== mode) return;
+      var v = verdictOf(h);
+      if (v !== 'win' && v !== 'tie') return;
+      // 老记录没有环节字段。它们当时比的就是「各写一版」，归入写成品
+      var st = h.stage || 'draft';
+      h.entries.forEach(function (e, i) {
+        var key = e.key || ((e.prov || 'custom') + '::' + (e.model || ''));
+        if (!models[key]) models[key] = { name: e.model || '(空)', prov: e.prov || 'custom', n: 0 };
+        models[key].n++;
+        var ck = st + '|' + key;
+        var c = cells[ck] || (cells[ck] = { n: 0, w: 0, l: 0, d: 0 });
+        c.n++;
+        if (v === 'tie') c.d++;
+        else if (i === h.winner) c.w++;
+        else c.l++;
+      });
+    });
+    var filled = 0, enough = 0;
+    Object.keys(cells).forEach(function (k) {
+      filled++;
+      if (cells[k].n >= 3) enough++;
+    });
+    return { cells: cells, models: models, filled: filled, enough: enough };
+  }
+
+  function paintStagePick() {
+    $('stagePick').innerHTML = STAGES.map(function (s) {
+      return '<button data-st="' + s.k + '" aria-pressed="' + (stage === s.k) + '">' + s.label + '</button>';
+    }).join('');
+    Array.prototype.forEach.call($('stagePick').querySelectorAll('button'), function (b) {
+      b.addEventListener('click', function () {
+        stage = b.dataset.st;
+        try { localStorage.setItem(LS_STAGE, stage); } catch (e) { /* ignore */ }
+        paintStagePick();
+      });
+    });
+  }
+
+  function paintStages() {
+    var wrap = $('stageWrap');
+    if (!hist.length) { wrap.hidden = true; return; }
+    var t = buildStageTable();
+    var keys = Object.keys(t.models);
+    if (!keys.length) { wrap.hidden = true; return; }
+    wrap.hidden = false;
+
+    keys.sort(function (a, b) { return t.models[b].n - t.models[a].n; });
+    var shown = keys.slice(0, 5);       // 再多就宽得没法看了，剩下的仍在数据里
+    var grid = STAGES.length * shown.length;
+
+    $('stageTable').innerHTML =
+      '<thead><tr><th>哪一步</th>' + shown.map(function (k) {
+        return '<th>' + esc(t.models[k].name) + '</th>';
+      }).join('') + '</tr></thead><tbody>' +
+      STAGES.map(function (s) {
+        return '<tr><th>' + s.label + '</th>' + shown.map(function (k) {
+          var c = t.cells[s.k + '|' + k];
+          if (!c) return '<td class="empty">—</td>';
+          var thin = c.n < 3;
+          var txt = c.w + ' 胜 ' + c.l + ' 负' + (c.d ? ' ' + c.d + ' 平' : '');
+          return '<td class="' + (thin ? 'thin' : 'solid') + '" title="' + esc(
+            c.n + ' 场 · ' + txt + (thin ? '\n不到 3 场，先别据此换模型' : '')) + '">' + txt + '</td>';
+        }).join('') + '</tr>';
+      }).join('') + '</tbody>';
+
+    // 结论只从够 3 场的格子里出。不够就说不知道，不拿一场的输赢当建议
+    var advice = [];
+    STAGES.forEach(function (s) {
+      var best = null;
+      shown.forEach(function (k) {
+        var c = t.cells[s.k + '|' + k];
+        if (!c || c.n < 3) return;
+        if (!best || (c.w - c.l) > (best.c.w - best.c.l)) best = { k: k, c: c };
+      });
+      if (best) {
+        advice.push('<b>' + s.label + '</b> 用 ' + esc(t.models[best.k].name) +
+          '（' + best.c.w + ' 胜 ' + best.c.l + ' 负）');
+      }
+    });
+
+    $('stageHint').innerHTML =
+      STAGES.length + ' 步 × ' + shown.length + ' 个模型 = ' + grid + ' 格，' +
+      '现在有数据的 <b>' + t.filled + '</b> 格，够 3 场能下结论的 <b>' + t.enough + '</b> 格。' +
+      (advice.length ? '<br>' + advice.join('；')
+        : '<br>还没有哪一步攒够 3 场，所以「这一步该用谁」现在说了不算。') +
+      '<br><span style="opacity:.75">环节是开跑前你选的；老记录没有标签，一律算「写成品」。' +
+      (keys.length > shown.length ? '另外 ' + (keys.length - shown.length) + ' 个模型没列出。' : '') + '</span>';
+      (keys.length > shown.length ? '另外 ' + (keys.length - shown.length) + ' 个模型没列出。' : '');
+  }
+
   /* ---------- 历史 ---------- */
   function paintHist() {
     if (!hist.length) { $('histWrap').hidden = true; return; }
@@ -1970,6 +2115,7 @@
     saveHist();
     rebuildElo();
     paintRank();
+    paintStages();
     paintHist();
   }
 
@@ -2413,6 +2559,7 @@
     }
     paintCopy();
     paintRank();
+    paintStages();
   }
 
   /* ---------- 跑 ---------- */
@@ -2610,8 +2757,10 @@
     b.addEventListener('click', function () { setMode(b.dataset.m); });
   });
   setUse(use, false);
+  paintStagePick();
   rebuildElo();
   paintRank();
+  paintStages();
   paintHist();
   paintVerdict();
   warmQuota();   // 开着页面就先把过期/没查过的余额静默查一遍
@@ -2679,6 +2828,7 @@
     saveHist();
     rebuildElo();
     paintRank();
+    paintStages();
     paintHist();
     toast('历史清空了');
   });

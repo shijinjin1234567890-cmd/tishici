@@ -1,9 +1,13 @@
-// 格式专项：拿一段完整 markdown（标题/粗体/有序无序列表/代码块/引用/分隔线）验排版
+﻿// 格式专项：拿一段完整 markdown（标题/粗体/有序无序列表/代码块/引用/分隔线）验排版
 const { spawn } = require('child_process');
 const fs = require('fs');
-const TMP = 'D:/workbuddy任务/2026-11-26-10-04-55/tmp';
-const APP = 'C:/Users/13704/Apps/提示词急救站';
-const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
+const path = require('path');
+const APP = path.resolve(__dirname, '../..');
+const TMP = path.join(__dirname, '.work');
+const EDGE = process.env.PO_EDGE || [
+  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+  'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe'
+].find(fs.existsSync)
 const DP = 9517, PORT = 4058, BASE = `http://127.0.0.1:${PORT}`;
 const OUT = TMP + '/exp';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -58,6 +62,7 @@ const MD = [
   await sleep(1400);
   const PROFILE = TMP + '/prof-fmt';
   try { fs.rmSync(PROFILE, { recursive: true, force: true }); } catch (e) {}
+  if (!EDGE) throw new Error('找不到 Edge，请安装 Edge 或通过 PO_EDGE 指定 msedge.exe');
   procs.push(spawn(EDGE, ['--headless=new', `--remote-debugging-port=${DP}`, `--user-data-dir=${PROFILE}`, '--no-first-run', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' }));
   await sleep(3000);
   const tl = await (await fetch(`http://127.0.0.1:${DP}/json/list`)).json();
@@ -113,3 +118,4 @@ const MD = [
   procs.forEach((p) => { try { p.kill(); } catch (e) {} });
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error('崩了:', e.message); procs.forEach((p) => { try { p.kill(); } catch (x) {} }); process.exit(1); });
+
