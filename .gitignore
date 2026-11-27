@@ -26,3 +26,6 @@ preview-*.png
 
 # 图标（沿用旧目录资源，不随仓库分发）
 /icon.ico
+
+# 验收脚本的运行时产物（浏览器 profile、日志、截图）
+tests/legacy/.work/
