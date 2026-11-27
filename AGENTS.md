@@ -157,6 +157,15 @@
 
 `server.log` / `launcher.log` / `nodejs/` 都不进仓库（见 `.gitignore`）。
 
+**但这台机器的 PATH 里没有 `node`。** 别去找系统 node，仓库根下的 `nodejs/node.exe`（v24.22.1）就是它，`.gitignore` 只是不给它进 git，文件一直在：
+
+```bash
+./nodejs/node.exe -v
+cmd //c "nodejs\\npm.cmd -v"
+```
+
+起子进程一律用 `process.execPath`，别写 `spawn('node', ...)`。细节见 `tests/legacy/INDEX.md` 第 0 节。
+
 ## 8. 已知问题，不是 bug
 
 动手前先看清楚，这些是**决定**，不是疏漏：

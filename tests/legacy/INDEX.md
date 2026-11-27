@@ -6,6 +6,41 @@
 
 搬进来只是先让它能被看见、能跑通，再整理成 `npm test` 一键回归。
 
+## 0. 先决条件：node 在哪（2026-11-28 补）
+
+**不要指望 `node` 在 PATH 里。** 这台机器上 PATH 里没有 node，`which node` 空的；Bring-your-own 的那种沙箱终端更是常常没有。
+
+仓库根下其实就有便携运行时，只是它在 `.gitignore` 里（90MB，不随仓库分发），所以 `git ls-files` 看不见它：
+
+```
+prompt-first-aid/nodejs/node.exe      # Node v24.22.1
+prompt-first-aid/nodejs/npm.cmd       # npm 11.19.1
+```
+
+直接按相对路径调用即可，不需要配 PATH：
+
+```bash
+./nodejs/node.exe -v                      # v24.22.1
+./nodejs/node.exe tests/legacy/doc-format.js
+cmd //c "nodejs\\npm.cmd -v"              # 11.19.1
+```
+
+或者临时把 PATH 顶上（只对当前 shell 有效）：
+
+```powershell
+$env:PATH = "C:\Users\13704\Apps\prompt-first-aid\nodejs;$env:PATH"
+```
+
+**推论：脚本里给子进程起 node，一律用 `process.execPath`，不要写 `spawn('node', ...)`。**
+`process.execPath` 指向「现在正在跑我的这个 node」，父进程怎么被调起来的，子进程就怎么起，PATH 空着也不影响。
+现在 12 个脚本里大部分已经这么写了，只有 5 处给假上游起进程的地方还是 `spawn('node', ...)`：
+
+```
+export-test.js:41  fallback-test.js:28  index-fb-test.js:27  mach-test.js:42  make-test.js:28
+```
+
+如果 node.exe 真找不到（比如在没装运行时的机器上跑 CI），那就不该跑这批测试——它们要的是真浏览器 + 真 node，不是单元测试。
+
 ## 1. 清单
 
 | 脚本 | 行数 | 服务端口 | CDP 端口 | 假上游 | 覆盖什么 |
@@ -28,8 +63,8 @@
 五处，都在这几个脚本的头部：
 
 **① `const APP`** —— 指向 `C:/Users/13704/Apps/提示词急救站`（运行目录）。搬到仓库后应指向**仓库根**。
-仓库里没有 `nodejs/node.exe`（在 `.gitignore` 里），但脚本起服务用的是系统 `node`，不影响。
-两边代码目前 md5 一致，所以测哪个都一样。
+两边代码目前 md5 一致，所以测哪个都一样。但 Codex 这类沙箱只看得见仓库目录，看不见运行目录，**必须改成仓库根**才能跑。
+起服务用的 node 见第 0 节（`nodejs/node.exe`），不要依赖系统 PATH。
 
 **② `const TMP`** —— 指向 `D:\workbuddy任务\...\tmp`（日志、截图、浏览器 profile 都往这儿写）。应改成 `tests/legacy/.work`。
 这个目录要加进 `.gitignore`。
@@ -43,8 +78,8 @@ const EDGE = process.env.PO_EDGE || [
 ].find(fs.existsSync);
 ```
 
-**④ `spawn('node', ...)`** —— 只有 `make-test.js` / `export-test.js` / `mach-test.js` 这么写。
-应换成 `process.execPath`，否则在没把 node 加进 PATH 的环境里起不来。
+**④ `spawn('node', ...)`** —— 5 处，全是给假上游起进程：`export-test.js:41` `fallback-test.js:28` `index-fb-test.js:27` `mach-test.js:42` `make-test.js:28`。
+应换成 `process.execPath`（原因见第 0 节），否则在没把 node 加进 PATH 的环境里起不来。
 
 **⑤ 端口** —— 服务端口（4050–4062）和 CDP 端口（9503–9521）是分开的，**互不冲突**；
 但假上游写死 4398 / 4399，见下节。
