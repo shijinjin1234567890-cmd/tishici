@@ -281,7 +281,16 @@ html[data-scheme="dark"] .primary,html[data-scheme="dark"] .btn.primary{backgrou
    三个数一起改：--tip 杆的后仰角，--by 球跟着杆尖往下走的距离，--bs 球因远离而缩小。
    这些是按 perspective:240 算出来的配套值，改一个就得重算另外两个。 */
 :where(html[data-page="brain"]) .lever:hover:not(:disabled){--tip:26deg;--by:14px;--bs:.89}
-:where(html[data-page="brain"]) .lever:active:not(:disabled){--tip:75deg;--by:57px;--bs:.79}
+:where(html[data-page="brain"]) .lever:active:not(:disabled){--tip:68deg;--by:50.5px;--bs:.80}
+/* 68° 时球底离底座只剩 1.5px，原来的远投影会留下一道空档；
+   换成贴紧的接触阴影，球才"压"在底座上而不是悬着 */
+:where(html[data-page="brain"]) .lever:active:not(:disabled) .lball{
+  box-shadow:
+    inset -6px -8px 12px rgba(0,0,0,.44),
+    inset 3px 4px 9px rgba(255,255,255,.36),
+    0 0 0 2px #241f1a,
+    0 3px 5px -2px rgba(36,31,26,.55);
+}
 /* 压到底时球退到机箱阴影里：高光收小、下半球压暗，不然还是一颗"贴"上去的亮球 */
 :where(html[data-page="brain"]) .lever:active:not(:disabled) .lball::before{opacity:.85;transform:rotate(-24deg) scale(.9)}
 :where(html[data-page="brain"]) .lever:active:not(:disabled) .lball::after{
