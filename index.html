@@ -146,6 +146,27 @@
   .whylist li{font-size:13px;color:var(--dim);padding-left:16px;position:relative;line-height:1.6}
   .whylist li:before{content:"";position:absolute;left:3px;top:9px;width:4px;height:4px;border-radius:50%;background:var(--accent)}
 
+  /* 成品区：提示词下面那块「已经写好的东西」 */
+  .make{margin-top:12px}
+  .makehead{display:flex;align-items:center;gap:9px;padding:10px 15px;border-bottom:1px solid var(--line);
+            background:var(--card2);font-size:12.5px;color:var(--dim);flex-wrap:wrap}
+  .makehead .mkbadge{font-size:11px;font-weight:600;color:#fff;background:var(--accent);
+                     padding:2px 8px;border-radius:5px;letter-spacing:.04em}
+  .makebody{padding:16px 17px;font-size:14.5px;line-height:1.85;word-break:break-word}
+  .makebody p{margin:0 0 12px}
+  .makebody p:last-child{margin-bottom:0}
+  .makebody h3,.makebody h4,.makebody h5{margin:15px 0 8px;font-size:14.5px;font-weight:600;color:var(--text);line-height:1.5}
+  .makebody h3:first-child,.makebody h4:first-child{margin-top:0}
+  .makebody .li{padding-left:15px;position:relative;margin:3px 0}
+  .makebody .li:before{content:"";position:absolute;left:3px;top:11px;width:4px;height:4px;border-radius:50%;background:var(--accent)}
+  .makebody pre{background:var(--card2);border:1px solid var(--line);border-radius:7px;padding:11px 13px;
+                overflow:auto;margin:10px 0}
+  .makebody code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.7;white-space:pre}
+  .makebody .mkerr{color:#b23a2b;font-size:13px;line-height:1.7}
+  .makebody .caret{display:inline-block;width:7px;height:15px;background:var(--accent);vertical-align:-2px;
+                   animation:blink 1s steps(2) infinite;border-radius:1px}
+  .makefoot{display:flex;gap:7px;align-items:center;flex-wrap:wrap;padding:9px 15px 11px;border-top:1px solid var(--line)}
+
   .refine{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}
   .chip{font-size:12.5px;padding:6px 11px;border-radius:999px;border:1px solid var(--line);
         background:var(--card);color:var(--dim)}
@@ -605,7 +626,8 @@
       focus: '要求先用一句大白话给出直觉，再配一个生活化类比，然后才展开严谨解释，最后给一个自测小问题；避免堆术语。' },
     { id: 'write', icon: 'file', t: '写作业 / 论文', h: '课程论文、读书报告、实验报告',
       ph: '比如：帮我写一篇关于短视频对大学生注意力影响的课程论文，3000 字。',
-      focus: '明确学科背景、字数、引用规范、章节结构。强调只提供框架、论证思路和素材方向，正文由用户自己写，规避学术不端。' },
+      focus: '明确学科背景、字数、引用规范、章节结构。强调只提供框架、论证思路和素材方向，正文由用户自己写，规避学术不端。',
+      deliver: 'outline' },
     { id: 'code', icon: 'code', t: '写代码 / 查 Bug', h: '报错、看不懂的代码、要加功能',
       ph: '比如：这段 Python 一直报 KeyError，帮我看看哪里错了（代码和报错贴在下面）。',
       focus: '要求先一句话定位原因，再给可直接复制的完整修改后代码，然后解释改动的关键行，最后说明边界情况和容易再犯的坑。' },
@@ -738,6 +760,8 @@
     legacy: null,
     busy: false,
     lastPrompt: '',
+    lastOutput: '',      // 就地跑出来的成品；提示词一改就作废
+    busyMake: false,
     lastMessages: null,
     history: [],
     mode: 'text',
@@ -2191,12 +2215,32 @@
           '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>' +
           '它到底改了什么</summary><ul class="whylist" id="whylist"></ul></details>' +
         '<div class="rfoot">' +
-          '<button class="btn primary" id="copyBtn" style="padding:8px 15px">' +
+          '<button class="btn primary" id="makeBtn" style="padding:8px 15px" ' +
+            'title="直接用你的模型把这段提示词跑一遍，就地出成品">' +
+            '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>' +
+            makeLabel() + '</button>' +
+          '<button class="btn ghost" id="copyBtn" style="padding:8px 13px">' +
             '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>' +
             '复制提示词</button>' +
           '<button class="btn ghost" id="retryBtn">换一个版本</button>' +
           '<button class="btn ghost" id="toArenaBtn" title="这句话同时交给三个模型写，并排看谁写得好">去比稿</button>' +
           '<button class="btn ghost" id="saveBtn">存起来</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="panel make" id="makeWrap" hidden>' +
+        '<div class="makehead">' +
+          '<span class="mkbadge">成品</span>' +
+          '<span id="mkStat"></span>' +
+          '<span style="flex:1"></span>' +
+          '<button class="btn ghost" id="mkCopy" style="padding:5px 11px;font-size:12.5px">复制</button>' +
+          '<button class="btn ghost" id="mkAgain" style="padding:5px 11px;font-size:12.5px">再写一版</button>' +
+        '</div>' +
+        '<div class="makebody" id="mkBody"></div>' +
+        '<div class="makefoot"><span class="tiny" style="margin-right:2px">不满意：</span>' +
+          '<button class="chip" data-mk="太长了，压缩到一半，只留最关键的">太长</button>' +
+          '<button class="chip" data-mk="太笼统了，每个部分都补上具体例子或数字">太笼统</button>' +
+          '<button class="chip" data-mk="换个完全不同的角度重写，要求和上面一样">换个角度</button>' +
+          '<button class="chip" data-mk="语气改成同学之间说话的口气，别像公文">口语点</button>' +
         '</div>' +
       '</div>' +
       '<div class="refine">' +
@@ -2218,6 +2262,19 @@
         window.scrollTo({ top: Math.max(0, $('resultWrap').offsetTop - 20), behavior: 'smooth' });
       });
     }
+    $('makeBtn').addEventListener('click', function () { makeIt(false); });
+    $('mkCopy').addEventListener('click', function () {
+      if (!state.lastOutput) return toast('还没有成品');
+      clipboard(state.lastOutput).then(function () { toast('成品已复制'); },
+        function () { toast('复制失败，请手动选中'); });
+    });
+    $('mkAgain').addEventListener('click', function () { makeIt(true); });
+    Array.prototype.forEach.call(w.querySelectorAll('[data-mk]'), function (el) {
+      el.addEventListener('click', function () {
+        if (state.busyMake || !state.lastOutput) return;
+        makeIt(true, el.dataset.mk);
+      });
+    });
     $('copyBtn').addEventListener('click', function () {      if (!state.lastPrompt) return;
       clipboard(state.lastPrompt).then(function () { toast('已复制，去粘给 AI 吧'); },
         function () { toast('复制失败，请手动选中文字'); });
@@ -2229,7 +2286,7 @@
     $('refineInput').addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); refine($('refineInput').value); }
     });
-    Array.prototype.forEach.call(w.querySelectorAll('.chip'), function (c) {
+    Array.prototype.forEach.call(w.querySelectorAll('.chip[data-r]'), function (c) {
       c.addEventListener('click', function () { refine(c.dataset.r); });
     });
   }
@@ -2256,6 +2313,121 @@
         }).join('');
       }
     }
+  }
+
+  /* ---------- 就地出成品 ---------- */
+  var MAKE_SYS = '你是执行者。下面这段是给 AI 的指令，你直接照做，交出成品本身。'
+    + '不要说「好的」「以下是」，不要复述要求，不要解释你做了什么，结尾也不要总结或客套。'
+    + '指令要求分点、表格或代码块，就用对应格式；没要求的写连续自然段。';
+
+  var MAKE_SYS_OUTLINE = '你是执行者。下面这段是给 AI 的指令，你直接照做，但只交骨架，不写正文。'
+    + '给出：分几个部分、每部分写什么、每部分需要哪些素材或论据、以及一个示范句。'
+    + '凡是需要用户自己填内容的地方，明确写成「（这里填你的：……）」。'
+    + '绝不代写正文——正文必须由用户自己完成。同样不要客套和解释。';
+
+  function makeMode() {
+    return (state.scene && state.scene.deliver === 'outline') ? 'outline' : 'text';
+  }
+  function makeLabel() {
+    return makeMode() === 'outline' ? '先出提纲' : '直接写出来';
+  }
+
+  // 够用的迷你 markdown：代码块、标题、列表、段落。零依赖，也不打算做得更全
+  function mdLite(src) {
+    var lines = String(src || '').split(/\r?\n/);
+    var out = [], para = [], inCode = false;
+
+    function flush() {
+      if (!para.length) return;
+      out.push('<p>' + para.join('<br>') + '</p>');
+      para = [];
+    }
+    function inline(t) {
+      return esc(t)
+        .replace(/`([^`]+)`/g, '<code>$1</code>')
+        .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+    }
+
+    for (var i = 0; i < lines.length; i++) {
+      var ln = lines[i];
+      if (/^\s*```/.test(ln)) {
+        if (!inCode) { flush(); inCode = true; out.push('<pre><code>'); }
+        else { inCode = false; out.push('</code></pre>'); }
+        continue;
+      }
+      if (inCode) { out.push(esc(ln) + '\n'); continue; }
+      var h = ln.match(/^(#{1,4})\s+(.+)$/);
+      if (h) {
+        flush();
+        var lv = Math.min(h[1].length + 2, 5);
+        out.push('<h' + lv + '>' + inline(h[2]) + '</h' + lv + '>');
+        continue;
+      }
+      if (/^\s*([-*+]|\d+[.)])\s+/.test(ln)) {
+        flush();
+        out.push('<div class="li">' + inline(ln.replace(/^\s*([-*+]|\d+[.)])\s+/, '')) + '</div>');
+        continue;
+      }
+      if (!ln.trim()) { flush(); continue; }
+      para.push(inline(ln));
+    }
+    if (inCode) out.push('</code></pre>');
+    flush();
+    return out.join('');
+  }
+
+  function renderMake(full, done) {
+    var body = $('mkBody');
+    if (!body) return;
+    body.innerHTML = mdLite(full) + (done ? '' : '<span class="caret"></span>');
+  }
+
+  function makeIt(again, hint) {
+    if (!state.lastPrompt) return toast('提示词还没好，稍等一下');
+    if (!state.model) { openModelModal(); return toast('先接一个模型'); }
+    if (state.busyMake) return;
+
+    var wrap = $('makeWrap'), body = $('mkBody'), btn = $('makeBtn');
+    if (!wrap || !body) return;
+    if (again && !state.lastOutput) again = false;
+
+    var msgs = [
+      { role: 'system', content: makeMode() === 'outline' ? MAKE_SYS_OUTLINE : MAKE_SYS },
+      { role: 'user', content: state.lastPrompt }
+    ];
+    if (again) {
+      msgs.push({ role: 'assistant', content: state.lastOutput });
+      msgs.push({ role: 'user', content: hint || '这一版不行，换个写法重来。要求和上面完全一样。' });
+    }
+
+    state.busyMake = true;
+    wrap.hidden = false;
+    if (btn) btn.disabled = true;
+    $('mkStat').textContent = again ? '重写中…' : '正在写…';
+    body.innerHTML = '<span class="caret"></span>';
+    setTimeout(function () {
+      try { wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) { /* ignore */ }
+    }, 40);
+
+    chat(msgs, function (full) { renderMake(full, false); })
+      .then(function (full) {
+        var txt = String(full || '').trim();
+        if (!txt) throw new Error('模型没返回内容，可能 Key 没权限或模型名不对');
+        state.lastOutput = txt;
+        renderMake(txt, true);
+        $('mkStat').textContent = '写好了 · ' + txt.length + ' 字';
+      })
+      .catch(function (e) {
+        $('mkStat').textContent = '没写成';
+        body.innerHTML = '<div class="mkerr">' + esc((e && e.message) || '出错了') + '</div>';
+      })
+      .then(function () {
+        state.busyMake = false;
+        if (btn) btn.disabled = false;
+        var cp = $('mkCopy'), ag = $('mkAgain');
+        if (cp) cp.disabled = !state.lastOutput;
+        if (ag) ag.disabled = !state.lastOutput;
+      });
   }
 
   /* ---------- main flow ---------- */
@@ -2305,7 +2477,13 @@
     $('go').disabled = true;
     $('go').textContent = '生成中…';
     if (!isRetry || !$('out')) showResultShell(state.scene.t);
-    else { $('rstat').textContent = '生成中…'; $('errbox').innerHTML = ''; $('out').innerHTML = '<span class="caret"></span>'; }
+    else {
+      $('rstat').textContent = '生成中…';
+      $('errbox').innerHTML = '';
+      $('out').innerHTML = '<span class="caret"></span>';
+      state.lastOutput = '';                          // 提示词要重写了，上一版成品作废
+      if ($('makeWrap')) $('makeWrap').hidden = true;
+    }
 
     state.lastMessages = msgs;
     paint('', false);
@@ -2833,7 +3011,7 @@
         clipboard(v).then(function () { toast('负面词已复制'); }, function () { toast('复制失败，手动选中吧'); });
       });
     }
-    Array.prototype.forEach.call(w.querySelectorAll('.chip'), function (c) {
+    Array.prototype.forEach.call(w.querySelectorAll('.chip[data-g]'), function (c) {
       c.addEventListener('click', function () { genStart({ tweak: c.dataset.g }); });
     });
     paintLangBtn();
