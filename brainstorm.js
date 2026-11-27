@@ -385,6 +385,8 @@
     $('qwrap').innerHTML = '';
     $('resultWrap').hidden = true;
     $('resultWrap').innerHTML = '';
+    if ($('makeSec')) $('makeSec').hidden = true;   // 换题目了，上一题的成品不能留着冒充这一题的
+    lastOut = '';
     renderWall();
     saveNow();
   }
@@ -2042,6 +2044,7 @@
     var mc = $('mobcnt');
     if (mc) mc.textContent = '想法墙 ' + sparkCount();
     $('compose').disabled = sparkCount() === 0 || state.busy;
+    if ($('wallMake')) $('wallMake').disabled = sparkCount() === 0 || state.busy || busyMake;
     $('mix').disabled = state.marks.length !== 2 || state.busy;
     $('clearMarks').hidden = state.marks.length === 0;
 
@@ -2762,7 +2765,8 @@
         '<div class="rbody"><div id="out"></div></div>' +
         '<div id="errbox"></div>' +
         '<div class="rfoot">' +
-          '<button class="btn primary" id="copyBtn">复制提示词</button>' +
+          '<button class="btn primary" id="makeBtn">直接写出来</button>' +
+          '<button class="btn ghost" id="copyBtn">复制提示词</button>' +
           '<button class="btn ghost" id="reBtn">换个组织方式</button>' +
           '<button class="btn ghost" id="exportBtn">导出想法清单</button>' +
           '<button class="btn ghost" id="againBtn">继续发散</button>' +
@@ -2786,11 +2790,165 @@
       composePrompt();
     });
     $('exportBtn').addEventListener('click', exportSparks);
+    $('makeBtn').addEventListener('click', function () { makeIt(false); });
     $('againBtn').addEventListener('click', function () {
       $('main2').scrollIntoView({ behavior: 'smooth', block: 'start' });
       nextRound();
     });
   }
+
+  /* ---------- 就地出成品：不用再跳首页走七问 ---------- */
+  // 成品只放内存，不写 localStorage —— 一局几千字，塞进存档会把整份存档撑爆
+  var lastOut = '';
+  var busyMake = false;
+
+  var MAKE_SYS = '你是执行者。下面这段是给 AI 的指令，你直接照做，交出成品本身。'
+    + '不要说「好的」「以下是」，不要复述要求，不要解释你做了什么，结尾也不要总结或客套。'
+    + '指令要求分点、表格或代码块，就用对应格式；没要求的写连续自然段。';
+
+  var MAKE_SYS_IDEA = '你能直接把一个人的想法做成能拿出去用的东西。'
+    + '下面是他想做的那件事，和他在头脑风暴里挑中、决定要留的几条设定。'
+    + '你直接交付一件成品：不要评价这个想法，不要追问，不要列一堆选项让他自己挑，不要说「你可以……」然后收尾。'
+    + '按点子的性质判断该做成什么——是一句要发出去的话，就写成能直接发的文案；'
+    + '是一件要办的事，就写成一份能照着做的方案；是一个产品或活动，就写成简介加关键设定。'
+    + '要求：具体、有细节、现场就能用；不写「可根据需要调整」这类空话；不要标题党；400-800 字，中文。'
+    + '只用换行、序号和短横线，不要出现 # 号标题，不要代码块。';
+
+  // 够用的迷你 markdown。首页那份是同一套，改一处记得改两处。
+  function mdLite(src) {
+    var lines = String(src || '').split(/\r?\n/);
+    var out = [], para = [], inCode = false;
+
+    function flush() {
+      if (!para.length) return;
+      out.push('<p>' + para.join('<br>') + '</p>');
+      para = [];
+    }
+    function inline(t) {
+      return esc(t)
+        .replace(/`([^`]+)`/g, '<code>$1</code>')
+        .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+    }
+
+    for (var i = 0; i < lines.length; i++) {
+      var ln = lines[i];
+      if (/^\s*```/.test(ln)) {
+        if (!inCode) { flush(); inCode = true; out.push('<pre><code>'); }
+        else { inCode = false; out.push('</code></pre>'); }
+        continue;
+      }
+      if (inCode) { out.push(esc(ln) + '\n'); continue; }
+      var h = ln.match(/^(#{1,4})\s+(.+)$/);
+      if (h) {
+        flush();
+        var lv = Math.min(h[1].length + 2, 5);
+        out.push('<h' + lv + '>' + inline(h[2]) + '</h' + lv + '>');
+        continue;
+      }
+      if (/^\s*([-*+]|\d+[.)])\s+/.test(ln)) {
+        flush();
+        out.push('<div class="li">' + inline(ln.replace(/^\s*([-*+]|\d+[.)])\s+/, '')) + '</div>');
+        continue;
+      }
+      if (!ln.trim()) { flush(); continue; }
+      para.push(inline(ln));
+    }
+    if (inCode) out.push('</code></pre>');
+    flush();
+    return out.join('');
+  }
+
+  function renderMake(full, done) {
+    var body = $('mkBody');
+    if (!body) return;
+    body.innerHTML = mdLite(full) + (done ? '' : '<span class="caret"></span>');
+  }
+
+  // 有合成好的提示词，就拿它当指令；没有，就拿墙上的点子现拼一个。
+  // 后者是这个页面存在的理由：很多人摇完就想直接看见东西，不想先读一段提示词。
+  function makeSrc() {
+    var p = String(window.__lastPrompt || (state.result && state.result.text) || '').trim();
+    if (p) return { sys: MAKE_SYS, user: p };
+    if (!sparkCount()) return null;
+
+    var list = state.order.map(function (k) {
+      var s = state.picked[k];
+      return '· ' + s.text + (s.lens ? '（' + s.lens + '）' : '');
+    }).join('\n');
+
+    return {
+      sys: MAKE_SYS_IDEA,
+      user: '我想做的是：' + (state.seed || '（还没写起点，看下面的点子）') + '\n'
+        + (briefVal() ? '这东西是：' + briefVal() + '\n' : '')
+        + '\n我挑中、决定要留的设定：\n' + list
+        + '\n\n请直接做出来。'
+    };
+  }
+
+  function makeIt(again, hint) {
+    if (busyMake) return;
+    if (!state.model) { openModelModal(); return; }
+    var src = makeSrc();
+    if (!src) return toast('先在墙上留几条，或者先合成一条提示词');
+    if (again && !lastOut) again = false;
+
+    var sec = $('makeSec'), body = $('mkBody');
+    var msgs = [
+      { role: 'system', content: src.sys },
+      { role: 'user', content: src.user }
+    ];
+    if (again) {
+      msgs.push({ role: 'assistant', content: lastOut });
+      msgs.push({ role: 'user', content: hint || '这一版不行，换个写法重来。要求和上面完全一样。' });
+    }
+
+    busyMake = true;
+    sec.hidden = false;
+    $('mkStat').textContent = again ? '重写中…' : '正在写…';
+    body.innerHTML = '<span class="caret"></span>';
+    $('mkCopy').disabled = true;
+    $('mkAgain').disabled = true;
+    var mb = $('makeBtn'); if (mb) mb.disabled = true;
+    try { sec.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) { /* ignore */ }
+
+    stream(msgs, function (full) { renderMake(full, false); }, { t: 0.85, max_tokens: 2200 })
+      .then(function (full) {
+        var txt = String(full || '').trim();
+        if (!txt) throw new Error('模型没返回内容，可能 Key 没权限或模型名不对');
+        lastOut = txt;
+        renderMake(txt, true);
+        $('mkStat').textContent = '写好了 · ' + txt.length + ' 字';
+      })
+      .catch(function (e) {
+        $('mkStat').textContent = '没写成';
+        body.innerHTML = '<div class="mkerr">' + esc((e && e.message) || '出错了') + '</div>';
+      })
+      .then(function () {
+        busyMake = false;
+        if (mb) mb.disabled = false;
+        $('mkCopy').disabled = !lastOut;
+        $('mkAgain').disabled = !lastOut;
+      });
+  }
+
+  $('mkCopy').addEventListener('click', function () {
+    if (!lastOut) return toast('还没有成品');
+    clipboard(lastOut).then(function () { toast('成品已复制'); },
+      function () { toast('复制失败，请手动选中'); });
+  });
+  $('mkAgain').addEventListener('click', function () { makeIt(true); });
+  Array.prototype.forEach.call(document.querySelectorAll('#makeSec [data-mk]'), function (el) {
+    el.addEventListener('click', function () {
+      if (busyMake || !lastOut) return;
+      makeIt(true, el.dataset.mk);
+    });
+  });
+  EXPORT.attach($('mkExport'), {
+    getText: function () { return lastOut; },
+    getTitle: function () { return state.seed || '想法'; },
+    onEmpty: function () { toast('还没有成品，先点「直接写出来」'); },
+    toast: toast
+  });
 
   function exportSparks() {
     var list = state.order.map(function (k) { return state.picked[k]; });
@@ -3215,6 +3373,7 @@
 
   $('micSeed').addEventListener('click', function () { micToggle(this, $('micSeedInfo'), $('seed')); });
   $('compose').addEventListener('click', composePrompt);
+  $('wallMake').addEventListener('click', function () { makeIt(false); });
   $('mix').addEventListener('click', mixSparks);
 
   /* ---------- boot ---------- */

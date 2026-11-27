@@ -448,6 +448,27 @@
   .rfoot{display:flex;gap:8px;padding:11px 15px;border-top:1px solid var(--line);
          background:var(--card2);flex-wrap:wrap;align-items:center}
 
+  /* 成品：跟首页同一套长相，两页看起来才像同一个软件 */
+  #makeSec{margin-top:22px}
+  .makehead{display:flex;align-items:center;gap:9px;padding:11px 15px;border-bottom:1px solid var(--line);
+            background:var(--card2);font-size:12.5px;color:var(--dim);flex-wrap:wrap}
+  .makehead .mkbadge{font-size:10.5px;font-weight:650;color:#fff;background:var(--accent);
+                     padding:2px 7px;border-radius:5px;letter-spacing:.04em}
+  .makebody{padding:16px 17px;font-size:14.5px;line-height:1.85;word-break:break-word}
+  .makebody p{margin:0 0 12px}
+  .makebody p:last-child{margin-bottom:0}
+  .makebody h3,.makebody h4,.makebody h5{margin:15px 0 8px;font-size:14.5px;font-weight:600;color:var(--text);line-height:1.5}
+  .makebody h3:first-child,.makebody h4:first-child{margin-top:0}
+  .makebody .li{padding-left:15px;position:relative;margin:3px 0}
+  .makebody .li:before{content:"";position:absolute;left:3px;top:11px;width:4px;height:4px;border-radius:50%;background:var(--accent)}
+  .makebody pre{background:var(--card2);border:1px solid var(--line);border-radius:7px;padding:11px 13px;
+                overflow:auto;margin:10px 0}
+  .makebody code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.7;white-space:pre}
+  .makebody .mkerr{color:#b23a2b;font-size:13px;line-height:1.7}
+  .makebody .caret{display:inline-block;width:7px;height:15px;background:var(--accent);vertical-align:-2px;
+                   animation:blink 1s steps(2) infinite;border-radius:1px}
+  .makefoot{display:flex;gap:7px;align-items:center;flex-wrap:wrap;padding:9px 15px 11px;border-top:1px solid var(--line)}
+
   /* loading */
   @keyframes pulse{0%,100%{transform:scale(.75);opacity:.6}50%{transform:scale(1);opacity:1}}
 
@@ -613,6 +634,7 @@
       <div class="wbody" id="wbody"></div>
       <div class="wfoot">
         <button class="btn primary" id="compose" disabled>合成提示词</button>
+        <button class="btn ghost" id="wallMake" disabled title="跳过提示词，直接把墙上的想法做成一段能用的东西">直接做出来</button>
         <button class="btn ghost" id="mix" disabled>把选中的两个焊在一起</button>
         <div class="whint" id="whint">点想法可以选中两个，我能把它们强行结合</div>
       </div>
@@ -621,6 +643,27 @@
 
   <!-- result -->
   <section id="resultWrap" hidden></section>
+
+  <!-- 成品：跟提示词分开一节，这样「跳过提示词直接做」也有地方落 -->
+  <section id="makeSec" hidden>
+    <div class="panel make">
+      <div class="makehead">
+        <span class="mkbadge">成品</span>
+        <span id="mkStat"></span>
+        <span style="flex:1"></span>
+        <button class="btn ghost" id="mkCopy" style="padding:5px 11px;font-size:12.5px" disabled>复制</button>
+        <button class="btn ghost" id="mkExport" style="padding:5px 11px;font-size:12.5px" title="存成文件：md / Word / PDF">导出</button>
+        <button class="btn ghost" id="mkAgain" style="padding:5px 11px;font-size:12.5px" disabled>再写一版</button>
+      </div>
+      <div class="makebody" id="mkBody"></div>
+      <div class="makefoot"><span class="hint" style="margin-right:2px">不满意：</span>
+        <button class="chip" data-mk="太长了，压缩到一半，只留最关键的">太长</button>
+        <button class="chip" data-mk="太笼统了，每个部分都补上具体例子或数字">太笼统</button>
+        <button class="chip" data-mk="换个完全不同的角度重写，要求和上面一样">换个角度</button>
+        <button class="chip" data-mk="语气改成同学之间说话的口气，别像公文">口语点</button>
+      </div>
+    </div>
+  </section>
 </main>
 
 <!-- model config -->
@@ -678,6 +721,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="/fallback.js"></script>
+<script src="/export.js"></script>
 <script src="/brainstorm.js"></script>
 </body>
 </html>

@@ -547,6 +547,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="/fallback.js"></script>
+<script src="/export.js"></script>
 <script>
 (function () {
   'use strict';
@@ -2233,6 +2234,7 @@
           '<span id="mkStat"></span>' +
           '<span style="flex:1"></span>' +
           '<button class="btn ghost" id="mkCopy" style="padding:5px 11px;font-size:12.5px">复制</button>' +
+          '<button class="btn ghost" id="mkExport" style="padding:5px 11px;font-size:12.5px" title="存成文件：md / Word / PDF">导出</button>' +
           '<button class="btn ghost" id="mkAgain" style="padding:5px 11px;font-size:12.5px">再写一版</button>' +
         '</div>' +
         '<div class="makebody" id="mkBody"></div>' +
@@ -2269,6 +2271,12 @@
         function () { toast('复制失败，请手动选中'); });
     });
     $('mkAgain').addEventListener('click', function () { makeIt(true); });
+    EXPORT.attach($('mkExport'), {
+      getText: function () { return state.lastOutput || ''; },
+      getTitle: function () { return (state.scene && state.scene.t) || '成品'; },
+      onEmpty: function () { toast('还没有成品，先点「直接写出来」'); },
+      toast: toast
+    });
     Array.prototype.forEach.call(w.querySelectorAll('[data-mk]'), function (el) {
       el.addEventListener('click', function () {
         if (state.busyMake || !state.lastOutput) return;
