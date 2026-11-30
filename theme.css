@@ -329,8 +329,6 @@ html[data-scheme="dark"] .primary,html[data-scheme="dark"] .btn.primary{backgrou
 :where(html[data-page="brain"]) .shd .sbadge{background:var(--accent);color:#fdf5ef;border-radius:2px}
 :where(html[data-page="brain"]) .shd .sleft{font-family:var(--mono)}
 :where(html[data-page="brain"]) .briefbar{border-width:2px;border-radius:0}
-:where(html[data-page="brain"]) .aucbar .chip{border-width:2px;box-shadow:inset 0 0 0 2px #e3d9c6}
-:where(html[data-page="brain"]) .aucbar .chip b{font-family:var(--mono)}
 :where(html[data-page="brain"]) .lot{border-width:2px}
 :where(html[data-page="brain"]) .lot .ltag{box-shadow:0 2px 0 #c2a768;font-family:var(--mono)}
 :where(html[data-page="brain"]) .lot .lgo{box-shadow:0 2px 0 #97331f,0 0 0 2px #241f1a}
@@ -395,11 +393,6 @@ html[data-scheme="dark"] .primary,html[data-scheme="dark"] .btn.primary{backgrou
 :where(html[data-page="brain"][data-scheme="dark"]) .briefbar .bc{background:#262119;border-color:#3d3529;color:#c9c0b1}
 :where(html[data-page="brain"][data-scheme="dark"]) .briefbar.warn{background:#2e1e18;border-color:#6b3a2c}
 :where(html[data-page="brain"][data-scheme="dark"]) .briefbar.warn .bv{color:#f0bfae}
-:where(html[data-page="brain"][data-scheme="dark"]) .aucbar .chip{background:#262119;border-color:#0b0907;box-shadow:inset 0 0 0 2px #3a3227}
-:where(html[data-page="brain"][data-scheme="dark"]) .aucbar .chip b{color:#eae4d9}
-:where(html[data-page="brain"][data-scheme="dark"]) .aucbar .chip .cl{color:#a29a8d}
-:where(html[data-page="brain"][data-scheme="dark"]) .aucbar .chip.money b{color:#b7d3cc}
-:where(html[data-page="brain"][data-scheme="dark"]) .aucbar .chip.low{background:#2e1c1a;border-color:#8c2e21}
 :where(html[data-page="brain"][data-scheme="dark"]) .lot{background:#262119;border-color:#3d3529}
 :where(html[data-page="brain"][data-scheme="dark"]) .lot .ltxt{color:#eae4d9}
 :where(html[data-page="brain"][data-scheme="dark"]) .lot .ltag{background:#3a2f16;border-color:#0b0907;color:#f0e2bd;box-shadow:0 2px 0 #584a25}
@@ -768,7 +761,6 @@ html[data-theme="candy"][data-scheme="light"] .machbar .modes button[aria-presse
   background:#ffe7f1;box-shadow:inset 0 0 0 2px #f58ab4,0 2px 0 #efc9db;
 }
 html[data-theme="candy"][data-scheme="light"] .briefbar{background:#fff7fb;border-color:#f4c3d9}
-html[data-theme="candy"][data-scheme="light"] .aucbar .chip{box-shadow:inset 0 0 0 2px #ffe0ee}
 html[data-theme="candy"][data-scheme="light"] .psplit{box-shadow:0 3px 0 #b02255,0 0 0 2px #f4c3d9}
 
 /* ---------- 拿铁 / 墨夜：Catppuccin 手感偏柔和，圆角与阴影跟一层 ---------- */

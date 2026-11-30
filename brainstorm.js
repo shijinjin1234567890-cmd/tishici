@@ -21,7 +21,7 @@
     guess: '',       // 模型读完起点后写下的「我当它是……」，用来让用户一眼看出它有没有认错
     nameSkip: '',    // 用户点了「按字面来」的那句起点：问过一次就别再拦他
     mode: 'slot',    // 这一局玩哪台机器：'slot' 老虎机 / 'auct' 举牌 / 'part' 反转
-    auct: null,      // 拍卖会 {money, spent, passes, items[], loading, mounted}
+    auct: null,      // 举牌 {items, done, phase, exp, loading, mounted}
     part: null,      // 反转 {pairs[{t,rev,on}], result, stage, loading, mounted}
     // 三台机器共用的原料。默认是「用户写的那句话」；
     // 但墙上任何一条都能被拎上来当起点——反的是它、不是原句，这才是三台互补的地方。
@@ -234,7 +234,7 @@
       nameSkip: state.nameSkip,
       mode: state.mode,
       focus: state.focus ? { key: state.focus.key, text: state.focus.text } : null,
-      auct: a ? { items: a.items, bids: a.bids, redeals: a.redeals, done: a.done,
+      auct: a ? { items: a.items, done: a.done,
                   phase: a.phase, exp: a.exp } : null,
       part: p ? { pairs: p.pairs, result: p.result, stage: p.stage } : null
     };
@@ -325,34 +325,26 @@
       state.slot.text = typeof sl.text === 'string' ? sl.text.slice(0, 90) : '';
     }
 
-    // 这一局玩的是哪台机器 + 拍卖会的牌（举了几次、换了几批、桌上还剩什么）
+    // 恢复选中的机器和桌上还剩的点子
     state.mode = normMode(raw.mode);
     state.auct = blankAuct();
     var au = raw.auct;
     if (au && typeof au === 'object') {
-      var bd = Math.floor(+au.bids), rc = Math.floor(+au.redeals), dn = Math.floor(+au.done);
-      state.auct.bids = isFinite(bd) ? Math.max(0, Math.min(AUC.bids, bd)) : AUC.bids;
-      state.auct.redeals = isFinite(rc) ? Math.max(0, Math.min(AUC.redeals, rc)) : AUC.redeals;
+      var dn = Math.floor(+au.done);
       state.auct.done = isFinite(dn) ? Math.max(0, dn) : 0;
       state.auct.items = (Array.isArray(au.items) ? au.items : []).filter(function (x) {
         return x && typeof x.id === 'string' && typeof x.text === 'string' && x.text;
       }).slice(0, AUC.lots).map(function (x) {
         return { id: x.id, text: String(x.text).slice(0, 60) };
       });
-      // 上次停在展开台上：能接着挑就接着挑；推不动的把那张牌还给他，别白花
+      // 上次停在展开台上：能接着挑就接着挑
       var ex = au.exp;
       if (au.phase === 'expand' && ex && typeof ex.src === 'string' && ex.src) {
         var op = (Array.isArray(ex.opts) ? ex.opts : []).filter(function (t) {
           return typeof t === 'string' && t;
         }).slice(0, 3);
-        if (op.length) {
-          state.auct.phase = 'expand';
-          state.auct.exp = { src: String(ex.src).slice(0, 80), opts: op, loading: false };
-        } else {
-          state.auct.bids = Math.min(AUC.bids, state.auct.bids + 1);
-        }
-      } else if (au.phase === 'over') {
-        state.auct.phase = 'over';
+        state.auct.phase = 'expand';
+        state.auct.exp = { src: String(ex.src).slice(0, 80), opts: op, loading: false };
       }
     }
 
@@ -1357,14 +1349,11 @@
 
   if (!state.slot) state.slot = blankSlot();
 
-  /* ---------- 举牌：八条上桌，只举两次，举中的当场往前推三步 ---------- */
-  // 规则：一批 8 条点子摆上桌，你只有 2 次举牌、2 次换批。
-  // 举牌不是收藏，是承诺——举中的那条立刻被推到「再往前一步」的三个做法上，
-  // 挑定一个才上墙。换批不花钱，但次数有限，这才是真要掂量的地方。
-  var AUC = { lots: 8, bids: 2, redeals: 2 };
+  /* ---------- 举牌：八条上桌，选中的点子展开成三个做法 ---------- */
+  var AUC = { lots: 8 };
 
   function blankAuct() {
-    return { items: [], bids: AUC.bids, redeals: AUC.redeals, done: 0,
+    return { items: [], done: 0,
              loading: false, mounted: false, phase: 'lots', exp: null };
   }
 
@@ -1466,13 +1455,9 @@
     }).catch(function () { return []; });
   }
 
-  function dealAuct(free) {
+  function dealAuct() {
     var a = state.auct || (state.auct = blankAuct());
     if (a.loading) return;
-    if (!free) {
-      if (!a.redeals) return toast('换批用完了，这批里挑吧');
-
-    }
     if (!nameGate()) {        // 名字不认识：先查清它是什么，别拿八条空话糊弄
       a.loading = false;
       renderAuction();
@@ -1486,7 +1471,6 @@
     fetchLots().then(function (list) {
       if (activeSeed() !== seed) return;        // 中途改了起点，这批作废
       a.loading = false;
-      if (!free) a.redeals -= 1;
       a.items = list.slice(0, AUC.lots).map(function (t, i) {
         return { id: 'L' + Date.now().toString(36) + i, text: t };
       });
@@ -1510,7 +1494,6 @@
     h.push('<div class="shd"><span class="sbadge">点子拍卖会</span>' +
       seedHead() +
       '<span class="sleft" id="aleft"></span></div>');
-    h.push('<div class="aucbar" id="aucbar"></div>');
     h.push('<div class="lots" id="lots"></div>');
     h.push('<div class="aucfoot">' +
       '<button type="button" class="sbt" id="redealBtn">换一批</button>' +
@@ -1524,18 +1507,11 @@
     updateAuctUI();
   }
 
-  // 举牌/换批都做成小圆点：剩几个一眼看得见，比数字诚实
-  function dotRow(n, cap) {
-    var s = '';
-    for (var i = 0; i < cap; i++) s += '<i' + (i < n ? ' class="on"' : '') + '></i>';
-    return '<span class="dots">' + s + '</span>';
-  }
-
-  function lotHtml(a, it, i) {
+  function lotHtml(it, i) {
     return '<div class="lot">' +
       '<span class="lnum">' + (i + 1) + '</span>' +
       '<div class="ltxt">' + esc(it.text) + '</div>' +
-      '<button type="button" class="lbid"' + (a.bids ? '' : ' disabled') + ' data-bid="' + it.id + '">举牌</button>' +
+      '<button type="button" class="lbid" data-bid="' + it.id + '">举牌</button>' +
       '</div>';
   }
 
@@ -1551,7 +1527,7 @@
         '这条你可以直接用原句钉上去。</div>');
       h.push('<div class="expfoot"><button type="button" class="sbt" data-takesrc="1">就用原句</button></div>');
     } else {
-      h.push('<div class="exphint">三条完全不同的走法。挑一条钉上墙，这次举牌就用掉了。</div>');
+      h.push('<div class="exphint">挑一种做法加入想法墙。</div>');
       e.opts.forEach(function (t, k) {
         h.push('<div class="expopt">' +
           '<span class="onum">' + (k + 1) + '</span>' +
@@ -1564,12 +1540,6 @@
     return h.join('');
   }
 
-  function overText(a) {
-    if (!a.done) return '这一场一条都没钉上。换个起点，或者直接开新的一场。';
-    if (!a.bids) return '举牌用完了，这一场就这些。钉上去的都在右边墙上。';
-    return '桌上没货了。钉上去的都在右边墙上。';
-  }
-
   function updateAuctUI() {
     var a = state.auct;
     if (!a || !$('lots')) return;
@@ -1578,52 +1548,37 @@
     $('aleft').textContent = a.loading ? '正在上货…'
       : (a.done ? ('已经钉了 ' + a.done + ' 条') : '还没举牌');
 
-    $('aucbar').innerHTML =
-      '<div class="chip' + (a.bids ? '' : ' low') + '"><span class="cl">举牌</span><b>' +
-      dotRow(a.bids, AUC.bids) + '</b></div>' +
-      '<div class="chip' + (a.redeals ? '' : ' low') + '"><span class="cl">换批</span><b>' +
-      dotRow(a.redeals, AUC.redeals) + '</b></div>' +
-      '<div class="chip"><span class="cl">已钉</span><b>' + a.done + ' 条</b></div>';
-
     var h = [];
     if (a.loading) {
       h.push('<div class="aucmsg">正在照你这句话挑货…（几秒钟）</div>');
     } else if (ph === 'expand') {
       h.push(expHtml(a));
-    } else if (ph === 'over') {
-      h.push('<div class="aucmsg">' + overText(a) + '</div>');
     } else if (!a.items.length) {
-      h.push('<div class="aucmsg">桌上空了。</div>');
+      h.push('<div class="aucmsg">这批点子挑完了，换一批继续。</div>');
     } else {
-      a.items.forEach(function (it, i) { h.push(lotHtml(a, it, i)); });
+      a.items.forEach(function (it, i) { h.push(lotHtml(it, i)); });
     }
     $('lots').innerHTML = h.join('');
 
     var rd = $('redealBtn');
-    if (rd) {
-      rd.textContent = a.redeals ? ('换一批（还剩 ' + a.redeals + ' 次）') : '换一批';
-      rd.disabled = a.loading || !a.redeals || ph !== 'lots';
-    }
+    if (rd) rd.disabled = a.loading || ph !== 'lots';
     var na = $('newAuctBtn');
     if (na) na.disabled = a.loading;
     var hint = $('aucHint');
     if (hint) {
       hint.textContent = ph === 'expand'
-        ? '举牌是承诺：挑定一条就上墙，这次举牌就用掉了'
-        : (a.bids ? '八条里只举两次牌，举中的当场往前推一步'
-                  : '举牌用完了。没挑中的可以换一批，或者开新的一场');
+        ? '选中的做法会加入想法墙，可以回到桌面继续挑'
+        : '选一条点子，看看它可以怎么做';
     }
   }
 
   function bidLot(id) {
     var a = state.auct;
     if (!a || a.loading || a.phase !== 'lots') return;
-    if (!a.bids) return toast('举牌机会用完了');
     var i = -1;
     a.items.forEach(function (x, k) { if (x.id === id) i = k; });
     if (i < 0) return;
     var it = a.items[i];
-    a.bids -= 1;
     a.items.splice(i, 1);            // 举中的从桌上撤下来，进到展开台
     var exp = { src: it.text, opts: [], loading: true };
     a.exp = exp;
@@ -1650,21 +1605,21 @@
     var ok = addToWall(t, '拍卖会');
     a.done += 1;
     a.exp = null;
-    a.phase = (a.bids && a.items.length) ? 'lots' : 'over';
+    a.phase = 'lots';
     SFX.keep();
     updateAuctUI();
     save();
     toast(ok ? '钉到墙上了' : '这一条墙上已经有了');
   }
 
-  // 推不动的时候：原来那句也是能用的，别让这次举牌白花
+  // 推不动的时候：原来那句也是能用的，也可以直接加入想法墙
   function takeSrc() {
     var a = state.auct;
     if (!a || !a.exp) return;
     var ok = addToWall(a.exp.src, '拍卖会');
     a.done += 1;
     a.exp = null;
-    a.phase = (a.bids && a.items.length) ? 'lots' : 'over';
+    a.phase = 'lots';
     SFX.keep();
     updateAuctUI();
     save();
@@ -1676,8 +1631,8 @@
     if (!a || a.loading) return;
     state.auct = blankAuct();
     renderAuction();
-    dealAuct(true);
-    toast('新的一场，牌和换批都发回来了');
+    dealAuct();
+    toast('已开始新一场');
   }
 
   /* ---------- 反转：把「这件事的五个默认设定」一条条翻过来 ---------- */
@@ -2048,7 +2003,7 @@
   // 机器切换：机箱上方的换台条
   var MODE_SUB = {
     slot: '摇到你笑出来，就留下它',
-    auct: '八条上桌，你只举两次牌',
+    auct: '八条点子，选中后展开三种做法',
     part: '把这件事的五个默认一条条翻过来'
   };
   function normMode(m) { return MODE_SUB[m] ? m : 'slot'; }
@@ -2078,7 +2033,7 @@
     if (m === 'auct') {
       if (!state.auct) state.auct = blankAuct();
       renderAuction();
-      if (!state.auct.items.length && !state.auct.loading && state.auct.phase === 'lots') dealAuct(true);
+      if (!state.auct.items.length && !state.auct.loading && state.auct.phase === 'lots') dealAuct();
     } else if (m === 'part') {
       if (!state.part) state.part = blankPart();
       renderPart();
@@ -3296,7 +3251,7 @@
     $('wall').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
-  // 摇杆那一块：锁、摇、留、改一句、音效开关；拍卖会那一块：买下、流拍、再上一批
+  // 摇杆：锁、摇、留、编辑和音效；举牌：选点子、换批和上墙
   $('qwrap').addEventListener('click', function (e) {
     var t = e.target;
     var closest = function (sel) { return t.closest ? t.closest(sel) : null; };
@@ -3322,7 +3277,7 @@
     if (id === 'keepBtn') return keepIdea();
     if (id === 'polishBtn') return polishIdea();
     if (id === 'sfxBtn') return toggleSfx();
-    if (id === 'redealBtn') return dealAuct(false);
+    if (id === 'redealBtn') return dealAuct();
     if (id === 'newAuctBtn') return newAuction();
     if (id === 'asfxBtn') return toggleSfx();
     if (id === 'pmainBtn') return partMain();
@@ -3348,7 +3303,7 @@
     if (m === state.mode) return;
     if (state.slot && state.slot.spinning) return toast('等轮子停下来再换');
     setMode(m);
-    toast(m === 'auct' ? '换到拍卖会：八条上桌，你只举两次牌'
+    toast(m === 'auct' ? '换到举牌：选一条点子，展开做法'
       : m === 'part' ? '换到反转：五个默认，一条条翻过来'
       : '换回老虎机：一直摇，摇到满意就留');
   });

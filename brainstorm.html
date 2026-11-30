@@ -299,18 +299,7 @@
   .briefbar .bc{font-size:11.5px;padding:5px 8px;border:2px solid #d6cbb6;background:#fff;color:#5e564b;cursor:pointer;flex:none}
   .briefbar.warn{border-color:#e0b0a2;background:#fcf4f0}
   .briefbar.warn .bv{color:#7d2b1c}
-  /* ===== 举牌：八条上桌，只举两牌 ===== */
-  .aucbar{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
-  .aucbar .chip{flex:1 1 0;min-width:96px;border:2px solid #241f1a;background:#ffffff;padding:6px 9px;
-    box-shadow:inset 0 0 0 2px #e3d9c6}
-  .aucbar .chip .cl{display:block;font-size:10px;letter-spacing:.1em;color:#8b8377}
-  .aucbar .chip b{display:block;font-size:15px;font-weight:800;color:#241f1a;line-height:1.8}
-  .aucbar .chip.low{border-color:#a83a2b;background:#fff2f4}
-  .aucbar .chip.low b{color:#8c2e21}
-  .dots{display:inline-flex;gap:4px;vertical-align:middle}
-  .dots i{width:11px;height:11px;border:2px solid #241f1a;background:#ffffff;border-radius:50%;
-    display:block;box-sizing:border-box}
-  .dots i.on{background:#c0442e;border-color:#8c2e21}
+  /* ===== 举牌：八条点子可连续挑选 ===== */
   .lots{display:grid;gap:8px}
   .lot{display:flex;align-items:center;gap:10px;border:3px solid #d6cbb6;background:#ffffff;padding:8px 10px}
   .lot:hover{border-color:#34615a}
@@ -398,7 +387,6 @@
     .expopt .otxt{flex:1 1 100%;order:3}
     .expopt .ogo{margin-left:auto}
     .ppair .pbody{gap:4px}
-    .aucbar .chip{min-width:0}
   }
   @media (max-width:700px){
     .mach{grid-template-columns:1fr;gap:7px}
@@ -641,7 +629,7 @@
         <span class="mlb">换台</span>
         <div class="modes" id="modes">
           <button type="button" data-mode="slot" aria-pressed="true"><b>老虎机</b><i>一直摇，摇出怪点子</i></button>
-          <button type="button" data-mode="auct" aria-pressed="false"><b>点子拍卖会</b><i>八条上桌，你只举两次牌</i></button>
+          <button type="button" data-mode="auct" aria-pressed="false"><b>点子拍卖会</b><i>八条点子，选中后展开三种做法</i></button>
           <button type="button" data-mode="part" aria-pressed="false"><b>翻默认</b><i>五个默认，一条条翻过来</i></button>
         </div>
       </div>

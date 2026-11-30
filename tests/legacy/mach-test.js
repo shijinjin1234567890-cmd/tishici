@@ -1,4 +1,4 @@
-// 脑洞页两台机器改版验收：举牌（8 条 → 2 牌 → 展开 3 选 1）+ 翻默认（5 组反转）
+// 脑洞页两台机器改版验收：举牌（8 条 → 连续挑选 → 展开 3 选 1）+ 翻默认（5 组反转）
 const fs = require('fs');
 const { ROOT, WORK, sleep, waitFor, waitHttp, launch, noteProc, startServer, startFake, startEdge, errText } = require('../lib/env');
 const TMP = WORK;   // 老变量名留着，下面派生的路径一处不用改
@@ -56,10 +56,7 @@ const cdp = require('../lib/cdp');
   await ev(`document.querySelector('[data-mode="auct"]').click()`);
   const lots = await waitFor(async () => await ev(`document.querySelectorAll('.lot').length === 8`), 20000);
   ok('八条上桌', !!lots);
-  ok('桌面没有预算/成交/流拍这些旧指标',
-    await ev(`!/预算|成交|流拍/.test(document.getElementById('aucbar').textContent)`));
-  ok('举牌有两个圆点', await ev(`document.querySelectorAll('.aucbar .chip .dots i').length === 4`));
-  ok('举牌剩 2 个亮着', await ev(`document.querySelectorAll('.aucbar .chip:nth-child(1) .dots i.on').length === 2`));
+  ok('桌面不显示次数计数', await ev(`!document.querySelector('.aucbar') && document.getElementById('redealBtn').textContent === '换一批'`));
   await shot('ui-auct-lots.png');
 
   const before = await wallCount();
@@ -67,8 +64,7 @@ const cdp = require('../lib/cdp');
   const exp = await waitFor(async () => await ev(`document.querySelectorAll('.expopt').length === 3`), 25000);
   ok('举牌后展开成三个做法', !!exp);
   ok('展开台写着举的是哪条', await ev(`/你举的这条/.test(document.querySelector('.expsrc').textContent)`));
-  ok('举牌扣了一张', await ev(`document.querySelectorAll('.aucbar .chip:nth-child(1) .dots i.on').length === 1`));
-  ok('桌上的货少了一条', await ev(`document.querySelectorAll('.lot').length === 0 || document.querySelectorAll('.lot').length === 7`));
+  ok('展开期间不能误换当前批次', await ev(`document.getElementById('redealBtn').disabled`));
   await shot('ui-auct-expand.png');
 
   await ev(`document.querySelectorAll('.ogo')[0].click()`);
@@ -78,25 +74,36 @@ const cdp = require('../lib/cdp');
   ok('回到桌面继续挑，桌上还剩七条', await ev(`document.querySelectorAll('.lot').length === 7`));
   ok('展开台收起来了', await ev(`!document.querySelector('.expopt')`));
 
-  // 第二次举牌 → 之后应该进 over
-  await ev(`document.querySelectorAll('.lbid')[0].click()`);
-  await waitFor(async () => await ev(`document.querySelectorAll('.expopt').length === 3`), 25000);
-  await ev(`document.querySelectorAll('.ogo')[1].click()`);
-  await sleep(900);
-  ok('两次举牌用完，进入收尾', await ev(`/举牌用完了|桌上没货/.test(document.querySelector('.lots').textContent)`));
-  ok('换一批按钮被禁用', await ev(`document.getElementById('redealBtn').disabled === true`));
-  ok('墙上现在多了两条', (await wallCount()) === before + 2, `${before} -> ${await wallCount()}`);
+  for (const option of [1, 2]) {
+    await ev(`document.querySelector('.lbid').click()`);
+    if (!await waitFor(() => ev("document.querySelectorAll('.expopt').length === 3"), 25000)) {
+      throw new Error('连续举牌未展开');
+    }
+    await ev(`document.querySelectorAll('.ogo')[${option}].click()`);
+  }
+  ok('可以挑第三次并上墙', !!await waitFor(async () => (await wallCount()) === before + 3, 4000));
+  ok('还有五条可以继续挑', await ev(`document.querySelectorAll('.lbid:not(:disabled)').length === 5`));
 
-  await ev(`document.getElementById('newAuctBtn').click()`);
-  const fresh = await waitFor(async () => await ev(`document.querySelectorAll('.lot').length === 8`), 20000);
-  ok('开新的一场，牌和换批都回来了', !!fresh &&
-    await ev(`document.querySelectorAll('.aucbar .chip:nth-child(1) .dots i.on').length === 2`));
+  const legacy = await c.send('Page.addScriptToEvaluateOnNewDocument', { source: `
+    const key = 'po:brainstorm:v3';
+    const snapshot = JSON.parse(localStorage.getItem(key));
+    Object.assign(snapshot.auct, { bids: 0, redeals: 0, phase: 'over' });
+    localStorage.setItem(key, JSON.stringify(snapshot));
+  ` });
+  await c.send('Page.reload');
+  const restored = await waitFor(() => ev(`document.querySelectorAll('.lot').length === 5 &&
+    !document.getElementById('redealBtn').disabled`), 15000);
+  await c.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: legacy.identifier });
+  ok('旧存档的用完状态还能继续挑和换批', !!restored);
+  ok('旧存档保留已上墙的三条', (await wallCount()) === before + 3);
 
-  const rd0 = await ev(`document.querySelectorAll('.aucbar .chip:nth-child(2) .dots i.on').length`);
-  await ev(`document.getElementById('redealBtn').click()`);
-  await waitFor(async () => await ev(`document.querySelectorAll('.lot').length === 8`), 20000);
-  const rd1 = await ev(`document.querySelectorAll('.aucbar .chip:nth-child(2) .dots i.on').length`);
-  ok('换一批真扣一次，不是白换', rd1 === rd0 - 1, `${rd0} -> ${rd1}`);
+  for (let n = 1; n <= 3; n++) {
+    const previous = await ev(`document.querySelector('.lbid').dataset.bid`);
+    await ev(`document.getElementById('redealBtn').click()`);
+    const replaced = await waitFor(() => ev(`document.querySelectorAll('.lbid').length === 8 &&
+      document.querySelector('.lbid').dataset.bid !== ${JSON.stringify(previous)}`), 20000);
+    ok('第 ' + n + ' 次换批照常上桌', !!replaced);
+  }
 
   /* ================= 翻默认 ================= */
   console.log('【翻默认】');
