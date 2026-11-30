@@ -45,11 +45,11 @@ const cdp = require('../lib/cdp');
   out['2_该格的条'] = await ev(`(document.querySelector('.reel[data-i="1"] .rstrip').children[Math.round((parseFloat(getComputedStyle(document.querySelectorAll('.rwin')[1]).getPropertyValue('--pad'))-0)/48)]||{}).textContent`);
 
   // 再摇一次：锁住的那格不该变
-  const before = await ev(`document.querySelector('.reel[data-i="1"] .rstrip').textContent`);
+  const before = out['1_整句'].split('；')[1];
   await ev(`document.querySelector('#lever').click()`);
   await sleep(2600);
-  const after = await ev(`document.querySelector('.reel[data-i="1"] .rstrip').textContent`);
-  out['3_锁住的格没变'] = before === after;
+  const after = await ev(`document.querySelector('#sline').textContent.trim().split('；')[1]`);
+  out['3_锁住的格没变'] = Boolean(before) && before === after;
   out['3_新整句'] = await ev(`(document.querySelector('#sline').textContent||'').trim()`);
 
   // 点「就留它」
