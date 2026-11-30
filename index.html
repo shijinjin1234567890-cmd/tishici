@@ -2486,7 +2486,7 @@
       .catch(function (e) {
         showErr(e.message);
         if ($('rstat')) $('rstat').textContent = '出错了';
-        if ($('out') && !e.partial) $('out').textContent = '';
+        if ($('out')) $('out').textContent = e.partial ? (splitOutput(e.partial).prompt || e.partial) : '';
       })
       .then(function () {
         state.busy = false;
@@ -2521,6 +2521,7 @@
       .catch(function (e) {
         $('errbox').innerHTML = '<div class="err">' + esc(e.message) + '</div>';
         $('rstat').textContent = '出错了';
+        if ($('out')) $('out').textContent = e.partial ? (splitOutput(e.partial).prompt || e.partial) : '';
       })
       .then(function () { state.busy = false; });
   }
