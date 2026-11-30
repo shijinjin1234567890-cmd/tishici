@@ -675,34 +675,6 @@
     }, { ok: opt.ok, onSwitch: opt.onSwitch || noteSwitch });
   }
 
-  function readStream(res, onDelta) {
-    var reader = res.body.getReader();
-    var decoder = new TextDecoder();
-    var buf = '', full = '';
-    function pump() {
-      return reader.read().then(function (r) {
-        if (r.done) return full;
-        buf += decoder.decode(r.value, { stream: true });
-        var lines = buf.split('\n');
-        buf = lines.pop();
-        for (var i = 0; i < lines.length; i++) {
-          var line = lines[i].trim();
-          if (!line || line.indexOf('data:') !== 0) continue;
-          var payload = line.slice(5).trim();
-          if (payload === '[DONE]') continue;
-          try {
-            var j = JSON.parse(payload);
-            var d = j.choices && j.choices[0] && j.choices[0].delta;
-            var c = d && (d.content || '');
-            if (c) { full += c; onDelta(full); }
-          } catch (e) { /* skip */ }
-        }
-        return pump();
-      });
-    }
-    return pump();
-  }
-
   function stream(messages, onDelta, opt) {
     opt = opt || {};
     var spoke = false;   // 已经吐出去半个字了，就不能再换家，否则用户会看见重复的两段
@@ -717,10 +689,10 @@
         temperature: typeof opt.t === 'number' ? opt.t : 0.8,
         max_tokens: opt.max_tokens || 1400
       }, { timeout: 30000 }).then(function (res) {
-        return readStream(res, delta);
+        return FA.readStream(res, delta);
       }).catch(function (e) {
         if (e && e.status) e.message = upstreamMsg(e.status, e.raw != null ? e.raw : e.message, t);
-        if (spoke) throw FA.cutFail(e && e.message);
+        if (spoke && e.kind !== 'cut') throw FA.cutFail(e && e.message);
         throw e;
       });
     }, { onSwitch: opt.onSwitch || noteSwitch });
@@ -1422,7 +1394,7 @@
         .replace(/[。；;]$/, '');
       if (t.length >= 8 && t.length <= 46 && out.indexOf(t) < 0) out.push(t);
     });
-    return out.length >= 4 ? out.slice(0, 8) : null;
+    return out.length >= AUC.lots ? out.slice(0, AUC.lots) : null;
   }
 
   // 没接模型时的兜底：拿当前三个轮子随机拼句子（跟老虎机同源，至少贴题）
@@ -1499,7 +1471,7 @@
     if (a.loading) return;
     if (!free) {
       if (!a.redeals) return toast('换批用完了，这批里挑吧');
-      a.redeals -= 1;
+
     }
     if (!nameGate()) {        // 名字不认识：先查清它是什么，别拿八条空话糊弄
       a.loading = false;
@@ -1514,6 +1486,7 @@
     fetchLots().then(function (list) {
       if (activeSeed() !== seed) return;        // 中途改了起点，这批作废
       a.loading = false;
+      if (!free) a.redeals -= 1;
       a.items = list.slice(0, AUC.lots).map(function (t, i) {
         return { id: 'L' + Date.now().toString(36) + i, text: t };
       });
@@ -1774,7 +1747,7 @@
       if (dup) return;
       out.push({ t: a, rev: b, on: false });
     });
-    return out.length >= 4 ? out.slice(0, REV_MIN) : null;
+    return out.length >= REV_MIN ? out.slice(0, REV_MIN) : null;
   }
 
   // 没接模型时的兜底：五条通用默认，至少是「人真会这么干」的那五件
@@ -3028,6 +3001,12 @@
         $('mkStat').textContent = '写好了 · ' + txt.length + ' 字';
       })
       .catch(function (e) {
+        if (e.partial) {
+          lastOut = e.partial;
+          renderMake(e.partial, true);
+          $('mkStat').textContent = '回答未完成 · 可复制或重试';
+          return;
+        }
         $('mkStat').textContent = '没写成';
         body.innerHTML = '<div class="mkerr">' + esc((e && e.message) || '出错了') + '</div>';
       })

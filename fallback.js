@@ -210,6 +210,54 @@
     return out;
   }
 
+  // OpenAI 兼容 SSE：按空行组装事件，传输结束本身并不代表回答完整。
+  async function readStream(res, onDelta) {
+    var reader = res.body.getReader(), decoder = new TextDecoder();
+    var buffer = '', fields = [], full = '', finished = false;
+    function event() {
+      var data = fields.join('\n');
+      fields = [];
+      if (!data) return false;
+      if (data.trim() === '[DONE]') return true;
+      var msg = JSON.parse(data);
+      if (msg.error) throw new Error(msg.error.message || '模型返回错误');
+      var choice = msg.choices && msg.choices[0];
+      if (choice && choice.delta && choice.delta.content) {
+        full += choice.delta.content;
+        onDelta(full);
+      }
+      if (choice && choice.finish_reason != null) finished = true;
+      return false;
+    }
+    try {
+      while (true) {
+        var chunk = await reader.read();
+        buffer += chunk.done ? decoder.decode() : decoder.decode(chunk.value, { stream: true });
+        var lines = buffer.split('\n');
+        buffer = chunk.done ? '' : lines.pop();
+        for (var line of lines) {
+          line = line.replace(/\r$/, '');
+          if (!line && event()) return full;
+          if (line.startsWith('data:')) fields.push(line.slice(5).replace(/^ /, ''));
+        }
+        if (chunk.done) {
+          if (event() || finished) return full;
+          throw new Error('回答传输中断，内容可能不完整，请重试');
+        }
+      }
+    } catch (error) {
+      if (full && error.name !== 'AbortError') {
+        var interrupted = cutFail('回答传输中断，以下是已收到的部分');
+        interrupted.partial = full;
+        throw interrupted;
+      }
+      throw error;
+    } finally {
+      reader.cancel().catch(function () {});
+      reader.releaseLock();
+    }
+  }
+
   g.FA = {
     COOL: COOL,
     BUDGET: BUDGET,
@@ -220,6 +268,7 @@
     cutFail: cutFail,
     post: post,
     readText: readText,
+    readStream: readStream,
     classify: classify,
     fail: fail,
     shapeFail: shapeFail,

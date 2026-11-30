@@ -80,6 +80,7 @@ function handleChat(req, res) {
     let p;
     try { p = JSON.parse(body); } catch (e) { sendJson(res, 400, { error: '请求格式错误' }); return; }
 
+    if (!p || typeof p !== 'object' || Array.isArray(p)) return sendJson(res, 400, { error: '请求体必须是对象' });
     const base = String(p.baseURL || '').trim().replace(/\/+$/, '');
     if (!/^https?:\/\//i.test(base)) return sendJson(res, 400, { error: 'baseURL 必须是 http(s) 开头的地址' });
     let url;
@@ -116,12 +117,12 @@ function handleChat(req, res) {
         'X-Accel-Buffering': 'no'
       });
       up.pipe(res);
-      up.on('error', () => { try { res.end(); } catch (e) { /* ignore */ } });
+      up.on('error', () => res.destroy());
     });
     upstream.on('error', (err) => {
       log('chat proxy error: ' + err.message);
       if (!res.headersSent) sendJson(res, 502, { error: '连不上模型服务：' + err.message + '（检查网络/代理，或接口地址是否写错）' });
-      else { try { res.end(); } catch (e) { /* ignore */ } }
+      else res.destroy();
     });
     upstream.setTimeout(180000, () => upstream.destroy(new Error('请求超时')));
     upstream.end(data);
@@ -856,4 +857,3 @@ if (require.main === module) {
     process.exit(1);
   });
 }
-

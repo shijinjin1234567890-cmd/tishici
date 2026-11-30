@@ -352,6 +352,7 @@
 <script src="/theme.js"></script>
 </head>
 <body>
+<script src="/fallback.js"></script>
 <script src="/guard.js"></script>
 
 <div class="bar">
@@ -1255,8 +1256,11 @@
     qOpen = -1;
     $('qMask').classList.remove('on');
   }
-  function saveHist() {
-    try { localStorage.setItem(LS_HIST, JSON.stringify(hist)); } catch (e) { /* ignore */ }
+  function saveHist(next) {
+    try { localStorage.setItem(LS_HIST, JSON.stringify(next)); }
+    catch (e) { toast('历史未保存，请先复制当前回答并释放存储空间'); return false; }
+    hist = next;
+    return true;
   }
 
   // 这一栏到底用哪个地址 / Key / 模型名
@@ -1357,31 +1361,7 @@
       if (!res.ok) {
         return res.text().then(function (t) { throw new Error(upstreamMsg(res.status, t)); });
       }
-      var reader = res.body.getReader();
-      var decoder = new TextDecoder();
-      var buf = '', full = '';
-      function pump() {
-        return reader.read().then(function (r) {
-          if (r.done) return full;
-          buf += decoder.decode(r.value, { stream: true });
-          var lines = buf.split('\n');
-          buf = lines.pop();
-          for (var i = 0; i < lines.length; i++) {
-            var line = lines[i].trim();
-            if (!line || line.indexOf('data:') !== 0) continue;
-            var payload = line.slice(5).trim();
-            if (payload === '[DONE]') continue;
-            try {
-              var j = JSON.parse(payload);
-              var d = j.choices && j.choices[0] && j.choices[0].delta;
-              var c = d && (d.content || '');
-              if (c) { full += c; onDelta(full); }
-            } catch (e) { /* skip */ }
-          }
-          return pump();
-        });
-      }
-      return pump();
+      return FA.readStream(res, onDelta);
     });
   }
 
@@ -1632,7 +1612,7 @@
     paintScore(i);
     if (!hasText()) return;        // 还没出结果，先记在内存里
     // 打完分就落盘：不点「这版最好」也不会丢。判定为空时只是不进积分榜
-    commitRound();
+    if (commitRound() === false) return;
     if (verdictOf(current) === 'unrated' && !current.warned) {
       current.warned = true;
       toast('分数已经存下了；再判一次胜负才会算进积分榜');
@@ -1717,7 +1697,7 @@
       entries: current.entries.map(function (e) {
         return {
           key: e.key, model: e.model, prov: e.prov,
-          text: String(e.text || '').slice(0, 1500),
+          text: String(e.text || ''),
           ms: e.ms, chars: e.chars,
           score: e.score
         };
@@ -1725,14 +1705,15 @@
     };
     var at = -1;
     for (var i = 0; i < hist.length; i++) if (hist[i].id === row.id) { at = i; break; }
-    if (at >= 0) hist[at] = row; else hist.unshift(row);
-    if (hist.length > MAX_HIST) hist = hist.slice(0, MAX_HIST);
-    saveHist();
+    var next = hist.slice();
+    if (at >= 0) next[at] = row; else next.unshift(row);
+    if (!saveHist(next.slice(0, MAX_HIST))) return false;
     rebuildElo();
     paintRank();
     paintStages();
     paintHist();
     paintVerdict();
+    return true;
   }
 
   // 定胜负：赢的那栏 / 平局 / 都不行，三种都写进同一条记录
@@ -1744,7 +1725,7 @@
       if (cnt < 2) return toast('只有一栏有结果，判不了平局');
     }
     current.winnerIdx = v;
-    commitRound();
+    if (commitRound() === false) return;
     paintWon();
     if (v === 'tie') toast('记成平局了：各得半分');
     else if (v === 'none') toast('记成「都不行」了：这轮不进积分榜');
@@ -1839,9 +1820,17 @@
         gs.push(G('prompt:all'), G('prompt:' + u));
       }
 
+      var seen = new Set();
+      var entries = h.entries.filter(function (e) {
+        var key = e.key || ((e.prov || 'custom') + '::' + (e.model || ''));
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      if (entries.length < 2) return;
       gs.forEach(function (g) {
         // 参赛场次：分出结果才算一场（平局算）
-        h.entries.forEach(function (e) {
+        entries.forEach(function (e) {
           var o = get(g, e);
           var a = avgScore(e.score);
           if (a != null) { o.ss += a; o.sn += 1; }
@@ -1850,13 +1839,9 @@
 
         if (v === 'tie') {
           // 平局按「每对选手各得半分」结算，零和，不会凭空造分
-          for (var i = 0; i < h.entries.length; i++) {
-            for (var j = i + 1; j < h.entries.length; j++) {
-              var A = h.entries[i], B = h.entries[j];
-              if (A === B) continue;
-              var ka = A.key || ((A.prov || '') + '::' + (A.model || ''));
-              var kb = B.key || ((B.prov || '') + '::' + (B.model || ''));
-              if (ka === kb) continue;              // 同一栏被重复选了，自己和自己不平局
+          for (var i = 0; i < entries.length; i++) {
+            for (var j = i + 1; j < entries.length; j++) {
+              var A = entries[i], B = entries[j];
               var ra = get(g, A), rb = get(g, B);
               var ea = 1 / (1 + Math.pow(10, (rb.r - ra.r) / 400));
               var dd = Math.round(K * (0.5 - ea));
@@ -1869,9 +1854,9 @@
 
         var we = get(g, h.entries[h.winner]);
         we.w++;
-        h.entries.forEach(function (e, i) {
-          if (i === h.winner) return;
+        entries.forEach(function (e) {
           var o = get(g, e);
+          if (o === we) return;
           var ea2 = 1 / (1 + Math.pow(10, (o.r - we.r) / 400));
           var d = Math.round(K * (1 - ea2));
           we.r += d;
@@ -2105,14 +2090,13 @@
       if (del) del.addEventListener('click', function (ev) {
         ev.stopPropagation();
         deleteHist(item.dataset.id);
-        toast('删掉了这一轮');
       });
     });
   }
 
   function deleteHist(id) {
-    hist = hist.filter(function (h) { return h.id !== id; });
-    saveHist();
+    if (!saveHist(hist.filter(function (h) { return h.id !== id; }))) return;
+    toast('删掉了这一轮');
     rebuildElo();
     paintRank();
     paintStages();
@@ -2642,15 +2626,14 @@
         return;
       }
       lane.classList.add('err');
-      stat.textContent = '出错';
-      out.value = '';
+      stat.textContent = e.partial ? '回答未完成' : '出错';
+      out.value = e.partial ? tidy(e.partial) : '';
       meta.innerHTML = '<span style="color:var(--warn)">' + esc(e.message || '失败了') + '</span>' +
         ' <button class="link" data-retry style="font-size:11.5px;padding:2px 6px">只重跑这栏</button>';
       var rt = meta.querySelector('[data-retry]');
       if (rt) rt.addEventListener('click', function () { rerunLane(i); });
       if (round && current === round && round.entries[i]) {
-        round.entries[i].text = '';
-        round.entries[i].chars = 0;
+        put(out.value, Date.now() - t0);
       }
       done();
       paintVerdict();
@@ -2815,7 +2798,7 @@
   $('undoJudge').addEventListener('click', function () {
     if (!current) return;
     current.winnerIdx = null;
-    commitRound();
+    if (commitRound() === false) return;
     paintWon();
     toast('判定撤销了，分数还留着');
   });
@@ -2824,8 +2807,7 @@
   $('clearHist').addEventListener('click', function () {
     if (!hist.length) return toast('还没有记录');
     if (!confirm('删掉全部 ' + hist.length + ' 条对战记录？积分榜会跟着清空，删了找不回来。')) return;
-    hist = [];
-    saveHist();
+    if (!saveHist([])) return;
     rebuildElo();
     paintRank();
     paintStages();

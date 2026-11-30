@@ -1725,35 +1725,10 @@
         stream: true,
         temperature: 0.6
       }, { timeout: 30000 }).then(function (res) {
-        var reader = res.body.getReader();
-        var decoder = new TextDecoder();
-        var buf = '';
-        var full = '';
-        function pump() {
-          return reader.read().then(function (r) {
-            if (r.done) return full;
-            buf += decoder.decode(r.value, { stream: true });
-            var lines = buf.split('\n');
-            buf = lines.pop();
-            for (var i = 0; i < lines.length; i++) {
-              var line = lines[i].trim();
-              if (!line || line.indexOf('data:') !== 0) continue;
-              var payload = line.slice(5).trim();
-              if (payload === '[DONE]') continue;
-              try {
-                var j = JSON.parse(payload);
-                var d = j.choices && j.choices[0] && j.choices[0].delta;
-                var c = d && (d.content || '');
-                if (c) { full += c; delta(full); }
-              } catch (e) { /* skip malformed chunk */ }
-            }
-            return pump();
-          });
-        }
-        return pump();
+        return FA.readStream(res, delta);
       }).catch(function (e) {
         if (e && e.status) e.message = upstreamMsg(e.status, e.raw != null ? e.raw : e.message, t);
-        if (spoke) throw FA.cutFail(e && e.message);
+        if (spoke && e.kind !== 'cut') throw FA.cutFail(e && e.message);
         throw e;
       });
     });
@@ -2426,6 +2401,12 @@
         $('mkStat').textContent = '写好了 · ' + txt.length + ' 字';
       })
       .catch(function (e) {
+        if (e.partial) {
+          state.lastOutput = e.partial;
+          renderMake(e.partial, true);
+          $('mkStat').textContent = '回答未完成 · 可复制或重试';
+          return;
+        }
         $('mkStat').textContent = '没写成';
         body.innerHTML = '<div class="mkerr">' + esc((e && e.message) || '出错了') + '</div>';
       })
@@ -2505,7 +2486,7 @@
       .catch(function (e) {
         showErr(e.message);
         if ($('rstat')) $('rstat').textContent = '出错了';
-        if ($('out')) $('out').textContent = '';
+        if ($('out') && !e.partial) $('out').textContent = '';
       })
       .then(function () {
         state.busy = false;
@@ -2550,15 +2531,15 @@
     var h = state.history;
     var exists = h.length && h[0].prompt === state.lastPrompt;
     if (!exists) {
-      h.unshift({
+      h = [{
         ts: Date.now(),
         scene: state.scene.t,
         prompt: state.lastPrompt,
         draft: $('draft').value.trim()
-      });
-      h = h.slice(0, 30);
+      }].concat(h).slice(0, 30);
+      try { localStorage.setItem(LS_HIST, JSON.stringify(h)); }
+      catch (e) { return toast("历史未保存，请复制当前内容后重试"); }
       state.history = h;
-      try { localStorage.setItem(LS_HIST, JSON.stringify(h)); } catch (e) { /* ignore */ }
     }
     if (manual) toast('已存到「历史」里');
   }
@@ -2621,11 +2602,11 @@
     if (pack.model) title += ' · ' + pack.model;
 
     // 历史里留一份：不然比完就只剩这一次页面，关掉就找不回来了
-    var h = state.history || [];
+    var h = (state.history || []).slice();
     h.unshift({ ts: Date.now(), scene: title, prompt: txt, draft: String(pack.draft || '') });
     h = h.slice(0, 30);
-    state.history = h;
-    try { localStorage.setItem(LS_HIST, JSON.stringify(h)); } catch (e) { /* ignore */ }
+    try { localStorage.setItem(LS_HIST, JSON.stringify(h)); state.history = h; }
+    catch (e) { toast('历史未保存，请先复制当前回答'); }
     renderDrawer();
 
     if (pack.draft) $('draft').value = pack.draft;
