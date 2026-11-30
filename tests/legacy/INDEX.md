@@ -104,12 +104,14 @@ export-test.js:41  fallback-test.js:28  index-fb-test.js:27  mach-test.js:42  ma
 
 另外 `p0-test.js` `pipe-test.js` `scenes-test.js` `real-test.js` `fake-test.js` `check-theme.js` 也是起浏览器的检查，但**没有统一断言、靠肉眼看输出**，所以没搬。
 
-## 6. 建议的整理顺序
+## 6. 整理进度（2026-11-28 之后）
 
-1. 抽 `tests/lib/cdp.js`——现在 12 个脚本里各自复制了同一段 20 行 CDP 客户端
-2. 抽 `tests/lib/env.js`——`APP` / `WORK` / `EDGE` 探测 / 端口分配
-3. 每个用例保留自己的断言，**失败时退出码非零**（现在多数是只打印不退出）
-4. `tests/run.js` 串行跑全部，`package.json` 的 `test` 指向它
-5. 先让这 10 个能跑通，再谈 CI
+| 步骤 | 状态 |
+|---|---|
+| 抽 `tests/lib/env.js`（路径 / Edge 探测 / 等就绪 / 子进程日志） | ✅ 已完成（提交 `d14049e`，11 脚本两轮全绿） |
+| 每个用例失败时退出码非零 | ✅ 已随排雷顺带做好 |
+| 抽 `tests/lib/cdp.js` | 🔶 进行中：`cdp.js` 已抽出，但只改了 `doc-format.js` 一个去 require 它；其余 9 个脚本（export/fallback/index-fb/mach/make/stage/t7/t8/theme-ui）还各带一份 `function cdp(` 没抽 |
+| `tests/run.js` 串行跑全部，`package.json` 的 `test` 指向它 | ⬜ 未做 |
+| 并行化（假上游端口走 env） | ⬜ 未做 |
 
-改的时候注意：这些脚本断言的是**用户看得见的行为**，不是内部函数。别为了让测试好写而去改产品代码——顺序反了。
+约束：这三步都只动 `tests/`，产品代码一行不动。这些脚本断言的是**用户看得见的行为**，不是内部函数。别为了让测试好写而去改产品代码——顺序反了。

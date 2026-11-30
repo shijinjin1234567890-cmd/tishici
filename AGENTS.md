@@ -119,10 +119,17 @@
 
 ## 6. 验收
 
-**脚本已经在仓库里了，但还没整理好。**
-`tests/legacy/` 有 12 个文件和一份 `INDEX.md`，外加 `tests/lib/env.js`（公共底座：路径探测、等就绪、子进程日志）。路径已全部收敛到仓库内，`./nodejs/node.exe tests/legacy/t7.js` 直接能跑；规矩写在 `INDEX.md` 第 2 节。
+**11 个脚本已经能直接跑、全绿，剩「一键回归」没收尾。**
+`tests/legacy/` 有 12 个文件和一份 `INDEX.md`，外加两个公共底座：`tests/lib/env.js`（路径探测、等就绪、子进程日志）、`tests/lib/cdp.js`（20 行 CDP 客户端）。路径已全部收敛到仓库内，`./nodejs/node.exe tests/legacy/t7.js` 直接能跑；规矩写在 `INDEX.md` 第 2 节。
 
-原来它们在 `D:/workbuddy任务/2026-11-26-10-04-55/tmp/`（仓库外，AI 助手看不见），2026-11-28 搬入。
+原来它们在 `D:/workbuddy任务/2026-11-26-10-04-55/tmp/`（仓库外，AI 助手看不见），2026-11-28 搬入；同日把 12 个脚本共有的两颗雷（固定 `sleep` 等就绪、`stdio:'ignore'`）排掉，收敛进 `env.js`，11 个脚本复跑两轮全绿，断言一条没动（提交 `d14049e`）。
+
+**正在进行的整理（Codex 接手，进度如下）：**
+- ✅ 抽 `tests/lib/cdp.js` —— 已抽出，但**只改了 `doc-format.js` 一个**去 require 它；其余 9 个脚本（export/fallback/index-fb/mach/make/stage/t7/t8/theme-ui）还各带一份 `function cdp(` 没抽。
+- ⬜ 写串行 runner，挂到 `package.json` 的 `test` 脚本。
+- ⬜ 并行化（假上游端口走 env）。
+
+接手前先 `git status`：当前工作区有 `tests/lib/cdp.js`（未提交）和 `tests/legacy/doc-format.js` 的改动（含一个首行 BOM，无害但要清掉）。这三步都只动 `tests/`，产品代码一行不动。
 
 | 脚本 | 覆盖 |
 |---|---|
@@ -187,7 +194,7 @@ cmd //c "nodejs\\npm.cmd -v"
 
 按优先级：
 
-1. **把 `tests/legacy/` 整理成一键回归** —— 脚本已搬进仓库，但路径还指着仓库外。要改的都在 `tests/legacy/INDEX.md` 第 2 节，整理顺序在第 6 节。这是最有价值的一件事。
+1. **把 `tests/legacy/` 整理成一键回归（进行中）** —— 路径收敛和排雷都已做完（第 6 节），剩三件：把 `cdp.js` 抽到其余 9 个脚本、写串行 runner 挂 `npm test`、并行化。顺序与约束见第 6 节。这是最有价值的一件事。
 2. **修 README 过时的那四段** —— 见第 2 节。
 3. **打包白名单自检** —— 比对仓库里的 `.js` / `.html` 和 `mkshare.py` 的 `FILES`，缺一个就报错。
 4. **P2**：想法墙多选一起比稿（现在只能两条焊一个）。
