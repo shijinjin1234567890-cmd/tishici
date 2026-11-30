@@ -20,7 +20,7 @@ const cdp = require('../lib/cdp');
   await startServer(procs, PORT);
 
   const PROFILE = TMP + '/prof-ex';
-  await startEdge(procs, DP, PROFILE, ['--hide-scrollbars', 'about:blank']);
+  await startEdge(procs, DP, PROFILE, ['--hide-scrollbars', '--disable-extensions', BASE + '/']);
   const tl = await (await fetch(`http://127.0.0.1:${DP}/json/list`)).json();
   const c = cdp(tl.find((t) => t.type === 'page').webSocketDebuggerUrl, true); await c.ready;
   await c.send('Page.enable'); await c.send('Runtime.enable');
@@ -43,13 +43,15 @@ const cdp = require('../lib/cdp');
     return btoa(s);
   })()`);
 
-  await c.send('Page.navigate', { url: BASE + '/' });
-  await sleep(1500);
-  await ev(`localStorage.setItem('po:simple:model', JSON.stringify({
-    baseURL: '${UP}', apiKey: 'k', model: 'm-good', provider: 'custom', label: '测试'
-  }))`);
+  const model = JSON.stringify({ baseURL: UP, apiKey: 'k', model: 'm-good', provider: 'custom', label: '测试' });
+  const setup = await c.send('Page.addScriptToEvaluateOnNewDocument', { source:
+    "localStorage.setItem('po:simple:model', " + JSON.stringify(model) + ")"
+  });
   await c.send('Page.reload');
-  await sleep(1700);
+  if (!await waitFor(() => ev("!!document.getElementById('draft') && !!localStorage.getItem('po:simple:model')"), 12000)) {
+    throw new Error('导出用例的首页未就绪');
+  }
+  await c.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: setup.identifier });
 
   const seed = '帮我定一个课程论文选题，写校园二手交易';
   await ev(`(function(){
