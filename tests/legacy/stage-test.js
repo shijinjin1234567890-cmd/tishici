@@ -12,12 +12,7 @@ function ok(name, cond, extra) {
   if (cond) { pass++; console.log('  OK  ' + name); }
   else { fail++; console.log('  XX  ' + name + (extra ? '  ' + extra : '')); }
 }
-function cdp(u) {
-  const ws = new WebSocket(u); let id = 0; const p = new Map();
-  ws.addEventListener('message', (e) => { const m = JSON.parse(e.data); if (m.id && p.has(m.id)) { const { resolve, reject } = p.get(m.id); p.delete(m.id); m.error ? reject(new Error(JSON.stringify(m.error))) : resolve(m.result); } });
-  const ready = new Promise((r, j) => { ws.addEventListener('open', r); ws.addEventListener('error', j); });
-  return { ready, send: (m, params) => new Promise((res, rej) => { const i = ++id; p.set(i, { resolve: res, reject: rej }); ws.send(JSON.stringify({ id: i, method: m, params: params || {} })); }) };
-}
+const cdp = require('../lib/cdp');
 
 // 每家回不一样的字，免得三栏看不出谁是谁
 function fakeUpstream() {
@@ -42,7 +37,7 @@ function fakeUpstream() {
   fakeUpstream();
   await waitHttp('http://127.0.0.1:4401/', { any: true, label: '假上游 4401' });
   await startServer(procs, PORT);
-  await startEdge(procs, DP, TMP + '/prof-stage', ['--hide-scrollbars', 'about:blank']);
+  await startEdge(procs, DP, TMP + '/prof-stage', ['--hide-scrollbars', BASE + '/api/health']);
   const tl = await (await fetch(`http://127.0.0.1:${DP}/json/list`)).json();
   const c = cdp(tl.find((t) => t.type === 'page').webSocketDebuggerUrl); await c.ready;
   await c.send('Page.enable'); await c.send('Runtime.enable');
@@ -54,16 +49,20 @@ function fakeUpstream() {
     return r.result.value;
   };
 
+  const model = JSON.stringify({ baseURL: UP, apiKey: 'k', model: 'M-A', provider: 'custom', label: '测试' });
+  const players = JSON.stringify(['M-A', 'M-B', 'M-C'].map(model => ({
+    model, provider: 'inherit', apiKey: '', baseURL: ''
+  })));
+  const script = await c.send('Page.addScriptToEvaluateOnNewDocument', { source:
+    "if (!localStorage.getItem('po:simple:model')) {" +
+      "localStorage.setItem('po:simple:model', " + JSON.stringify(model) + ");" +
+      "localStorage.setItem('po:arena:players', " + JSON.stringify(players) + ");}"
+  });
   await c.send('Page.navigate', { url: BASE + '/arena' });
-  await sleep(1600);
-  await ev(`localStorage.setItem('po:simple:model', JSON.stringify({
-    baseURL: '${UP}', apiKey: 'k', model: 'M-A', provider: 'custom', label: '测试'
-  }))`);
-  await ev(`localStorage.setItem('po:arena:players', JSON.stringify(
-    ['M-A','M-B','M-C'].map((m) => ({ model: m, provider: 'inherit', apiKey: '', baseURL: '' }))
-  ))`);
-  await c.send('Page.reload');
-  await sleep(1800);
+  if (!await waitFor(() => ev("!!document.querySelector('#stagePick button')"), 12000)) {
+    throw new Error('竞技台未就绪');
+  }
+  await c.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: script.identifier });
 
   console.log('环节标签');
   ok('五个环节都画出来了', await ev(`document.querySelectorAll('#stagePick button').length === 5`));

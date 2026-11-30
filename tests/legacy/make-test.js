@@ -13,12 +13,7 @@ function ok(name, cond, extra) {
   if (cond) { pass++; console.log('  OK  ' + name); }
   else { fail++; console.log('  XX  ' + name + (extra ? '  ' + extra : '')); }
 }
-function cdp(u) {
-  const ws = new WebSocket(u); let id = 0; const p = new Map();
-  ws.addEventListener('message', (e) => { const m = JSON.parse(e.data); if (m.id && p.has(m.id)) { const { resolve, reject } = p.get(m.id); p.delete(m.id); m.error ? reject(new Error(JSON.stringify(m.error))) : resolve(m.result); } });
-  const ready = new Promise((r, j) => { ws.addEventListener('open', r); ws.addEventListener('error', j); });
-  return { ready, send: (m, params) => new Promise((res, rej) => { const i = ++id; p.set(i, { resolve: res, reject: rej }); ws.send(JSON.stringify({ id: i, method: m, params: params || {} })); }) };
-}
+const cdp = require('../lib/cdp');
 const hits = () => fs.readFileSync(LOG, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
 
 (async () => {

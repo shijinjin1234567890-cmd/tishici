@@ -11,24 +11,7 @@ function ok(name, cond, extra) {
   if (cond) { pass++; console.log('  OK  ' + name); }
   else { fail++; console.log('  XX  ' + name + (extra ? '  ' + extra : '')); }
 }
-function cdp(u) {
-  const ws = new WebSocket(u); let id = 0; const p = new Map(); const events = []; const subs = [];
-  ws.addEventListener('message', (e) => {
-    const m = JSON.parse(e.data);
-    if (m.id && p.has(m.id)) {
-      const { resolve, reject } = p.get(m.id); p.delete(m.id);
-      m.error ? reject(new Error(JSON.stringify(m.error))) : resolve(m.result);
-    } else if (m.method) { events.push(m); subs.forEach((f) => f(m)); }
-  });
-  const ready = new Promise((r, j) => { ws.addEventListener('open', r); ws.addEventListener('error', j); });
-  return {
-    ready, events, on: (f) => subs.push(f),
-    send: (m, params) => new Promise((res, rej) => {
-      const i = ++id; p.set(i, { resolve: res, reject: rej });
-      ws.send(JSON.stringify({ id: i, method: m, params: params || {} }));
-    })
-  };
-}
+const cdp = require('../lib/cdp');
 
 (async () => {
   const errs = [];

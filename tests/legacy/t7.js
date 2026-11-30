@@ -6,12 +6,7 @@ const PROFILE = TMP + '/prof-t7';
 const BASE = `http://127.0.0.1:${PORT}`;
 const procs = [];
 const kill = () => procs.forEach((p) => { try { p.kill(); } catch (e) {} });
-function cdp(u) {
-  const ws = new WebSocket(u); let id = 0; const p = new Map(); const subs = [];
-  ws.addEventListener('message', (e) => { const m = JSON.parse(e.data); if (m.id && p.has(m.id)) { const { resolve, reject } = p.get(m.id); p.delete(m.id); m.error ? reject(new Error(JSON.stringify(m.error))) : resolve(m.result); } else if (m.method) subs.forEach((s) => s(m)); });
-  const ready = new Promise((r, j) => { ws.addEventListener('open', r); ws.addEventListener('error', j); });
-  return { ready, on: (s) => subs.push(s), send: (method, params) => new Promise((res, rej) => { const i = ++id; p.set(i, { resolve: res, reject: rej }); ws.send(JSON.stringify({ id: i, method, params: params || {} })); }), close: () => ws.close() };
-}
+const cdp = require('../lib/cdp');
 (async () => {
   const errs = [];
   await startFake(procs, __dirname + '/fake-up.js', UP);
@@ -82,5 +77,14 @@ function cdp(u) {
   out['报错'] = errs;
   console.log(JSON.stringify(out, null, 1));
   fs.writeFileSync(TMP + '/t7.json', JSON.stringify(out, null, 2), 'utf8');
+  const assert = require('node:assert/strict');
+  assert.deepEqual(out['0_初始就留它可见'], [true, true, true]);
+  assert.deepEqual(out['2_锁住后就留它出现'], [true, false, true]);
+  assert.equal(out['3_锁住的格没变'], true);
+  assert.equal(out['4_墙上'].length, 1);
+  assert.equal(out['5_重收时墙上条数'], 1);
+  assert.equal(out['6_整句留后墙上'].length, 2);
+  assert.deepEqual(out['7_解锁后'], [true, true, true]);
+  assert.deepEqual(errs, []);
   c.close();
 })().then(() => { kill(); process.exit(0); }).catch((e) => { console.error('FAIL', e.message); kill(); process.exit(1); });

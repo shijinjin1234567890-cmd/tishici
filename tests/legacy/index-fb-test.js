@@ -12,12 +12,7 @@ function ok(name, cond, extra) {
   if (cond) { pass++; console.log('  OK  ' + name); }
   else { fail++; console.log('  XX  ' + name + (extra ? '  ' + extra : '')); }
 }
-function cdp(u) {
-  const ws = new WebSocket(u); let id = 0; const p = new Map();
-  ws.addEventListener('message', (e) => { const m = JSON.parse(e.data); if (m.id && p.has(m.id)) { const { resolve, reject } = p.get(m.id); p.delete(m.id); m.error ? reject(new Error(JSON.stringify(m.error))) : resolve(m.result); } });
-  const ready = new Promise((r, j) => { ws.addEventListener('open', r); ws.addEventListener('error', j); });
-  return { ready, send: (m, params) => new Promise((res, rej) => { const i = ++id; p.set(i, { resolve: res, reject: rej }); ws.send(JSON.stringify({ id: i, method: m, params: params || {} })); }) };
-}
+const cdp = require('../lib/cdp');
 const hits = () => fs.readFileSync(LOG, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
 
 (async () => {
@@ -25,11 +20,11 @@ const hits = () => fs.readFileSync(LOG, 'utf8').split('\n').filter(Boolean).map(
   await startServer(procs, PORT);
 
   const PROFILE = TMP + '/prof-fbui';
-  await startEdge(procs, DP, PROFILE, ['--hide-scrollbars', 'about:blank']);
+  await startEdge(procs, DP, PROFILE, ['--hide-scrollbars', '--disable-extensions', BASE + '/']);
   const tl = await (await fetch(`http://127.0.0.1:${DP}/json/list`)).json();
   const c = cdp(tl.find((t) => t.type === 'page').webSocketDebuggerUrl); await c.ready;
   await c.send('Page.enable'); await c.send('Runtime.enable');
-  await c.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 1000, deviceScaleFactor: 1, mobile: false });
+
 
   const ev = async (expr) => {
     const r = await c.send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
@@ -37,15 +32,16 @@ const hits = () => fs.readFileSync(LOG, 'utf8').split('\n').filter(Boolean).map(
     return r.result.value;
   };
 
-  await c.send('Page.navigate', { url: BASE + '/' });
-  await sleep(1500);
-
-  await ev(`localStorage.setItem('po:simple:model', JSON.stringify({
-    baseURL: '${UP}', apiKey: 'k', model: 'm-garbage',
-    alts: ['m-json'], provider: 'custom', label: '测试'
-  }))`);
+  await c.send('Page.addScriptToEvaluateOnNewDocument', { source:
+    "localStorage.setItem('po:simple:model', " + JSON.stringify(JSON.stringify({
+      baseURL: UP, apiKey: 'k', model: 'm-garbage',
+      alts: ['m-json'], provider: 'custom', label: '测试'
+    })) + ")"
+  });
   await c.send('Page.reload');
-  await sleep(1800);
+  if (!await waitFor(() => ev("!!document.getElementById('go') && !!localStorage.getItem('po:simple:model')"), 12000)) {
+    throw new Error('首页未就绪');
+  }
 
   const errs = [];
   await c.send('Log.enable').catch(() => {});

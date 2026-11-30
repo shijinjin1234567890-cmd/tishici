@@ -5,12 +5,7 @@ const PROFILE = TMP + '/prof-t8';
 const BASE = `http://127.0.0.1:${PORT}`;
 const procs = [];
 const killAll = () => procs.forEach((p) => { try { p.kill(); } catch (e) {} });
-function cdp(u) {
-  const ws = new WebSocket(u); let id = 0; const p = new Map(); const subs = [];
-  ws.addEventListener('message', (e) => { const m = JSON.parse(e.data); if (m.id && p.has(m.id)) { const { resolve, reject } = p.get(m.id); p.delete(m.id); m.error ? reject(new Error(JSON.stringify(m.error))) : resolve(m.result); } else if (m.method) subs.forEach((s) => s(m)); });
-  const ready = new Promise((r, j) => { ws.addEventListener('open', r); ws.addEventListener('error', j); });
-  return { ready, on: (s) => subs.push(s), send: (m, params) => new Promise((res, rej) => { const i = ++id; p.set(i, { resolve: res, reject: rej }); ws.send(JSON.stringify({ id: i, method: m, params: params || {} })); }), close: () => ws.close() };
-}
+const cdp = require('../lib/cdp');
 let pass = 0, fail = 0;
 function ok(name, cond, extra) { if (cond) { pass++; console.log('  ok   ' + name + (extra ? '  ' + extra : '')); } else { fail++; console.log('  FAIL ' + name + (extra ? '  ' + extra : '')); } }
 

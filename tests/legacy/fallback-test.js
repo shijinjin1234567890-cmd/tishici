@@ -12,12 +12,7 @@ function ok(name, cond, extra) {
   if (cond) { pass++; console.log('  OK  ' + name); }
   else { fail++; console.log('  XX  ' + name + (extra ? '  ' + extra : '')); }
 }
-function cdp(u) {
-  const ws = new WebSocket(u); let id = 0; const p = new Map();
-  ws.addEventListener('message', (e) => { const m = JSON.parse(e.data); if (m.id && p.has(m.id)) { const { resolve, reject } = p.get(m.id); p.delete(m.id); m.error ? reject(new Error(JSON.stringify(m.error))) : resolve(m.result); } });
-  const ready = new Promise((r, j) => { ws.addEventListener('open', r); ws.addEventListener('error', j); });
-  return { ready, send: (m, params) => new Promise((res, rej) => { const i = ++id; p.set(i, { resolve: res, reject: rej }); ws.send(JSON.stringify({ id: i, method: m, params: params || {} })); }) };
-}
+const cdp = require('../lib/cdp');
 const hits = () => fs.readFileSync(LOG, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
 const resetHits = () => fs.writeFileSync(LOG, '', 'utf8');
 
@@ -38,6 +33,18 @@ const resetHits = () => fs.writeFileSync(LOG, '', 'utf8');
     if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails).slice(0, 300));
     return r.result.value;
   };
+
+  const streamChecks = await ev(`(async function () {
+    var chunk = 'data: ' + JSON.stringify({choices: [{delta: {content: '中文'}}]}) + '\\r\\n\\r\\n';
+    var complete = await FA.readStream(new Response(chunk + 'data: [DONE]'), function () {});
+    var finishReason = await FA.readStream(new Response(chunk +
+      'data: {"choices":[{"finish_reason":"stop"}]}\\n\\n'), function () {});
+    try { await FA.readStream(new Response(chunk), function () {}); }
+    catch (e) { return [complete, finishReason, e.kind, e.partial]; }
+    return [];
+  })()`);
+  ok('完成标记、结束原因和断流保留半截正文',
+    JSON.stringify(streamChecks) === JSON.stringify(['中文', '中文', 'cut', '中文']), JSON.stringify(streamChecks));
 
   const call = (models, okSource) => `(async () => {
     var chain = FA.chain({ baseURL: '${UP}', apiKey: 'k', model: ${JSON.stringify(models[0])},

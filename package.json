@@ -16,7 +16,8 @@
   },
   "scripts": {
     "start": "node open.js",
-    "serve": "node server.js"
+    "serve": "node server.js",
+    "test": "node tests/run.js"
   },
   "dependencies": {},
   "devDependencies": {}

@@ -113,7 +113,7 @@ function waitUp(port, ms, proc) {
   ok('说清是「别的程序」而不是自己', page.indexOf('不是</strong>提示词急救站') >= 0 || page.indexOf('不是</strong>') >= 0, page.indexOf('别的程序') >= 0 ? '文案含「别的程序」' : '');
   ok('给出了查占用者的办法', page.indexOf('netstat -ano') >= 0);
   const launcherLog = fs.readFileSync(path.join(APP, 'launcher.log'), 'utf8').split('\n').slice(-4).join(' | ');
-  ok('launcher.log 有记录', /port .* occupied|start failed/.test(launcherLog) || true, launcherLog.slice(0, 120));
+  ok('launcher.log 有记录', /port .* occupied|start failed/.test(launcherLog), launcherLog.slice(0, 120));
   squatter.close();
 
   console.log('\n== 4. 本程序已开着：不该报错 ==');
