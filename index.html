@@ -477,7 +477,7 @@
       </div>
       <div class="field">
         <label>模型名</label>
-        <input id="mdl" list="mdlList" placeholder="deepseek-chat" autocomplete="off">
+        <input id="mdl" list="mdlList" placeholder="deepseek-flash" autocomplete="off">
         <datalist id="mdlList"></datalist>
         <div class="hint" id="mdlHint">一般不用改。点输入框能挑型号，填错了会报「model not found」。</div>
       </div>
@@ -652,22 +652,23 @@
   // 每个服务商都标明「要不要花钱」，第一项是长期免费的
   // models 是给「模型名」输入框做候选用的，留空就让用户自己填
   var PROVIDERS = [
-    { id: 'zhipu', name: '智谱 GLM-4-Flash —— 0 元，长期免费', base: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4-flash', url: 'https://bigmodel.cn/usercenter/proj-mgmt/apikeys', free: true,
-      models: ['glm-4-flash', 'glm-4-air', 'glm-4-plus', 'glm-4-long'],
-      modelsTip: 'flash 免费；air / plus 效果更好但按量计费；long 能一次读很长的材料。',
-      note: '这一档永久免费，注册还送 2000 万 tokens，不用充钱。注册 → 实名 → 创建 API Key，复制过来即可。' },
-    { id: 'deepseek', name: 'DeepSeek —— 效果更好，要充值', base: 'https://api.deepseek.com/v1', model: 'deepseek-chat', url: 'https://platform.deepseek.com/api_keys', free: false,
-      models: ['deepseek-chat', 'deepseek-reasoner'],
-      modelsTip: 'chat 是 V3：快、便宜，改提示词够用；reasoner 是 R1：先推理再写，慢一些也贵一些。',
-      note: '需要先充值，最低约 10 元，按用量扣。优化提示词这种用法，10 元够你用很久（一次几分钱）。' },
+    { id: 'zhipu', name: '智谱 GLM —— 有免费文本模型', base: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4.7-flash', url: 'https://bigmodel.cn/usercenter/proj-mgmt/apikeys', free: true,
+      models: ['glm-4.7-flash', 'glm-4.5-flash', 'glm-5.3-flash', 'glm-5.3-flashx', 'glm-5.3', 'glm-5.2', 'glm-4-long'],
+      modelsTip: 'GLM-4.7-Flash 和 GLM-4.5-Flash 是免费文本档，GLM-5.3 可用于复杂任务。',
+      note: '登录智谱开放平台，创建 API Key 后填入。' },
+    { id: 'deepseek', name: 'DeepSeek —— 按用量计费', base: 'https://api.deepseek.com', model: 'deepseek-flash', url: 'https://platform.deepseek.com/api_keys', free: false,
+      models: ['deepseek-flash', 'deepseek-v4-pro'],
+      modelsTip: 'Flash 适合日常任务，V4 Pro 可用于复杂推理。',
+      note: '费率和余额以 DeepSeek 开放平台为准。' },
     { id: 'dashscope', name: '阿里通义千问 —— 新用户有免费额度', base: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus', url: 'https://bailian.console.aliyun.com/', free: true,
       models: ['qwen-plus', 'qwen-turbo', 'qwen-max'],
       modelsTip: 'turbo 最快最便宜，plus 均衡（默认），max 最强但也最贵。',
       note: '开通百炼后每个模型送 100 万 tokens 试用，90 天有效，够试很久。' },
-    { id: 'siliconflow', name: '硅基流动 —— 新用户送额度', base: 'https://api.siliconflow.cn/v1', model: 'Qwen/Qwen3-8B', url: 'https://cloud.siliconflow.cn/account/ak', free: true,
-      models: ['Qwen/Qwen3-8B', 'deepseek-ai/DeepSeek-V3', 'Qwen/Qwen2.5-72B-Instruct', 'THUDM/GLM-4-9B-0414'],
-      modelsTip: '一个 Key 能调几十个开源模型；型号要连厂商前缀一起写，比如 Qwen/Qwen3-8B。',
-      note: '注册实名送 2000 万 tokens，一个 Key 能调 50 多个模型。' },
+    { id: 'siliconflow', name: '硅基流动 —— 同一个 Key 可接多种模型', base: 'https://api.siliconflow.cn/v1', model: 'Qwen/Qwen3.5-4B', url: 'https://cloud.siliconflow.cn/account/ak', free: true,
+      models: ['Qwen/Qwen3.5-4B', 'Qwen/Qwen3.6-27B', 'deepseek-ai/DeepSeek-V4-Flash', 'deepseek-ai/DeepSeek-V4-Pro', 'zai-org/GLM-5.2', 'Pro/moonshotai/Kimi-K2.6',
+        'Qwen/Qwen3-8B', 'deepseek-ai/DeepSeek-V3', 'THUDM/GLM-4-9B-0414', 'Qwen/Qwen2.5-72B-Instruct'],
+      modelsTip: '型号要保留前缀和大小写，例如 Qwen/Qwen3.5-4B。',
+      note: '具体模型的权限和价格请查看硅基流动模型广场。' },
     { id: 'moonshot', name: '月之暗面 Kimi —— 新用户送 15 元', base: 'https://api.moonshot.cn/v1', model: 'kimi-k2-turbo-preview', url: 'https://platform.moonshot.cn/console/api-keys', free: true,
       models: ['kimi-k2-turbo-preview', 'moonshot-v1-8k'],
       modelsTip: 'kimi-k2 最新；moonshot-v1-8k 便宜，但一次能读的材料短。',
@@ -687,7 +688,7 @@
   ];
 
   var BASE_MAP = {
-    deepseek: 'https://api.deepseek.com/v1',
+    deepseek: 'https://api.deepseek.com',
     zhipu: 'https://open.bigmodel.cn/api/paas/v4',
     openai: 'https://api.openai.com/v1',
     siliconflow: 'https://api.siliconflow.cn/v1',

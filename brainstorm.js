@@ -389,9 +389,9 @@
   }
   /* ---------- model config (shared with simple.html) ---------- */
   var PROVIDERS = [
-    { id: 'zhipu', name: '智谱 GLM（免费，推荐）', base: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4-flash', url: 'https://bigmodel.cn/usercenter/proj-mgmt/apikeys', free: true, note: '长期免费：GLM-4-Flash 不收费，注册还送 2000 万 tokens。练脑洞完全够用。' },
-    { id: 'deepseek', name: 'DeepSeek（便宜，想法野）', base: 'https://api.deepseek.com/v1', model: 'deepseek-chat', url: 'https://platform.deepseek.com/api_keys', free: false, note: '要充值，但很便宜：摇一局（十几下）加上写成一两句，也就几分钱。发散能力比免费模型强不少。' },
-    { id: 'siliconflow', name: '硅基流动', base: 'https://api.siliconflow.cn/v1', model: 'Qwen/Qwen3-8B', url: 'https://cloud.siliconflow.cn/account/ak', free: false, note: '实名后送 2000 万 tokens，一个 Key 能调几十个模型。' },
+    { id: 'zhipu', name: '智谱 GLM（免费，推荐）', base: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4.7-flash', url: 'https://bigmodel.cn/usercenter/proj-mgmt/apikeys', free: true, note: 'GLM-4.7-Flash 是免费文本模型，使用限制以智谱开放平台为准。' },
+    { id: 'deepseek', name: 'DeepSeek（便宜，想法野）', base: 'https://api.deepseek.com', model: 'deepseek-flash', url: 'https://platform.deepseek.com/api_keys', free: false, note: '默认使用 DeepSeek V4.1 Flash，按用量计费。' },
+    { id: 'siliconflow', name: '硅基流动', base: 'https://api.siliconflow.cn/v1', model: 'Qwen/Qwen3.5-4B', url: 'https://cloud.siliconflow.cn/account/ak', free: false, note: '一个 Key 可调用有权限的模型，价格以模型广场为准。' },
     { id: 'dashscope', name: '阿里通义千问', base: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus', url: 'https://bailian.console.aliyun.com/', free: false, note: '新用户每个模型送 100 万 tokens，90 天内有效。' },
     { id: 'moonshot', name: '月之暗面 Kimi', base: 'https://api.moonshot.cn/v1', model: 'kimi-k2-turbo-preview', url: 'https://platform.moonshot.cn/console/api-keys', free: false, note: '新用户送 15 元，长文档处理强。' },
     { id: 'openai', name: 'OpenAI', base: 'https://api.openai.com/v1', model: 'gpt-4o-mini', url: 'https://platform.openai.com/api-keys', free: false, note: '需要外币卡，国内不好充值。' },

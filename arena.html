@@ -545,14 +545,15 @@
   var PROVIDERS = [
     { id: 'inherit', name: '沿用首页', base: '', models: [] },
     { id: 'zhipu', name: '智谱', base: 'https://open.bigmodel.cn/api/paas/v4',
-      models: ['glm-4-flash', 'glm-4-air', 'glm-4-plus', 'glm-4-long'],
-      note: 'glm-4-flash 长期免费；air / plus 效果更好，按量计费' },
+      models: ['glm-4.7-flash', 'glm-4.5-flash', 'glm-5.3-flash', 'glm-5.3-flashx', 'glm-5.3', 'glm-5.2', 'glm-4-long'],
+      note: 'GLM-4.7-Flash 和 GLM-4.5-Flash 是免费文本档；GLM-5.3 可用于复杂任务' },
     { id: 'siliconflow', name: '硅基流动', base: 'https://api.siliconflow.cn/v1',
-      models: ['Qwen/Qwen3-8B', 'deepseek-ai/DeepSeek-V3', 'THUDM/GLM-4-9B-0414', 'Qwen/Qwen2.5-72B-Instruct'],
-      note: '一个 Key 能调几十个开源模型，型号以它家模型广场为准' },
-    { id: 'deepseek', name: 'DeepSeek', base: 'https://api.deepseek.com/v1',
-      models: ['deepseek-chat', 'deepseek-reasoner'],
-      note: 'chat 是 V3，快、便宜；reasoner 是 R1，先想再答，慢一些也贵一些' },
+      models: ['Qwen/Qwen3.5-4B', 'Qwen/Qwen3.6-27B', 'deepseek-ai/DeepSeek-V4-Flash', 'deepseek-ai/DeepSeek-V4-Pro', 'zai-org/GLM-5.2', 'Pro/moonshotai/Kimi-K2.6',
+        'Qwen/Qwen3-8B', 'deepseek-ai/DeepSeek-V3', 'THUDM/GLM-4-9B-0414', 'Qwen/Qwen2.5-72B-Instruct'],
+      note: '同一个 Key 可用于有权限的模型，填写模型广场上的完整 ID' },
+    { id: 'deepseek', name: 'DeepSeek', base: 'https://api.deepseek.com',
+      models: ['deepseek-flash', 'deepseek-v4-pro'],
+      note: 'Flash 适合日常任务；V4 Pro 可用于复杂推理' },
     { id: 'dashscope', name: '通义千问', base: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
       models: ['qwen-plus', 'qwen-turbo', 'qwen-max'],
       note: 'turbo 最快最便宜，plus 均衡，max 最强' },
@@ -900,7 +901,7 @@
       base = (p.baseURL || '').trim() || prov.base;
       key = (p.apiKey || '').trim();
       // 和首页同一个地址，就借首页的 Key（跟跑的时候一样）
-      if (!key && cfg && cfg.baseURL && cfg.baseURL.replace(/\/+$/, '') === String(base).replace(/\/+$/, '')) {
+      if (!key && cfg && cfg.baseURL && sameModelEndpoint(cfg.baseURL, base)) {
         key = cfg.apiKey;
       }
       pid = p.provider;
@@ -1282,6 +1283,14 @@
     return true;
   }
 
+  function sameModelEndpoint(left, right) {
+    function normalize(url) {
+      var clean = String(url || '').replace(/\/+$/, '');
+      return clean === 'https://api.deepseek.com/v1' ? 'https://api.deepseek.com' : clean;
+    }
+    return normalize(left) === normalize(right);
+  }
+
   // 这一栏到底用哪个地址 / Key / 模型名
   function resolveCfg(p, i) {
     var prov = provOf(p.provider);
@@ -1293,7 +1302,7 @@
     } else {
       base = (p.baseURL || '').trim() || prov.base;
       key = (p.apiKey || '').trim();
-      if (!key && cfg && cfg.baseURL && cfg.baseURL.replace(/\/+$/, '') === base.replace(/\/+$/, '')) key = cfg.apiKey;
+      if (!key && cfg && cfg.baseURL && sameModelEndpoint(cfg.baseURL, base)) key = cfg.apiKey;
       if (!key) return { err: '这栏用的是' + prov.name + '，要填它家的 Key' };
     }
     if (!base) return { err: '这栏没填接口地址' };
@@ -1497,7 +1506,7 @@
           : '<b>首页还没配模型</b>，要在这里单独填服务商和 Key。';
       } else if (p.apiKey.trim()) {
         hint.innerHTML = '用 ' + esc(prov.name) + ' 自己的 Key，只有这个浏览器知道。';
-      } else if (cfg && cfg.baseURL && cfg.baseURL.replace(/\/+$/, '') === ((p.baseURL || prov.base) || '').replace(/\/+$/, '')) {
+      } else if (cfg && cfg.baseURL && sameModelEndpoint(cfg.baseURL, p.baseURL || prov.base)) {
         hint.innerHTML = '和首页同一家，直接用首页的 Key。';
       } else {
         hint.innerHTML = '<b>' + esc(prov.name) + ' 需要单独的 Key</b>，不填这一栏会跑不起来。';
@@ -2227,14 +2236,32 @@
   // 画像分只是「公开口碑」的粗略先验，不是权威评测。设成 0~1 的相对强弱，
   // 你每判一场，下面的个人战绩就会把它往回调——用得越多越贴你自己的口味。
   var CAND = [
-    { prov: 'zhipu', model: 'glm-4-flash', tags: ['免费'],
-      p: { code: .50, copy: .60, cn: .80, long: .60, struct: .60, reason: .45, vision: .55, cheap: 1.00, speed: .90 } },
-    { prov: 'zhipu', model: 'glm-4-air', tags: ['便宜'],
-      p: { code: .66, copy: .70, cn: .86, long: .74, struct: .72, reason: .60, vision: .68, cheap: .80, speed: .78 } },
-    { prov: 'zhipu', model: 'glm-4-plus', tags: ['中文'],
-      p: { code: .76, copy: .78, cn: .88, long: .80, struct: .80, reason: .72, vision: .80, cheap: .52, speed: .60 } },
+    { prov: 'zhipu', model: 'glm-4.7-flash', tags: ['免费'],
+      p: { code: .64, copy: .72, cn: .84, long: .67, struct: .76, reason: .67, cheap: 1.00, speed: .88 } },
+    { prov: 'zhipu', model: 'glm-4.5-flash', tags: ['免费'],
+      p: { code: .55, copy: .65, cn: .82, long: .62, struct: .68, reason: .58, cheap: 1.00, speed: .89 } },
+    { prov: 'zhipu', model: 'glm-5.3-flash', tags: ['均衡'],
+      p: { code: .86, copy: .80, cn: .89, long: .91, struct: .87, reason: .87, cheap: .81, speed: .83 } },
+    { prov: 'zhipu', model: 'glm-5.3-flashx', tags: ['快'],
+      p: { code: .86, copy: .80, cn: .89, long: .91, struct: .87, reason: .87, cheap: .72, speed: .93 } },
+    { prov: 'zhipu', model: 'glm-5.3', tags: ['复杂任务'],
+      p: { code: .95, copy: .87, cn: .94, long: .96, struct: .93, reason: .94, cheap: .39, speed: .61 } },
+    { prov: 'zhipu', model: 'glm-5.2', tags: ['代码'],
+      p: { code: .91, copy: .82, cn: .92, long: .93, struct: .90, reason: .92, cheap: .50, speed: .65 } },
     { prov: 'zhipu', model: 'glm-4-long', tags: ['长文'],
-      p: { code: .50, copy: .60, cn: .80, long: 1.00, struct: .62, reason: .52, vision: .55, cheap: .58, speed: .62 } },
+      p: { code: .50, copy: .60, cn: .80, long: 1.00, struct: .62, reason: .55, cheap: .58, speed: .62 } },
+    { prov: 'siliconflow', model: 'Qwen/Qwen3.5-4B', tags: ['轻量'],
+      p: { code: .48, copy: .61, cn: .76, long: .52, struct: .68, reason: .50, cheap: .96, speed: .88 } },
+    { prov: 'siliconflow', model: 'Qwen/Qwen3.6-27B', tags: ['均衡'],
+      p: { code: .76, copy: .77, cn: .87, long: .77, struct: .80, reason: .75, cheap: .77, speed: .76 } },
+    { prov: 'siliconflow', model: 'deepseek-ai/DeepSeek-V4-Flash', tags: ['推理'],
+      p: { code: .88, copy: .80, cn: .87, long: .91, struct: .88, reason: .88, cheap: .78, speed: .80 } },
+    { prov: 'siliconflow', model: 'deepseek-ai/DeepSeek-V4-Pro', tags: ['复杂任务'],
+      p: { code: .94, copy: .83, cn: .89, long: .95, struct: .91, reason: .95, cheap: .49, speed: .65 } },
+    { prov: 'siliconflow', model: 'zai-org/GLM-5.2', tags: ['代码'],
+      p: { code: .91, copy: .82, cn: .92, long: .93, struct: .90, reason: .92, cheap: .50, speed: .65 } },
+    { prov: 'siliconflow', model: 'Pro/moonshotai/Kimi-K2.6', tags: ['长任务'],
+      p: { code: .90, copy: .82, cn: .86, long: .93, struct: .86, reason: .89, cheap: .58, speed: .69 } },
     { prov: 'siliconflow', model: 'Qwen/Qwen3-8B', tags: ['便宜', '快'],
       p: { code: .62, copy: .60, cn: .78, long: .55, struct: .66, reason: .56, vision: .50, cheap: .95, speed: .85 } },
     { prov: 'siliconflow', model: 'deepseek-ai/DeepSeek-V3', tags: ['代码'],
@@ -2243,10 +2270,10 @@
       p: { code: .55, copy: .58, cn: .74, long: .50, struct: .62, reason: .50, vision: .50, cheap: .92, speed: .82 } },
     { prov: 'siliconflow', model: 'Qwen/Qwen2.5-72B-Instruct', tags: ['中文'],
       p: { code: .70, copy: .74, cn: .86, long: .78, struct: .74, reason: .70, vision: .60, cheap: .70, speed: .62 } },
-    { prov: 'deepseek', model: 'deepseek-chat', tags: ['代码', '推理'],
-      p: { code: .88, copy: .72, cn: .82, long: .76, struct: .86, reason: .86, vision: .52, cheap: .78, speed: .74 } },
-    { prov: 'deepseek', model: 'deepseek-reasoner', tags: ['推理'],
-      p: { code: .86, copy: .70, cn: .82, long: .72, struct: .86, reason: .95, vision: .50, cheap: .58, speed: .42 } },
+    { prov: 'deepseek', model: 'deepseek-flash', tags: ['均衡'],
+      p: { code: .89, copy: .80, cn: .87, long: .94, struct: .90, reason: .89, cheap: .86, speed: .80 } },
+    { prov: 'deepseek', model: 'deepseek-v4-pro', tags: ['推理'],
+      p: { code: .94, copy: .83, cn: .89, long: .95, struct: .91, reason: .95, cheap: .49, speed: .65 } },
     { prov: 'dashscope', model: 'qwen-plus', tags: ['中文', '均衡'],
       p: { code: .72, copy: .76, cn: .86, long: .80, struct: .78, reason: .72, vision: .66, cheap: .72, speed: .72 } },
     { prov: 'dashscope', model: 'qwen-turbo', tags: ['便宜', '快'],
@@ -2355,7 +2382,7 @@
              score: base * (1 - mw) + line * mw };
   }
 
-  // 模型「族」：硅基流动上的 deepseek-ai/DeepSeek-V3 和官方 deepseek-chat 算一家。
+  // 模型「族」：硅基流动与官方 API 上的 DeepSeek 模型归到同一族。
   // 三栏里塞两个同族模型，跨厂商对比就没意义了
   function famOf(c) {
     var s = String(c.model || '').toLowerCase();
