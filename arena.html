@@ -3054,6 +3054,12 @@
   } catch (_) {}
   if (location.hash === '#conversation') $('conversation').open = true;
   paintFlow();
+  $('flowChoice').addEventListener('input', function () {
+    if (this.value.trim() && $('flowMode').value === 'ideas') {
+      $('flowMode').value = 'team';
+      $('flowSend').textContent = flowLabels.team;
+    }
+  });
   $('flowFields').addEventListener('input', saveFlow);
   $('flowMode').onchange = function () { paintFlow(); saveFlow(); };
   $('flowSend').onclick = async function () {
