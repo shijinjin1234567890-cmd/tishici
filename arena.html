@@ -419,6 +419,24 @@
     </div>
   </section>
 
+  <details class="pickwrap" id="conversation">
+    <summary><b>任务对话</b> · 从一个点子接着做</summary>
+    <fieldset id="flowFields" style="border:0;padding:0;margin:12px 0">
+      <label>任务要求<textarea class="teamoutput" id="flowTask" rows="3"></textarea></label>
+      <label>选中的方案（也可以自己写）<textarea class="teamoutput" id="flowChoice" rows="2"></textarea></label>
+      <div class="actions" id="flowOptions"></div>
+      <label>当前草稿<textarea class="teamoutput" id="flowDraft" rows="5"></textarea></label>
+      <div id="flowHistory" style="white-space:pre-wrap;overflow-wrap:anywhere"></div>
+      <label>下一步 <select id="flowMode">
+        <option value="ideas">头脑风暴</option><option value="talk">继续讨论</option>
+        <option value="team">分工完成</option><option value="edit">修改草稿</option>
+      </select></label>
+      <label>补充一句<textarea class="teamoutput" id="flowNote" rows="2"></textarea></label>
+      <button type="button" class="btn primary sm" id="flowSend">生成几个玩法</button>
+    </fieldset>
+    <span class="tiny" id="flowStatus" role="status"></span>
+  </details>
+
   <section class="pickwrap" id="teamWrap" aria-labelledby="teamTitle" hidden>
     <div class="phead"><b id="teamTitle">分工完成</b><span id="teamBudget" class="tiny"></span></div>
     <p id="teamStatus" class="tiny" role="status"></p>
@@ -2731,6 +2749,7 @@
 
   function renderTeam() {
     var busy = !!teamController;
+    $('flowFields').disabled = busy;
     $('teamPlan').disabled = busy;
     $('teamStop').hidden = !busy;
     $('teamStop').disabled = busy && teamController.signal.aborted;
@@ -2771,15 +2790,16 @@
     }
   }
 
-  async function planTeam() {
+  async function planTeam(fromFlow) {
     if (teamController || running.length) return toast('等当前任务完成或先停下');
-    var idea = $('idea').value.trim();
+    var inFlow = fromFlow === true;
+    var idea = inFlow ? flowContext() : $('idea').value.trim();
     if (!idea) { $('idea').focus(); return toast('先输入要完成的任务'); }
     var models = teamModels();
     if (!models.length) return toast('先为至少一栏配置可用模型');
-    var extra = $('extra').value.trim();
+    var extra = inFlow ? '' : $('extra').value.trim();
     var planner = chooseTeamModel(models, 'struct', false);
-    team = { models: models, idea: idea, extra: extra, steps: [], result: '',
+    team = { inFlow: inFlow, models: models, idea: idea, extra: extra, steps: [], result: '',
       status: models[planner].name + '正在拆分任务…' };
     $('teamWrap').hidden = false;
     teamController = new AbortController();
@@ -2813,7 +2833,7 @@
 
   async function runTeam() {
     if (!team || !team.steps.length || team.result || teamController || running.length) return;
-    if (team.idea !== $('idea').value.trim() || team.extra !== $('extra').value.trim()) {
+    if (team.inFlow ? team.idea !== flowContext() : (team.idea !== $('idea').value.trim() || team.extra !== $('extra').value.trim())) {
       $('teamStatus').textContent = '任务已修改，请重新规划分工。';
       return;
     }
@@ -2840,6 +2860,7 @@
             return step.title + '\n' + step.answer;
           }).join('\n\n'), 1600);
       }
+      if (team.inFlow) { $('flowDraft').value = team.result; saveFlow(); }
       team.status = '已完成，可以复制成品。';
     } catch (error) {
       team.status = teamController.signal.aborted ? '已停止。继续时会沿用已完成的步骤。'
@@ -2986,6 +3007,84 @@
     }, 200);
   })();
 
+  var flowKey = 'po:arena:conversation';
+  var flowHistory = [], flowOptions = [];
+  var flowIds = ['flowTask','flowChoice','flowDraft','flowNote','flowMode'];
+  var flowLabels = { ideas:'生成几个玩法', talk:'发送讨论', team:'生成分工计划', edit:'生成修改稿' };
+  function saveFlow() {
+    var data = { history: flowHistory, options: flowOptions };
+    flowIds.forEach(function (id) { data[id] = $(id).value; });
+    try { sessionStorage.setItem(flowKey, JSON.stringify(data)); }
+    catch (_) { $('flowStatus').textContent = '浏览器保存失败，请在离开前复制内容。'; }
+  }
+  function flowContext() {
+    return [['任务要求','flowTask'],['选中的方案','flowChoice'],['当前草稿','flowDraft']]
+      .map(function (pair) { return $(pair[1]).value.trim() ? pair[0] + '：' + $(pair[1]).value.trim() : ''; })
+      .concat(flowHistory, $('flowNote').value.trim()).filter(Boolean).join('\n\n');
+  }
+  function paintFlow() {
+    $('flowSend').textContent = flowLabels[$('flowMode').value];
+    $('flowHistory').textContent = flowHistory.join('\n\n');
+    $('flowOptions').replaceChildren();
+    flowOptions.forEach(function (option) {
+      var btn = document.createElement('button');
+      btn.className = 'btn ghost sm'; btn.textContent = option;
+      btn.onclick = function () {
+        $('flowChoice').value = option;
+        $('flowMode').value = 'team';
+        paintFlow(); saveFlow();
+      };
+      $('flowOptions').appendChild(btn);
+    });
+  }
+  try {
+    var storedFlow = JSON.parse(sessionStorage.getItem(flowKey) || '{}');
+    flowIds.forEach(function (id) { if (typeof storedFlow[id] === 'string') $(id).value = storedFlow[id]; });
+    flowOptions = storedFlow.options || []; flowHistory = storedFlow.history || [];
+    var transfer = JSON.parse(sessionStorage.getItem('po:flow:incoming') || 'null');
+    if (location.hash === '#conversation' && transfer) {
+      if ($('flowTask').value !== transfer.task) {
+        $('flowNote').value = ''; $('flowDraft').value = ''; flowOptions = []; flowHistory = [];
+      }
+      $('flowTask').value = transfer.task; $('flowChoice').value = transfer.choice;
+      if (transfer.draft) $('flowDraft').value = transfer.draft;
+      $('flowMode').value = transfer.draft ? 'edit' : (transfer.choice ? 'team' : 'ideas');
+      saveFlow(); sessionStorage.removeItem('po:flow:incoming');
+    }
+  } catch (_) {}
+  if (location.hash === '#conversation') $('conversation').open = true;
+  paintFlow();
+  $('flowFields').addEventListener('input', saveFlow);
+  $('flowMode').onchange = function () { paintFlow(); saveFlow(); };
+  $('flowSend').onclick = async function () {
+    if (teamController || running.length) return toast('等当前任务完成或先停下');
+    var action = $('flowMode').value, note = $('flowNote').value.trim();
+    if (!$('flowTask').value.trim() && !$('flowChoice').value.trim()) return toast('先写任务要求或一个点子');
+    if (action === 'team') return planTeam(true);
+    if (action === 'edit' && (!$('flowDraft').value.trim() || !note)) return toast('先填草稿和修改要求');
+    var models = teamModels();
+    if (!models.length) return toast('先为至少一栏配置可用模型');
+    var instructions = {
+      ideas:'按用户要求给三个不同且可执行的玩法。只返回由三个非空字符串组成的 JSON 数组，每个字符串用一句话说明怎么玩。',
+      talk:'围绕选中的方案和已有讨论回应用户，给出具体建议，遵守任务要求。',
+      edit:'根据用户最新要求修改当前草稿，保留其余内容和原有约束。只输出完整修改稿。'
+    };
+    teamController = new AbortController();
+    $('flowFields').disabled = true;
+    $('flowStatus').textContent = '正在生成…';
+    try {
+      var answer = await teamRequest(models[chooseTeamModel(models,'copy',false)],instructions[action],flowContext(),action === 'edit' ? 2400 : 800);
+      if (action === 'ideas') {
+        var options = JSON.parse(answer.replace(/^```(?:json)?\s*|\s*```$/gi,''));
+        if (!Array.isArray(options) || options.length !== 3 || !options.every(function (x) { return typeof x === 'string' && x.trim(); })) throw new Error('模型没有返回三个可选玩法');
+        flowOptions = options;
+      } else if (action === 'edit') $('flowDraft').value = answer;
+      else flowHistory.push((note ? '你：' + note + '\n' : '') + '讨论：' + answer);
+      if (action !== 'talk' && note) flowHistory.push('你：' + note);
+      $('flowNote').value = ''; paintFlow(); $('flowStatus').textContent = ''; saveFlow();
+    } catch (err) { $('flowStatus').textContent = '生成失败：' + err.message; }
+    finally { teamController = null; $('flowFields').disabled = false; }
+  };
   $('run').addEventListener('click', runAll);
   $('teamPlan').addEventListener('click', planTeam);
   $('teamRun').addEventListener('click', runTeam);

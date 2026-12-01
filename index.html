@@ -2200,6 +2200,7 @@
             '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>' +
             '复制提示词</button>' +
           '<button class="btn ghost" id="retryBtn">换一个版本</button>' +
+          '<button class="btn ghost" id="toFlowBtn">带入任务对话</button>' +
           '<button class="btn ghost" id="toArenaBtn" title="这句话同时交给三个模型写，并排看谁写得好">去比稿</button>' +
           '<button class="btn ghost" id="saveBtn">存起来</button>' +
         '</div>' +
@@ -2263,6 +2264,13 @@
       clipboard(state.lastPrompt).then(function () { toast('已复制，去粘给 AI 吧'); },
         function () { toast('复制失败，请手动选中文字'); });
     });
+    $('toFlowBtn').onclick = function () {
+      if (!state.lastPrompt || state.busyMake) return toast('等当前内容生成完再带入对话');
+      try {
+        sessionStorage.setItem('po:flow:incoming', JSON.stringify({ task: state.lastPrompt, choice: '', draft: state.lastOutput }));
+        location.href = '/arena#conversation';
+      } catch (_) { toast('浏览器无法保存任务，请复制提示词后带到竞技台。'); }
+    };
     $('toArenaBtn').addEventListener('click', function () { goWith('/arena', state.lastPrompt); });
     $('retryBtn').addEventListener('click', function () { run(true); });
     $('saveBtn').addEventListener('click', function () { saveHistory(true); });

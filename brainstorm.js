@@ -1511,6 +1511,7 @@
     return '<div class="lot">' +
       '<span class="lnum">' + (i + 1) + '</span>' +
       '<div class="ltxt">' + esc(it.text) + '</div>' +
+      '<button type="button" class="sbt" data-continue="' + it.id + '">选这条继续</button>' +
       '<button type="button" class="lbid" data-bid="' + it.id + '">举牌</button>' +
       '</div>';
   }
@@ -1572,6 +1573,13 @@
     }
   }
 
+  $('customFlow').onclick = function () { continueIdea('', $('seed').value.trim()); };
+  function continueIdea(choice, task) {
+    try {
+      sessionStorage.setItem('po:flow:incoming', JSON.stringify({task: task ?? state.seed, choice: choice}));
+      location.href = '/arena#conversation';
+    } catch (_) { toast('浏览器无法保存这个方案，请复制后带到竞技台。'); }
+  }
   function bidLot(id) {
     var a = state.auct;
     if (!a || a.loading || a.phase !== 'lots') return;
@@ -2116,6 +2124,7 @@
           '<button type="button" class="sact" data-act="edit" title="改一下措辞">改</button>' +
           '<button type="button" class="sact' + (state.focus && state.focus.key === k ? ' on' : '') +
             '" data-act="focus" title="把它当成起点，翻的是这一条">翻这条</button>' +
+          '<button type="button" class="sact" data-act="continue">接着做</button>' +
           '<button type="button" class="sact" data-act="arena" title="交给三个模型各写一版，并排比谁写得好">比稿</button>' +
           '<button type="button" class="sact" data-act="del" title="从墙上删掉">×</button>' +
           '<button type="button" class="sgo" data-use="1" title="把这条带到首页，接着写成能直接用的提示词">' +
@@ -3256,6 +3265,12 @@
     var t = e.target;
     var closest = function (sel) { return t.closest ? t.closest(sel) : null; };
 
+    var chosen = closest('[data-continue]');
+    if (chosen) {
+      var item = state.auct.items.find(function (x) { return String(x.id) === chosen.dataset.continue; });
+      if (item) continueIdea(item.text);
+      return;
+    }
     var bid = closest('[data-bid]');
     if (bid) return bidLot(bid.getAttribute('data-bid'));
     var op = closest('[data-opt]');
@@ -3332,7 +3347,8 @@
     if (act) {
       e.preventDefault();
       var a = act.dataset.act;
-      if (a === 'arena') sendToArena(k);
+      if (a === 'continue') continueIdea(state.picked[k].text);
+      else if (a === 'arena') sendToArena(k);
       else if (a === 'del') removeSpark(k);
       else if (a === 'up') moveSpark(k, -1);
       else if (a === 'down') moveSpark(k, 1);
