@@ -20,9 +20,8 @@ const hits = () => fs.readFileSync(LOG, 'utf8').split('\n').filter(Boolean).map(
   await startServer(procs, PORT);
 
   const PROFILE = TMP + '/prof-fbui';
-  await startEdge(procs, DP, PROFILE, ['--hide-scrollbars', '--disable-extensions', BASE + '/']);
-  const tl = await (await fetch(`http://127.0.0.1:${DP}/json/list`)).json();
-  const c = cdp(tl.find((t) => t.type === 'page').webSocketDebuggerUrl); await c.ready;
+  const pageUrl = await startEdge(procs, DP, PROFILE, ['--hide-scrollbars', '--disable-extensions', 'about:blank']);
+  const c = cdp(pageUrl); await c.ready;
   await c.send('Page.enable'); await c.send('Runtime.enable');
 
 
@@ -38,7 +37,7 @@ const hits = () => fs.readFileSync(LOG, 'utf8').split('\n').filter(Boolean).map(
       alts: ['m-json'], provider: 'custom', label: '测试'
     })) + ")"
   });
-  await c.send('Page.reload');
+  await c.send('Page.navigate', { url: BASE + '/' });
   if (!await waitFor(() => ev("!!document.getElementById('go') && !!localStorage.getItem('po:simple:model')"), 12000)) {
     throw new Error('首页未就绪');
   }

@@ -44,7 +44,7 @@ function waitUp(port, ms, proc) {
   console.log('\n== 1. 真网络：自检应报 ok ==');
   const portA = 4031;
   const a = launch(null, 'sc-a', process.execPath, [path.join(APP, 'server.js')], {
-    env: Object.assign({}, process.env, { PO_PORT: String(portA), PO_IDLE_MS: '0' })
+    env: Object.assign({}, process.env, { PO_PORT: String(portA), PO_IDLE_MS: '0', PO_SELFCHECK: '0' })
   });
   const upA = await waitUp(portA, 8000, a);
   ok('服务起来了', !!upA, upA ? 'port=' + upA.json.port : 'no');
@@ -55,7 +55,14 @@ function waitUp(port, ms, proc) {
     ok('health 有 lookup 字段', !!(h0.json && h0.json.lookup), JSON.stringify(h0.json && h0.json.lookup || {}).slice(0, 80));
   }
 
-  const sc = await get('http://127.0.0.1:' + portA + '/api/lookup?selfcheck=1');
+  async function liveLookup(query) {
+    const url = 'http://127.0.0.1:' + portA + '/api/lookup?' + query;
+    const first = await get(url);
+    if (first.json?.why !== 'network') return first;
+    console.log('   搜索源网络失败，重新发起一次真实查询：' + first.json.detail);
+    return get(url);
+  }
+  const sc = await liveLookup('selfcheck=1');
   console.log('   selfcheck →', sc.code, JSON.stringify(sc.json && { state: sc.json.state, why: sc.json.why, ms: sc.json.ms, brief: (sc.json.brief || '').slice(0, 40) , detail: sc.json.detail }));
   ok('selfcheck 返回 200', sc.code === 200);
   ok('探针词真查到了（state=ok）', sc.json && sc.json.state === 'ok', (sc.json && sc.json.brief || '').slice(0, 50));
@@ -66,15 +73,15 @@ function waitUp(port, ms, proc) {
   ok('health 带端口和运行时长', !!(h1.json && h1.json.port === portA && typeof h1.json.uptime === 'number'));
 
   // 正常查一个词，确认重构没把正常路径搞坏
-  const lu = await get('http://127.0.0.1:' + portA + '/api/lookup?q=' + encodeURIComponent('星露谷物语'));
+  const lu = await liveLookup('q=' + encodeURIComponent('星露谷物语'));
   ok('普通查询仍然可用', lu.code === 200 && lu.json && lu.json.ok && !!lu.json.brief, (lu.json && lu.json.brief || '').slice(0, 40));
   a.kill();
 
   console.log('\n== 2. 搜索站改版：200 但一条都切不出来 ==');
   const base = fs.readFileSync(path.join(APP, 'server.js'), 'utf8');
-  const bad = base
-    .replace('function toHits(html) {', 'function toHits(html) {\n  return [];   // 模拟三家改版')
-    .replace('function toHitsToutiao(html) {', 'function toHitsToutiao(html) {\n  return [];   // 兜底那家也改版');
+  // 只给这个坏实例固定的改版页面；正常实例仍走真实网络。
+  const bad = base.replace('function fetchText(url, depth, cb) {',
+    "function fetchText(url, depth, cb) { return setImmediate(cb, null, '<html><main>新版搜索布局</main></html>', url);");
   const badFile = path.join(TMP, 'server-broken.js');
   fs.writeFileSync(badFile, bad, 'utf8');
   const portB = 4032;

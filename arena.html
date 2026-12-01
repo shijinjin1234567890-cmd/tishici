@@ -1617,8 +1617,8 @@
 
     lane.querySelector('[data-win]').addEventListener('click', function () {
       var out = lane.querySelector('.lout').value.trim();
-      if (!out) return toast('这栏还没有结果，没法评');
       if (!current) return toast('先跑一轮再评');
+      if (!out || !current.entries[i]?.text.trim()) return toast('这栏还没有完成的结果，没法评');
       judge(i);
     });
 
@@ -2625,9 +2625,15 @@
     ];
   }
 
+  function setJudgingEnabled(enabled) {
+    $('lanes').querySelectorAll('[data-win]').forEach(function (button) { button.disabled = !enabled; });
+    $('tieBtn').disabled = $('noneBtn').disabled = !enabled;
+  }
+
   function stopAll() {
     running.forEach(function (c) { try { c.abort(); } catch (e) { /* ignore */ } });
     running = [];
+    setJudgingEnabled(true);
     $('stop').hidden = true;
     $('run').disabled = false;
     Array.prototype.forEach.call($('lanes').querySelectorAll('[data-again]'), function (b) { b.disabled = false; });
@@ -2653,13 +2659,14 @@
     var t0 = Date.now();
     var ctrl = new AbortController();
     running.push(ctrl);
+    setJudgingEnabled(false);
     if (again) again.disabled = true;
 
     function done() {
       if (again) again.disabled = false;
       var at = running.indexOf(ctrl);
       if (at >= 0) running.splice(at, 1);
-      if (!running.length) { $('run').disabled = false; $('stop').hidden = true; }
+      if (!running.length) { $('run').disabled = false; $('stop').hidden = true; setJudgingEnabled(true); }
     }
     function put(text, ms) {
       if (!round || current !== round) return;

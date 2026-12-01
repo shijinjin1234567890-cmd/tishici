@@ -6,6 +6,7 @@
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const net = require('node:net');
 
 const ROOT = path.resolve(__dirname, '../..');   // 仓库根，产品代码在这
 const WORK = path.resolve(__dirname, '../.work'); // 运行产物全进这，已 gitignore
@@ -97,6 +98,13 @@ async function startServer(procs, port, extraEnv) {
 
 // 起假上游（fake-fault / fake-up 都在本目录）并等它监听
 async function startFake(procs, absPath, port) {
+  // 相邻脚本复用假上游端口，先等上一进程释放，避免把旧服务认作本轮服务。
+  const available = await waitFor(() => new Promise(resolve => {
+    const probe = net.createServer();
+    probe.once('error', () => resolve(false));
+    probe.listen(port, '127.0.0.1', () => probe.close(() => resolve(true)));
+  }), 5000);
+  if (!available) throw new Error('测试上游端口仍被占用：' + port);
   const p = launch(procs, path.basename(absPath, '.js'), process.execPath, [absPath]);
   await waitHttp('http://127.0.0.1:' + port + '/', { label: '假上游 ' + port, any: true, method: 'OPTIONS', proc: p });
   return p;
@@ -107,12 +115,18 @@ async function startFake(procs, absPath, port) {
 async function startEdge(procs, dp, profile, extraArgs) {
   const exe = findEdge();
   if (!exe) throw new Error('找不到 Edge：装一个，或用 PO_EDGE 指定 msedge.exe 的完整路径');
-  try { fs.rmSync(profile, { recursive: true, force: true }); } catch (e) {}
+  fs.rmSync(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 150 });
   const args = ['--headless=new', '--remote-debugging-port=' + dp, '--user-data-dir=' + profile,
     '--no-first-run'].concat(extraArgs || ['about:blank']);
   const p = launch(procs, 'edge-' + dp, exe, args);
   await waitHttp('http://127.0.0.1:' + dp + '/json/version', { label: '无头 Edge（CDP ' + dp + '）', proc: p });
-  return p;
+  const startUrl = (extraArgs || []).find(arg => !arg.startsWith('--')) || 'about:blank';
+  const page = await waitFor(async () => {
+    const tabs = await (await fetch('http://127.0.0.1:' + dp + '/json/list')).json();
+    return tabs.find(tab => tab.type === 'page' && tab.url === startUrl && tab.webSocketDebuggerUrl);
+  }, 12000);
+  if (!page) throw new Error('无头 Edge 未创建测试标签页：' + startUrl);
+  return page.webSocketDebuggerUrl;
 }
 
 module.exports = { ROOT, WORK, LOGDIR, sleep, waitFor, waitHttp, launch, noteProc,

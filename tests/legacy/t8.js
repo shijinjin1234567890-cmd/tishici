@@ -12,10 +12,8 @@ function ok(name, cond, extra) { if (cond) { pass++; console.log('  ok   ' + nam
 (async () => {
   const errs = [];
   await startServer(procs, PORT);
-  await startEdge(procs, DP, PROFILE, ['--disable-extensions', `${BASE}/brainstorm`]);
-  const tl = await (await fetch(`http://127.0.0.1:${DP}/json/list`)).json();
-  const pg = tl.find((t) => t.type === 'page' && /127\.0\.0\.1/.test(t.url));
-  const c = cdp(pg.webSocketDebuggerUrl); await c.ready;
+  const pageUrl = await startEdge(procs, DP, PROFILE, ['--disable-extensions', `${BASE}/brainstorm`]);
+  const c = cdp(pageUrl); await c.ready;
   await c.send('Runtime.enable');
   await c.send('Fetch.enable', { patterns: [{ urlPattern: '*/api/lookup*', requestStage: 'Request' }] });
   c.on((m) => { if (m.method === 'Runtime.exceptionThrown') { errs.push('EXC ' + m.params.exceptionDetails.text); } });

@@ -20,9 +20,8 @@ const cdp = require('../lib/cdp');
   await startServer(procs, PORT);
 
   const PROFILE = TMP + '/prof-ex';
-  await startEdge(procs, DP, PROFILE, ['--hide-scrollbars', '--disable-extensions', BASE + '/']);
-  const tl = await (await fetch(`http://127.0.0.1:${DP}/json/list`)).json();
-  const c = cdp(tl.find((t) => t.type === 'page').webSocketDebuggerUrl, true); await c.ready;
+  const pageUrl = await startEdge(procs, DP, PROFILE, ['--hide-scrollbars', '--disable-extensions', 'about:blank']);
+  const c = cdp(pageUrl, true); await c.ready;
   await c.send('Page.enable'); await c.send('Runtime.enable');
   await c.send('Emulation.setDeviceMetricsOverride', { width: 1180, height: 1500, deviceScaleFactor: 1, mobile: false });
   const ver = await (await fetch(`http://127.0.0.1:${DP}/json/version`)).json();
@@ -47,7 +46,7 @@ const cdp = require('../lib/cdp');
   const setup = await c.send('Page.addScriptToEvaluateOnNewDocument', { source:
     "localStorage.setItem('po:simple:model', " + JSON.stringify(model) + ")"
   });
-  await c.send('Page.reload');
+  await c.send('Page.navigate', { url: BASE + '/' });
   if (!await waitFor(() => ev("!!document.getElementById('draft') && !!localStorage.getItem('po:simple:model')"), 12000)) {
     throw new Error('导出用例的首页未就绪');
   }

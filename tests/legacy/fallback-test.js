@@ -21,9 +21,8 @@ const resetHits = () => fs.writeFileSync(LOG, '', 'utf8');
   await startServer(procs, PORT);
 
   const PROFILE = TMP + '/prof-fb';
-  await startEdge(procs, DP, PROFILE, ['--hide-scrollbars', 'about:blank']);
-  const tl = await (await fetch(`http://127.0.0.1:${DP}/json/list`)).json();
-  const c = cdp(tl.find((t) => t.type === 'page').webSocketDebuggerUrl); await c.ready;
+  const pageUrl = await startEdge(procs, DP, PROFILE, ['--hide-scrollbars', 'about:blank']);
+  const c = cdp(pageUrl); await c.ready;
   await c.send('Page.enable'); await c.send('Runtime.enable');
   await c.send('Page.navigate', { url: BASE + '/brainstorm.html' });
   await sleep(2000);

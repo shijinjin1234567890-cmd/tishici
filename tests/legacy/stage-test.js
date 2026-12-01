@@ -26,7 +26,7 @@ function fakeUpstream() {
       const text = `${model} 交的成品：先把三十份做出来，卖完就收，用学生证代替注册。`;
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Access-Control-Allow-Origin': '*' });
       res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: text } }] })}\n\n`);
-      res.end('data: [DONE]\n\n');
+      setTimeout(() => res.end('data: [DONE]\n\n'), 700);
     });
   });
   srv.listen(UPPORT, '127.0.0.1');
@@ -37,9 +37,8 @@ function fakeUpstream() {
   fakeUpstream();
   await waitHttp('http://127.0.0.1:4401/', { any: true, label: '假上游 4401' });
   await startServer(procs, PORT);
-  await startEdge(procs, DP, TMP + '/prof-stage', ['--hide-scrollbars', BASE + '/api/health']);
-  const tl = await (await fetch(`http://127.0.0.1:${DP}/json/list`)).json();
-  const c = cdp(tl.find((t) => t.type === 'page').webSocketDebuggerUrl); await c.ready;
+  const pageUrl = await startEdge(procs, DP, TMP + '/prof-stage', ['--hide-scrollbars', BASE + '/api/health']);
+  const c = cdp(pageUrl); await c.ready;
   await c.send('Page.enable'); await c.send('Runtime.enable');
   await c.send('Emulation.setDeviceMetricsOverride', { width: 1180, height: 1500, deviceScaleFactor: 1, mobile: false });
   await c.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
@@ -71,15 +70,21 @@ function fakeUpstream() {
 
   const HIST = `JSON.parse(localStorage.getItem('po:arena:history')||'[]')`;
   async function round(stageKey, winIdx) {
+    const previousId = await ev(`${HIST}[0]?.id`);
     await ev(`document.querySelector('#stagePick button[data-st="${stageKey}"]').click()`);
-    await ev(`(function(){ var d=document.getElementById('idea'); d.value='做一个校园二手交易的小程序';
-      d.dispatchEvent(new Event('input',{bubbles:true})); document.getElementById('run').click(); return true; })()`);
+    const judgingLocked = await ev(`(function(){ var d=document.getElementById('idea'); d.value='做一个校园二手交易的小程序';
+      d.dispatchEvent(new Event('input',{bubbles:true})); document.getElementById('run').click();
+      return Array.from(document.querySelectorAll('[data-win],#tieBtn,#noneBtn')).every(b => b.disabled); })()`);
+    if (!judgingLocked) throw new Error(stageKey + ' 启动后仍能提前判胜');
     const doneAll = await waitFor(async () => await ev(
       `document.querySelectorAll('#lanes .lane').length === 3 &&
-       Array.from(document.querySelectorAll('#lanes textarea')).every((t) => t.value.trim().length > 5)`), 30000);
-    if (!doneAll) { ok(stageKey + ' 这轮三栏都出了结果', false); return false; }
+       !document.getElementById('run').disabled &&
+       Array.from(document.querySelectorAll('#lanes [data-stat]')).every(s => s.textContent === '完成')`), 30000);
+    if (!doneAll) throw new Error(stageKey + ' 三栏未全部完成：' + await ev(`Array.from(document.querySelectorAll('#lanes [data-stat], #lanes [data-meta]'), s => s.textContent).join(' ')`));
     await ev(`document.querySelectorAll('#lanes [data-win]')[${winIdx}].click()`);
-    await sleep(400);
+    const recorded = await ev(`(()=>{const h=${HIST}[0];return h && h.id !== ${JSON.stringify(previousId)} &&
+      h.stage === ${JSON.stringify(stageKey)} && h.winner === ${winIdx} && h.entries.length === 3 && h.entries.every(e => e.text.trim());})()`);
+    if (!recorded) throw new Error(stageKey + ' 判胜后未保存完整的新一轮记录');
     return true;
   }
 
@@ -123,7 +128,9 @@ function fakeUpstream() {
     localStorage.setItem('po:arena:legacySeeded', '1');
   })()` });
   await c.send('Page.reload');
-  await sleep(1800);
+  if (!await waitFor(() => ev("document.querySelectorAll('#stageTable td.solid').length === 2"), 12000)) {
+    throw new Error('重载后旧记录未出现在环节表');
+  }
 
   const after = await ev(`(function(){
     var t = document.getElementById('stageTable');

@@ -15,9 +15,8 @@ const cdp = require('../lib/cdp');
   try { fs.mkdirSync(OUT, { recursive: true }); } catch (e) {}
   const PROFILE = TMP + '/prof-thui';
   await startServer(procs, 4050);
-  await startEdge(procs, DP, PROFILE, ['--hide-scrollbars', 'about:blank']);
-  const tl = await (await fetch(`http://127.0.0.1:${DP}/json/list`)).json();
-  const c = cdp(tl.find((t) => t.type === 'page').webSocketDebuggerUrl); await c.ready;
+  const pageUrl = await startEdge(procs, DP, PROFILE, ['--hide-scrollbars', 'about:blank']);
+  const c = cdp(pageUrl); await c.ready;
   await c.send('Page.enable'); await c.send('Runtime.enable');
   await c.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
   await c.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
