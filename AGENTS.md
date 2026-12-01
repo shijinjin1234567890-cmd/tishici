@@ -110,7 +110,7 @@ README 已同步举牌、反转、直接生成成品、历史保留及浏览器�
 
 ## 6. 验收
 
-系统 Node 可用时运行 `npm test`（便携版可运行 `nodejs/node.exe tests/run.js`）。浏览器验收需要带内置 WebSocket 的 Node（本次用 Node 24）。串行执行 11 个验收入口；另两个 fake 脚本由验收启动。浏览器用例共用 tests/lib/cdp.js，超时会指出等待的命令。sc-test 包含外网搜索探针，失败时先区分外部网络与本地断言。
+系统 Node 可用时运行 `npm test`（便携版可运行 `nodejs/node.exe tests/run.js`）。浏览器验收需要带内置 WebSocket 的 Node（本次用 Node 24）。串行执行 12 个验收入口；另两个 fake 脚本由验收启动。浏览器用例共用 tests/lib/cdp.js，超时会指出等待的命令。sc-test 包含外网搜索探针，失败时先区分外部网络与本地断言。
 
 | 脚本 | 覆盖 |
 |---|---|

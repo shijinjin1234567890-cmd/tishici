@@ -1,6 +1,6 @@
 # 验收入口
 
-在仓库根目录运行 `npm test`，或用便携运行时执行 `nodejs/node.exe tests/run.js`。浏览器验收需要带内置 WebSocket 的 Node（本次用 Node 24），产品仍可用 Node 18。系统 Node 直接运行单项时用 `node tests/legacy/文件名.js`。11 个验收入口，2 个假上游，浏览器用例共享 tests/lib/cdp.js。
+在仓库根目录运行 `npm test`，或用便携运行时执行 `nodejs/node.exe tests/run.js`。浏览器验收需要带内置 WebSocket 的 Node（本次用 Node 24），产品仍可用 Node 18。系统 Node 直接运行单项时用 `node tests/legacy/文件名.js`。12 个验收入口，2 个假上游，浏览器用例共享 tests/lib/cdp.js。
 
 ## 1. 清单
 
@@ -16,6 +16,7 @@
 | `fallback-test.js` | 136 | 4051 | 9509 | `fake-fault` | 兜底路由：429 换家、冷却挡住第二次、401 只发一次、500 继续、fail-open、cut 不重试 |
 | `index-fb-test.js` | 87 | 4052 | 9511 | `fake-fault` | 7 问：主模型拒答 → 换备用 → 没掉进预设题库 |
 | `doc-format.js` | 115 | 4058 | 9517 | 无 | 块解析、docx 结构（粗体/等宽）、PDF 页数 |
+| `task-flow-test.js` | — | 4081 | 9541 | 浏览器模拟 | 首页选方案、确认分工、修改草稿、更多玩法和旧链接 |
 | `stage-test.js` | — | 4071 | 9531 | **内联** 4401 | 分工卡：环节标签随轮次入档、5 步 × N 模型覆盖数、老记录归入写成品、够 3 场才出结论 |
 | `fake-up.js` | 121 | **4399** | — | — | 正常假上游，固定回一份 JSON |
 | `fake-fault.js` | 174 | **4398** | — | — | 故障假上游，按请求内容返回 429 / 500 / 空 / 拒答 / 半截流 |

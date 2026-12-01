@@ -37,6 +37,7 @@ const cdp = require('../lib/cdp');
   ok('默认主题是纸感', await ev(`document.documentElement.getAttribute('data-theme')`) === 'paper');
   ok('默认明暗跟随系统（light）', await ev(`document.documentElement.getAttribute('data-scheme')`) === 'light');
 
+  await ev("document.querySelector('#promptTools summary').click()");
   console.log('点开面板');
   await ev(`document.querySelector('#themeBtn').click()`);
   await sleep(400);

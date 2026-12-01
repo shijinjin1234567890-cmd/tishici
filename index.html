@@ -348,6 +348,17 @@
 
     /* 手感/字号/圆角/层级已移入 theme.css 第 0 节（基线手感），
      本页 <style> 只管结构与布局。改外观请改 theme.css。 */
+  #conversation fieldset{border:0;margin:0;padding:0;min-width:0}
+  #conversation label,.taskTools summary{display:block;font-weight:600;margin:12px 0 6px}
+  #conversation textarea,#conversation select{font:inherit;color:var(--text);background:var(--panel,var(--card));border:1px solid var(--line);border-radius:8px;padding:10px;max-width:100%}
+  #conversation textarea{display:block;width:100%;resize:vertical}
+  #flowOptions{display:grid;gap:6px;margin-top:10px} #flowOptions .option{text-align:left;white-space:normal;height:auto;justify-content:flex-start}
+  #flowOptions [aria-pressed=true]{border-color:var(--accent)}
+  #flowHistory{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}
+  #teamWrap,.taskTools{border-top:1px solid var(--line);margin-top:18px;padding-top:10px}
+  #teamWrap .teamsteps{padding-left:1.5em} #teamWrap li{margin:10px 0;overflow-wrap:anywhere}
+  #teamWrap select{margin-left:6px} #teamBudget{margin-left:10px}
+  .taskTools summary{display:list-item;cursor:pointer}
 </style>
 <link rel="stylesheet" href="/theme.css">
 <script src="/theme.js"></script>
@@ -372,12 +383,50 @@
       <b id="quotaVal">额度</b>
     </button>
     <button class="link" id="histBtn">历史</button>
-    <a class="link" href="/arena" title="同一句话，三个模型各写一版，并排比谁写得好">竞技台</a>
-    <a class="link" href="/brainstorm" title="没想法的时候来这儿，摇三个轮子，把可能性撞出来">脑洞</a>
+    <a class="link" href="/arena" title="同一句话，三个模型各写一版，并排比谁写得好">比模型</a>
   </div>
 </div>
 
 <main>
+  <section id="conversation" aria-labelledby="taskTitle">
+    <h1 id="taskTitle">做任务</h1>
+    <fieldset id="flowFields">
+      <label for="flowTask">你想完成什么？</label>
+      <textarea id="flowTask" rows="3" placeholder="比如：做一份 60 分钟的班会方案，预算 200 元"></textarea>
+      <div id="flowOptions" aria-label="点选一个方案"></div>
+      <label for="flowChoice">你的方案（选填）</label>
+      <textarea id="flowChoice" rows="2" placeholder="有想法就直接写；也可以点下方「给我几个点子」"></textarea>
+      <div id="draftArea" hidden>
+        <label for="flowDraft">当前草稿</label><textarea id="flowDraft" rows="8"></textarea>
+        <button class="link" id="teamCopy" type="button" hidden>复制草稿</button>
+      </div>
+      <div id="flowHistory"></div>
+      <div id="noteArea" hidden><label for="flowNote">补充或修改要求</label><textarea id="flowNote" rows="2"></textarea></div>
+      <div class="actions">
+        <select id="flowMode" aria-label="下一步">
+          <option value="team">分工完成</option><option value="talk">继续讨论</option><option value="edit">修改草稿</option><option value="ideas">头脑风暴</option>
+        </select>
+        <button class="btn primary" id="flowSend">生成分工计划</button>
+        <button class="btn ghost" id="ideasBtn">给我几个点子</button>
+      </div>
+    </fieldset>
+    <span class="tiny" id="flowStatus" role="status"></span>
+    <section class="pickwrap" id="teamWrap" aria-labelledby="teamTitle" hidden>
+      <div class="phead"><b id="teamTitle">分工完成</b><span id="teamBudget" class="tiny"></span></div>
+      <p id="teamStatus" class="tiny" role="status"></p>
+      <ol id="teamSteps" class="teamsteps" hidden></ol>
+      <div class="pfoot">
+        <button class="btn primary sm" id="teamRun" type="button" hidden>开始执行</button>
+        <button class="btn ghost sm" id="teamStop" type="button" hidden>停下</button>
+      </div>
+    </section>
+
+  </section>
+  <details class="taskTools"><summary>更多玩法</summary>
+    <a class="link" id="openGames" href="/brainstorm#from-task">老虎机、举牌、反转与想法墙 →</a>
+  </details>
+  <details id="promptTools" class="taskTools"><summary>提示词工具 · 文字、画图、视频</summary>
+
   <div class="hero">
     <h1 id="heroT">不会写提示词？说人话就行。</h1>
     <p id="heroP">选一个场景，把你原本要发给 AI 的那句话粘进来，这里帮你改成 AI 真正听得懂的版本。</p>
@@ -446,6 +495,7 @@
   </div>
 
   <section id="resultWrap" hidden></section>
+  </details>
 </main>
 
 <!-- model config -->
@@ -548,6 +598,8 @@
 
 <script src="/fallback.js"></script>
 <script src="/export.js"></script>
+<script src="/model-pool.js"></script>
+<script src="/task-flow.js"></script>
 <script>
 (function () {
   'use strict';
@@ -595,6 +647,7 @@
     if (!txt) return;
     var d = $('draft');
     if (!d) return;
+    $('promptTools').open = true;
     d.value = txt;
     window.__seedIn = true;                   // 从墙上来的人，别再被别的引导提示顶掉
     window.__seedInText = txt;                // 记下原句：还是这句就跳过追问，改了才恢复
@@ -2172,6 +2225,7 @@
 
   /* ---------- result rendering ---------- */
   function showResultShell(sceneTitle) {
+    $('promptTools').open = true;
     var w = $('resultWrap');
     w.hidden = false;
     var ans = (state.clarify && state.clarify.answers) || [];
@@ -2200,7 +2254,7 @@
             '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>' +
             '复制提示词</button>' +
           '<button class="btn ghost" id="retryBtn">换一个版本</button>' +
-          '<button class="btn ghost" id="toFlowBtn">带入任务对话</button>' +
+          '<button class="btn ghost" id="toFlowBtn">用这个方案</button>' +
           '<button class="btn ghost" id="toArenaBtn" title="这句话同时交给三个模型写，并排看谁写得好">去比稿</button>' +
           '<button class="btn ghost" id="saveBtn">存起来</button>' +
         '</div>' +
@@ -2266,10 +2320,7 @@
     });
     $('toFlowBtn').onclick = function () {
       if (!state.lastPrompt || state.busyMake) return toast('等当前内容生成完再带入对话');
-      try {
-        sessionStorage.setItem('po:flow:incoming', JSON.stringify({ task: state.lastPrompt, choice: '', draft: state.lastOutput }));
-        location.href = '/arena#conversation';
-      } catch (_) { toast('浏览器无法保存任务，请复制提示词后带到竞技台。'); }
+      useTaskPlan(state.lastPrompt, '', state.lastOutput);
     };
     $('toArenaBtn').addEventListener('click', function () { goWith('/arena', state.lastPrompt); });
     $('retryBtn').addEventListener('click', function () { run(true); });
@@ -2442,6 +2493,7 @@
   }
 
   function startFlow() {
+    $('promptTools').open = true;
     if (state.busy) return;
     if (!state.model) { openModelModal(); return toast('先接一个模型'); }
     var draft = $('draft').value.trim();
@@ -2603,6 +2655,7 @@
     } catch (e) { return; }
     try { history.replaceState(null, '', location.pathname); } catch (e) { /* ignore */ }
     if (!raw) return;
+    $('promptTools').open = true;
     var pack;
     try { pack = JSON.parse(raw); } catch (e) { return; }
     var txt = String(pack.prompt || '').trim();
@@ -3118,6 +3171,7 @@
     setMode(savedMode === 'image' || savedMode === 'video' ? savedMode : 'text');
   } catch (e) { setMode('text'); }
 
+  var useTaskPlan = initTaskFlow(function () { return state.model; }, toast, clipboard, openModelModal);
   takeHandoff();          // 竞技台赢的那版：填结果区、进历史（放在 setMode 之后，免得被模式显隐盖掉）
 
   Array.prototype.forEach.call($('modes').querySelectorAll('button'), function (b) {
@@ -3206,6 +3260,8 @@
   document.addEventListener('keydown', function (e) {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       e.preventDefault();
+      if ($('conversation').contains(e.target)) return $('flowSend').click();
+      if (!$('promptTools').open) return;
       if (state.mode === 'text') return startFlow();
       genStart({});
       return;
