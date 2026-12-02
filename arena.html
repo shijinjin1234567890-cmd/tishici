@@ -1487,7 +1487,7 @@
             '<select data-prov>' + PROVIDERS.map(function (x) {
               return '<option value="' + x.id + '"' + (x.id === p.provider ? ' selected' : '') + '>' + esc(x.name) + '</option>';
             }).join('') + '</select>' +
-            '<input data-key type="password" autocomplete="new-password" placeholder="Key（空=用首页那个）" value="' + esc(p.apiKey) + '">' +
+            '<input data-key type="password" name="po-key-field" autocomplete="off" readonly placeholder="Key（空=用首页那个）" value="' + esc(p.apiKey) + '">' +
           '</div>' +
           '<input data-base placeholder="接口地址（一般不用填）" value="' + esc(p.baseURL) + '">' +
           '<div class="hint" data-hint></div>' +
@@ -1537,6 +1537,10 @@
     var modelIn = lane.querySelector('.lmodel');
     var modelBox = lane.querySelector('.lmodels');
     var pickBtn = lane.querySelector('[data-pick]');
+
+    // 阻止浏览器密码管理器把 Key 框当登录密码：默认 readonly，点进去才允许编辑
+    keyIn.addEventListener('focus', function () { this.removeAttribute('readonly'); });
+    keyIn.addEventListener('blur', function () { this.setAttribute('readonly', 'readonly'); });
 
     // 模型名：有候选型号就「只能点选」，点 ▾ 或点框列出全部；没候选（火山/自定义）才允许手打
     function paintModels() {

@@ -550,7 +550,7 @@
       <div id="provNote" class="note free"></div>
       <div class="field">
         <label>API Key</label>
-        <input id="key" type="password" placeholder="sk-..." autocomplete="new-password">
+        <input id="key" type="password" name="po-key-field" autocomplete="off" placeholder="sk-..." readonly>
         <div class="hint" id="keyHint"></div>
       </div>
       <div class="field">
@@ -3366,6 +3366,9 @@
   });
 
   $('modelBtn').addEventListener('click', openModelModal);
+  // 阻止浏览器密码管理器把 Key 框当登录密码：默认 readonly，点进去才允许编辑
+  $('key').addEventListener('focus', function () { this.removeAttribute('readonly'); });
+  $('key').addEventListener('blur', function () { this.setAttribute('readonly', 'readonly'); });
   $('quotaBtn').addEventListener('click', openQuota);
   $('qRefresh').addEventListener('click', function () { loadQuota(true); });
   $('qClose').addEventListener('click', function () { $('quotaMask').classList.remove('on'); });

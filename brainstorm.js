@@ -3183,6 +3183,9 @@
     }, 200);
   });
   $('modelBtn').addEventListener('click', openModelModal);
+  // 阻止浏览器密码管理器把 Key 框当登录密码：默认 readonly，点进去才允许编辑
+  $('key').addEventListener('focus', function () { this.removeAttribute('readonly'); });
+  $('key').addEventListener('blur', function () { this.setAttribute('readonly', 'readonly'); });
   $('mCancel').addEventListener('click', function () { $('modelMask').classList.remove('on'); });
   $('mSave').addEventListener('click', saveModel);
   $('mTest').addEventListener('click', testConnection);
