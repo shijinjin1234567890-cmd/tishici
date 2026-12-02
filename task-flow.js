@@ -213,6 +213,27 @@ function initTaskFlow(getModel, toast, clipboard, openModelModal) {
     $('flowMode').value = ta.value.trim() ? 'team' : 'ideas';
     paintFlow(); saveFlow();
   }
+  // 从模型回答里尽量掏出三个点子：优先按 JSON 数组解析（容忍前后多出的废话和代码块标记），
+  // 不行再退到按行拆（编号列表 / 短横 / 圆点）。都失败才报错。
+  function parseIdeas(answer) {
+    var t = String(answer || '').replace(/```[a-z]*\s*/gi, '').trim();
+    var m = t.match(/\[[\s\S]*\]/);
+    if (m) {
+      try {
+        var arr = JSON.parse(m[0]);
+        if (Array.isArray(arr) && arr.length) {
+          var picked = arr.map(function (x) { return String(x).trim(); }).filter(Boolean).slice(0, 3);
+          if (picked.length === 3) return picked;
+        }
+      } catch (e) { /* 继续走行拆分 */ }
+    }
+    var lines = t.split('\n').map(function (s) { return s.trim(); })
+      .map(function (s) { return s.replace(/^[-*•·]\s+/, '').replace(/^\d+\s*[.、):：]?\s*/, ''); })
+      .filter(function (s) { return s.length > 4; });
+    if (lines.length >= 3) return lines.slice(0, 3);
+    throw new Error('模型没有返回三个可选玩法');
+  }
+
   function paintFlow() {
     var action = $('flowMode').value;
     $('flowSend').textContent = flowLabels[action];
@@ -290,7 +311,7 @@ function initTaskFlow(getModel, toast, clipboard, openModelModal) {
     var models = teamModels();
     if (!models.length) return openModelModal();
     var instructions = {
-      ideas:'按用户要求给三个不同且可执行的玩法。只返回由三个非空字符串组成的 JSON 数组，每个字符串用一句话说明怎么玩。',
+      ideas:'按用户要求给三个不同且可执行的玩法。只返回由三个非空字符串组成的 JSON 数组，每个字符串用一句话说明怎么玩。不要输出任何解释、标题或 markdown 代码块标记，第一个字符是 [，最后一个字符是 ]。',
       talk:'围绕选中的方案和已有讨论回应用户，给出具体建议，遵守任务要求。',
       edit:'根据用户最新要求修改当前草稿，保留其余内容和原有约束。只输出完整修改稿。'
     };
@@ -300,9 +321,7 @@ function initTaskFlow(getModel, toast, clipboard, openModelModal) {
     try {
       var answer = await teamRequest(models[chooseTeamModel(models,'copy',false)],instructions[action],flowContext(),action === 'edit' ? 2400 : 800);
       if (action === 'ideas') {
-        var options = JSON.parse(answer.replace(/^```(?:json)?\s*|\s*```$/gi,''));
-        if (!Array.isArray(options) || options.length !== 3 || !options.every(function (x) { return typeof x === 'string' && x.trim(); })) throw new Error('模型没有返回三个可选玩法');
-        flowOptions = options;
+        flowOptions = parseIdeas(answer);
         $('flowMode').value = 'team';
       } else if (action === 'edit') $('flowDraft').value = answer;
       else flowHistory.push((note ? '你：' + note + '\n' : '') + '讨论：' + answer);
