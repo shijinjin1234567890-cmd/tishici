@@ -52,7 +52,7 @@ const hits = () => fs.readFileSync(LOG, 'utf8').split('\n').filter(Boolean).map(
     return true;
   })()`);
 
-  const promptReady = await waitFor(async () => await ev(`(document.getElementById('out')||{}).textContent && document.getElementById('out').textContent.indexOf('<<<') < 0 && document.getElementById('out').textContent.trim().length > 10`), 15000);
+  const promptReady = await waitFor(async () => await ev(`(function(){var o=document.getElementById('out');if(!o)return false;var ta=o.querySelector('textarea');var t=ta?ta.value:(o.textContent||'');return t.indexOf('<<<')<0&&t.trim().length>10;})()`), 15000);
   ok('提示词生成好了', !!promptReady);
 
   console.log('按钮与口吻');

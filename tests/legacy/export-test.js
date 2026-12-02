@@ -62,7 +62,7 @@ const cdp = require('../lib/cdp');
     return true;
   })()`);
   const pr = await waitFor(async () => await ev(
-    `(document.getElementById('out')||{}).textContent && document.getElementById('out').textContent.indexOf('<<<') < 0 && document.getElementById('out').textContent.trim().length > 10`), 20000);
+    `(function(){var o=document.getElementById('out');if(!o)return false;var ta=o.querySelector('textarea');var t=ta?ta.value:(o.textContent||'');return t.indexOf('<<<')<0&&t.trim().length>10;})()`), 20000);
   ok('提示词生成好了', !!pr);
   await waitFor(async () => await ev(`!!document.getElementById('makeBtn')`), 8000);
   await ev(`document.getElementById('makeBtn').click()`);
