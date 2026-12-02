@@ -988,6 +988,21 @@
     return null;
   }
 
+  /* ---------- 多家 Key 注册表：一次配好几家，各自记住 ---------- */
+  var LS_KEYS = 'po:simple:keys';   // { providerId: { apiKey, baseURL, model, alts, label } }
+  function readKeys() {
+    try { return JSON.parse(localStorage.getItem(LS_KEYS) || '{}') || {}; }
+    catch (e) { return {}; }
+  }
+  function writeKeys(reg) {
+    try { localStorage.setItem(LS_KEYS, JSON.stringify(reg)); } catch (e) { /* ignore */ }
+  }
+  function savedKeyFor(providerId) {
+    var reg = readKeys();
+    var v = reg[providerId];
+    return (v && v.apiKey) ? v : null;
+  }
+
   function discoverFromFull() {
     return idbGet('PromptOptimizerDB', 'storage', 'models').then(function (v) {
       var got = pickModel(v);
@@ -1319,21 +1334,15 @@
 
   function openModelModal() {
     var sel = $('prov');
+    var reg = readKeys();
     sel.innerHTML = PROVIDERS.map(function (p) {
-      return '<option value="' + p.id + '">' + p.name + '</option>';
+      var on = reg[p.id] && reg[p.id].apiKey;
+      return '<option value="' + p.id + '">' + p.name + (on ? ' ✓ 已接入' : '') + '</option>';
     }).join('');
     var preferred = (state.model && state.model.provider) || 'zhipu';
     sel.value = preferred;
     if (!sel.value) sel.value = 'zhipu';
-    syncProviderFields();
-    // 已经配过就回填他自己的型号，别一开弹窗就被默认值冲掉
-    if (state.model && state.model.model && state.model.provider === sel.value) {
-      setMdlValue(state.model.model);
-    }
-    $('alt').value = (state.model && state.model.provider === sel.value && state.model.alts)
-      ? state.model.alts.join(', ') : '';
-    $('key').value = '';
-    $('key').placeholder = 'sk-...';
+    syncProviderFields();   // 回填交给 syncProviderFields：state.model 那家 / 注册表那家 / 默认
     var legacy = state.legacy;
     if (legacy) {
       $('detected').hidden = false;
@@ -1394,13 +1403,29 @@
     $('mdl').readOnly = hasCand;                       // 有候选：只选不手打
     $('mdl').style.cursor = hasCand ? 'pointer' : 'text';
     $('mdl').placeholder = hasCand ? '点一下选模型' : (p.model || 'model-name');
-    // 回填：优先取已保存的值，否则取这家默认模型
-    var cur = mdlValue();
-    if (!cur) $('mdl').value = p.model || '';
-    paintMdlMenu();
-    $('mdlHint').textContent = hasCand
-      ? (p.modelsTip || '点一下列出这家全部模型，选一个就行。')
-      : '这家没有固定名单，模型名照对方给的写。';
+
+    // 这家之前配过（注册表里有 Key，或当前 state.model 就是这家）→ 自动带出模型/备用
+    var saved = savedKeyFor(p.id);
+    if (!saved && state.model && state.model.provider === p.id && state.model.apiKey) {
+      saved = state.model;
+    }
+    if (saved) {
+      $('mdl').value = saved.model || p.model || '';
+      $('alt').value = (saved.alts || []).join(', ');
+      $('key').value = '';
+      $('key').placeholder = '已接入，留空沿用已存的 Key（要换就重填）';
+      paintMdlMenu();
+      $('mdlHint').textContent = '这家已接入 ✓，模型可以换。' + (hasCand ? '' : '模型名照对方给的写。');
+    } else {
+      // 没配过：取这家默认模型
+      var cur = mdlValue();
+      if (!cur) $('mdl').value = p.model || '';
+      $('key').placeholder = 'sk-...';
+      paintMdlMenu();
+      $('mdlHint').textContent = hasCand
+        ? (p.modelsTip || '点一下列出这家全部模型，选一个就行。')
+        : '这家没有固定名单，模型名照对方给的写。';
+    }
     $('keyHint').innerHTML = p.url
       ? (p.id === 'zhipu'
         ? '去 <a href="' + p.url + '" target="_blank" rel="noopener">智谱控制台</a> 点「新建 API Key」，' +
@@ -1498,7 +1523,19 @@
       toast('已沿用完整版里的模型');
       return;
     }
-    if (!key) return toast('请先填 API Key');
+    // 这家已接入、Key 留空 → 沿用已存的 Key（注册表优先，其次当前 state.model 这家），不强制重填
+    if (!key) {
+      var prev = savedKeyFor(p.id);
+      if (!prev && state.model && state.model.provider === p.id && state.model.apiKey) {
+        prev = state.model;
+      }
+      if (prev && prev.apiKey) {
+        key = prev.apiKey;
+        base = base || prev.baseURL || p.base;
+      } else {
+        return toast('请先填 API Key');
+      }
+    }
     if (looksMasked(key)) {
       toast('这串中间有「...」，是打码后的样子，不是完整 Key');
       $('key').focus();
@@ -1513,9 +1550,17 @@
       alts: f.alts.filter(function (x) { return x !== model; }).slice(0, 3)
     };
     try { localStorage.setItem(LS_MODEL, JSON.stringify(state.model)); } catch (e) { /* ignore */ }
+    // 同时记进「多家 Key 注册表」，这样这家就一直是「已接入」状态，下次选它自动带出
+    var reg = readKeys();
+    reg[p.id] = {
+      baseURL: base, apiKey: key, model: model,
+      label: p.name.split('—')[0].trim(),
+      alts: f.alts.filter(function (x) { return x !== model; }).slice(0, 3)
+    };
+    writeKeys(reg);
     $('modelMask').classList.remove('on');
     paintModelPill();
-    toast('模型已保存');
+    toast('已保存，' + p.name.split('—')[0].trim() + ' 标记为已接入');
     // 换了 Key 就顺手把余额查了，缓存里的旧数不能用
     if (quotaProv()) setTimeout(function () { loadQuota(true); }, 120);
   }
@@ -3327,9 +3372,9 @@
     if (e.target === $('quotaMask')) $('quotaMask').classList.remove('on');
   });
   $('prov').addEventListener('change', function () {
-    $('mdl').value = '';                 // 换了服务商，旧家的模型名不再适用，回填成新家默认
-    syncProviderFields();
-    if ($('alt')) $('alt').value = '';   // 换了服务商，上一家的备用模型名不再适用
+    $('mdl').value = '';                 // 先清掉旧家模型名，让 syncProviderFields 回填这家已存的或默认
+    if ($('alt')) $('alt').value = '';
+    syncProviderFields();               // 若这家已接入，会自动带出模型/备用，Key 提示"已接入"
   });
   // 模型名：有候选就点选下拉，点框展开全部型号
   $('mdl').addEventListener('click', function (e) {
