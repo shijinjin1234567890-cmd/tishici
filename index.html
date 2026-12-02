@@ -542,10 +542,9 @@
       </div>
       <div class="field">
         <label>模型名</label>
-        <select id="mdl" autocomplete="off"></select>
-        <input id="mdlFree" list="mdlList" placeholder="deepseek-v4-flash" autocomplete="off" hidden>
+        <input id="mdl" list="mdlList" placeholder="deepseek-v4-flash" autocomplete="off">
         <datalist id="mdlList"></datalist>
-        <div class="hint" id="mdlHint">一般不用改。填错了会报「model not found」。</div>
+        <div class="hint" id="mdlHint">可以点选，也可以直接打字搜。记不全名字没关系，输到一半下面会自动列出这家能用的模型，点一下就行。</div>
       </div>
       <div class="field">
         <label>备用模型 <span style="font-weight:400;color:var(--dim)">（选填）</span></label>
@@ -1334,42 +1333,37 @@
     setTimeout(function () { $('key').focus(); }, 60);
   }
 
-  // 回填型号：下拉框里没有这个值就补一个选项（比如用户以前手填的 deepseek-chat），不能丢
+  // 回填型号：输入框直接写入值；若这个值不在联想列表里，补进 datalist，避免丢历史手填值
   function setMdlValue(v) {
-    if ($('mdl').hidden) { $('mdlFree').value = v; return; }
-    var sel = $('mdl');
-    if (v && ![].some.call(sel.options, function (o) { return o.value === v; })) {
-      sel.insertAdjacentHTML('afterbegin', '<option value="' + esc(v) + '">' + esc(v) + '（当前）</option>');
+    $('mdl').value = v || '';
+    if (v && ![].some.call($('mdlList').options, function (o) { return o.value === v; })) {
+      $('mdlList').insertAdjacentHTML('beforeend', '<option value="' + esc(v) + '"></option>');
     }
-    sel.value = v;
   }
 
-  // 当前实际选中的型号：有候选看下拉框，没候选看手填框
+  // 当前实际选中的型号：统一从输入框读
   function mdlValue() {
-    return ($('mdl').hidden ? $('mdlFree').value : $('mdl').value).trim();
+    return $('mdl').value.trim();
   }
 
-  // 有候选型号就用真下拉框（新手直接点选）；没有候选（火山/自定义）退回手填输入框
+  // 型号框统一成「输入 + 联想」组合框：有候选填候选，没候选（火山/自定义）也能自由打字
   function syncProviderFields() {
     var p = PROVIDERS.filter(function (x) { return x.id === $('prov').value; })[0];
     if (!p) return;
     $('baseField').hidden = p.id !== 'custom';
     if (p.id !== 'custom') $('base').value = p.base;
     var cands = p.models || [];
-    var hasCand = cands.length > 0;
-    $('mdl').hidden = !hasCand;        // 下拉框
-    $('mdlFree').hidden = hasCand;     // 手填框
-    if (hasCand) {
-      $('mdl').innerHTML = cands.map(function (m) {
-        return '<option value="' + esc(m) + '">' + esc(m) + '</option>';
-      }).join('');
-    }
-    $('mdlFree').value = p.model || '';
-    $('mdlFree').placeholder = p.model || 'model-name';
-    $('mdlList').innerHTML = cands.map(function (m) {
+    // 联想列表 = 这家候选 + 备用模型（去重），保证按错字母也能看到可选项
+    var list = cands.slice();
+    (p.alts || []).forEach(function (a) { if (list.indexOf(a) < 0) list.push(a); });
+    $('mdlList').innerHTML = list.map(function (m) {
       return '<option value="' + esc(m) + '"></option>';
     }).join('');
-    $('mdlHint').textContent = p.modelsTip || '一般不用改。填错了会报「model not found」。';
+    // 回填：优先取已保存的值，否则取这家默认模型
+    var cur = mdlValue();
+    $('mdl').value = cur || p.model || '';
+    $('mdl').placeholder = p.model || 'model-name';
+    $('mdlHint').textContent = p.modelsTip || '可以点选，也可以直接打字搜。记不全名字没关系，输到一半下面会自动列出这家能用的模型，点一下就行。';
     $('keyHint').innerHTML = p.url
       ? (p.id === 'zhipu'
         ? '去 <a href="' + p.url + '" target="_blank" rel="noopener">智谱控制台</a> 点「新建 API Key」，' +
@@ -3296,6 +3290,7 @@
     if (e.target === $('quotaMask')) $('quotaMask').classList.remove('on');
   });
   $('prov').addEventListener('change', function () {
+    $('mdl').value = '';                 // 换了服务商，旧家的模型名不再适用，回填成新家默认
     syncProviderFields();
     if ($('alt')) $('alt').value = '';   // 换了服务商，上一家的备用模型名不再适用
   });
