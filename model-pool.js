@@ -37,16 +37,33 @@ window.ModelPool = (function () {
   function migrateModelName(m) {
     return { 'deepseek-chat': 'deepseek-v4-flash', 'deepseek-reasoner': 'deepseek-v4-pro' }[m] || m;
   }
+  // 型号名和服务商是否「不是一个 family」：glm- 是智谱的、deepseek- 是 DeepSeek 的……
+  function isForeignModel(providerId, model) {
+    if (/^glm-/i.test(model)) return providerId !== 'zhipu';
+    if (/^deepseek/i.test(model)) return providerId !== 'deepseek';
+    if (/^kimi-|^moonshot-/i.test(model)) return providerId !== 'moonshot';
+    if (/^qwen/i.test(model)) return providerId !== 'dashscope' && providerId !== 'siliconflow';
+    return false;
+  }
+  // 栏里存了「别家的型号名」（比如 DeepSeek + glm-4-flash）→ 修成这家的默认型号
+  function repairForeignModel(p) {
+    var prov = provOf(p.provider);
+    if (!prov.models.length || !p.model) return;
+    if (prov.models.indexOf(p.model) >= 0) return;
+    if (isForeignModel(p.provider, p.model)) p.model = prov.models[0];
+  }
 
   function normalizePlayer(x) {
     if (typeof x === 'string') return blankPlayer(migrateModelName(x));
     if (!x || typeof x !== 'object') return blankPlayer('');
-    return {
+    var p = {
       model: migrateModelName(String(x.model || '')),
       provider: x.provider && provOf(x.provider).id === x.provider ? x.provider : 'inherit',
       apiKey: String(x.apiKey || ''),
       baseURL: String(x.baseURL || '')
     };
+    repairForeignModel(p);
+    return p;
   }
 
   function defaultPlayers(cfg) {
