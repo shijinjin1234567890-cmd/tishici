@@ -195,6 +195,18 @@
   .field input,.field select{width:100%;padding:10px 12px;border-radius:9px;border:1px solid var(--line);
                              background:var(--card2);outline:none}
   .field input:focus,.field select:focus{border-color:var(--accent)}
+  /* 模型名：纯点选下拉，点框展开全部型号 */
+  .mdlwrap{position:relative}
+  .mdlwrap #mdl{cursor:pointer}
+  .mdlmenu{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:60;
+           background:var(--card);border:1px solid var(--line);border-radius:9px;
+           box-shadow:var(--shadow);padding:4px;max-height:260px;overflow:auto}
+  .mdlmenu[hidden]{display:none}
+  .mdlopt{display:block;width:100%;text-align:left;border:none;background:transparent;cursor:pointer;
+          font-size:12.5px;font-weight:500;color:var(--text);padding:8px 10px;border-radius:6px;
+          white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mdlopt:hover{background:var(--accent-soft);color:var(--accent)}
+  .mdlopt.on{background:var(--accent-soft);color:var(--accent);font-weight:650}
   .hint{font-size:11.5px;color:var(--dim);line-height:1.55}
   .hint a{color:var(--accent);text-decoration:none}
   .hint a:hover{text-decoration:underline}
@@ -542,9 +554,11 @@
       </div>
       <div class="field">
         <label>模型名</label>
-        <input id="mdl" list="mdlList" placeholder="deepseek-v4-flash" autocomplete="off">
-        <datalist id="mdlList"></datalist>
-        <div class="hint" id="mdlHint">可以点选，也可以直接打字搜。记不全名字没关系，输到一半下面会自动列出这家能用的模型，点一下就行。</div>
+        <div class="mdlwrap">
+          <input id="mdl" placeholder="deepseek-v4-flash" autocomplete="off">
+          <div class="mdlmenu" hidden></div>
+        </div>
+        <div class="hint" id="mdlHint">点一下列出这家全部模型，选一个就行。</div>
       </div>
       <div class="field">
         <label>备用模型 <span style="font-weight:400;color:var(--dim)">（选填）</span></label>
@@ -1333,37 +1347,60 @@
     setTimeout(function () { $('key').focus(); }, 60);
   }
 
-  // 回填型号：输入框直接写入值；若这个值不在联想列表里，补进 datalist，避免丢历史手填值
+  // 回填型号：直接写入输入框；无候选（火山/自定义）时保留手填能力
   function setMdlValue(v) {
     $('mdl').value = v || '';
-    if (v && ![].some.call($('mdlList').options, function (o) { return o.value === v; })) {
-      $('mdlList').insertAdjacentHTML('beforeend', '<option value="' + esc(v) + '"></option>');
-    }
+    $('mdl').readOnly = currentMdlHasCand();
   }
 
-  // 当前实际选中的型号：统一从输入框读
+  // 当前实际选中的型号
   function mdlValue() {
     return $('mdl').value.trim();
   }
 
-  // 型号框统一成「输入 + 联想」组合框：有候选填候选，没候选（火山/自定义）也能自由打字
+  // 当前服务商有没有候选型号（决定模型框是「点选」还是「手填」）
+  function currentMdlHasCand() {
+    var p = PROVIDERS.filter(function (x) { return x.id === $('prov').value; })[0];
+    return !!(p && (p.models || []).length);
+  }
+
+  // 重画模型下拉菜单：列出这家全部型号，高亮当前选中项
+  function paintMdlMenu() {
+    var p = PROVIDERS.filter(function (x) { return x.id === $('prov').value; })[0];
+    if (!p) return;
+    var cur = mdlValue();
+    $('mdlMenu').innerHTML = (p.models || []).map(function (m) {
+      return '<button type="button" class="mdlopt' + (m === cur ? ' on' : '') +
+        '" data-m="' + esc(m) + '">' + esc(m) + '</button>';
+    }).join('');
+  }
+
+  function openMdlMenu() {
+    if (!currentMdlHasCand()) return;
+    paintMdlMenu();
+    $('mdlMenu').hidden = false;
+  }
+  function closeMdlMenu() {
+    $('mdlMenu').hidden = true;
+  }
+
+  // 型号框统一：有候选就「纯点选」下拉，点开列全部；没候选（火山/自定义）才能手打
   function syncProviderFields() {
     var p = PROVIDERS.filter(function (x) { return x.id === $('prov').value; })[0];
     if (!p) return;
     $('baseField').hidden = p.id !== 'custom';
     if (p.id !== 'custom') $('base').value = p.base;
-    var cands = p.models || [];
-    // 联想列表 = 这家候选 + 备用模型（去重），保证按错字母也能看到可选项
-    var list = cands.slice();
-    (p.alts || []).forEach(function (a) { if (list.indexOf(a) < 0) list.push(a); });
-    $('mdlList').innerHTML = list.map(function (m) {
-      return '<option value="' + esc(m) + '"></option>';
-    }).join('');
+    var hasCand = (p.models || []).length > 0;
+    $('mdl').readOnly = hasCand;                       // 有候选：只选不手打
+    $('mdl').style.cursor = hasCand ? 'pointer' : 'text';
+    $('mdl').placeholder = hasCand ? '点一下选模型' : (p.model || 'model-name');
     // 回填：优先取已保存的值，否则取这家默认模型
     var cur = mdlValue();
-    $('mdl').value = cur || p.model || '';
-    $('mdl').placeholder = p.model || 'model-name';
-    $('mdlHint').textContent = p.modelsTip || '可以点选，也可以直接打字搜。记不全名字没关系，输到一半下面会自动列出这家能用的模型，点一下就行。';
+    if (!cur) $('mdl').value = p.model || '';
+    paintMdlMenu();
+    $('mdlHint').textContent = hasCand
+      ? (p.modelsTip || '点一下列出这家全部模型，选一个就行。')
+      : '这家没有固定名单，模型名照对方给的写。';
     $('keyHint').innerHTML = p.url
       ? (p.id === 'zhipu'
         ? '去 <a href="' + p.url + '" target="_blank" rel="noopener">智谱控制台</a> 点「新建 API Key」，' +
@@ -3293,6 +3330,20 @@
     $('mdl').value = '';                 // 换了服务商，旧家的模型名不再适用，回填成新家默认
     syncProviderFields();
     if ($('alt')) $('alt').value = '';   // 换了服务商，上一家的备用模型名不再适用
+  });
+  // 模型名：有候选就点选下拉，点框展开全部型号
+  $('mdl').addEventListener('click', function (e) {
+    e.stopPropagation();
+    if ($('mdlMenu').hidden) openMdlMenu(); else closeMdlMenu();
+  });
+  $('mdlMenu').addEventListener('click', function (e) {
+    var b = e.target.closest('.mdlopt');
+    if (!b) return;
+    $('mdl').value = b.getAttribute('data-m');
+    closeMdlMenu();
+  });
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('.mdlwrap')) closeMdlMenu();
   });
   $('asrEngine').addEventListener('change', function () {
     setAsrEngine(this.value);
