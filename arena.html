@@ -1450,7 +1450,7 @@
             '<select data-prov>' + PROVIDERS.map(function (x) {
               return '<option value="' + x.id + '"' + (x.id === p.provider ? ' selected' : '') + '>' + esc(x.name) + '</option>';
             }).join('') + '</select>' +
-            '<input data-key type="password" autocomplete="off" placeholder="Key（空=用首页那个）" value="' + esc(p.apiKey) + '">' +
+            '<input data-key type="password" autocomplete="new-password" placeholder="Key（空=用首页那个）" value="' + esc(p.apiKey) + '">' +
           '</div>' +
           '<input data-base placeholder="接口地址（一般不用填）" value="' + esc(p.baseURL) + '">' +
           '<div class="hint" data-hint></div>' +
@@ -2710,15 +2710,28 @@
 
   function teamModels() {
     var seen = new Set();
-    return players.flatMap(function (player, i) {
+    var list = [];
+    // 首页主力模型 + 备用模型也进候选（同一个 Key），不用为了分工专门去栏里配
+    if (cfg && cfg.apiKey && cfg.baseURL && cfg.model) {
+      [cfg.model].concat(cfg.alts || []).forEach(function (m) {
+        var key = cfg.baseURL.replace(/\/+$/, '') + '|' + m;
+        if (!m || seen.has(key)) return;
+        seen.add(key);
+        var profile = CAND.find(function (c) { return c.prov === (cfg.provider || '') && c.model === m; });
+        list.push({ target: { baseURL: cfg.baseURL, apiKey: cfg.apiKey, model: m, label: cfg.label || '' },
+          profile: profile ? profile.p : {}, name: m + '（首页）' });
+      });
+    }
+    players.forEach(function (player, i) {
       var target = resolveCfg(player, i);
-      if (target.err) return [];
+      if (target.err) return;
       var key = [target.baseURL.replace(/\/+$/, ''), target.model].join('|');
-      if (seen.has(key)) return [];
+      if (seen.has(key)) return;
       seen.add(key);
       var profile = CAND.find(function (c) { return playerKey(player) === c.prov + '::' + c.model; });
-      return [{ target: target, profile: profile ? profile.p : {}, name: target.model + '（第 ' + (i + 1) + ' 栏）' }];
+      list.push({ target: target, profile: profile ? profile.p : {}, name: target.model + '（第 ' + (i + 1) + ' 栏）' });
     });
+    return list;
   }
 
   function chooseTeamModel(models, capability, difficult) {

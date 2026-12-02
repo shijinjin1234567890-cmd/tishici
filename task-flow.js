@@ -9,15 +9,28 @@ function initTaskFlow(getModel, toast, clipboard, openModelModal) {
     var players = Array.isArray(saved) && saved.length >= 2 && saved.length <= 4
       ? saved.map(ModelPool.normalizePlayer) : ModelPool.defaultPlayers(cfg);
     var seen = new Set();
-    return players.flatMap(function (player, i) {
+    var list = [];
+    // 首页主力模型 + 备用模型也进候选（同一个 Key），不用为了分工专门去栏里配
+    if (cfg && cfg.apiKey && cfg.baseURL && cfg.model) {
+      [cfg.model].concat(cfg.alts || []).forEach(function (m) {
+        var key = cfg.baseURL.replace(/\/+$/, '') + '|' + m;
+        if (!m || seen.has(key)) return;
+        seen.add(key);
+        var profile = ModelPool.CAND.find(function (c) { return c.prov === (cfg.provider || '') && c.model === m; });
+        list.push({ target: { baseURL: cfg.baseURL, apiKey: cfg.apiKey, model: m, label: cfg.label || '' },
+          profile: profile ? profile.p : {}, name: m + '（首页）' });
+      });
+    }
+    players.forEach(function (player, i) {
       var target = ModelPool.resolveCfg(player, i, cfg);
-      if (target.err) return [];
+      if (target.err) return;
       var key = [target.baseURL.replace(/\/+$/, ''), target.model].join('|');
-      if (seen.has(key)) return [];
+      if (seen.has(key)) return;
       seen.add(key);
       var profile = ModelPool.CAND.find(function (c) { return ModelPool.playerKey(player, cfg) === c.prov + '::' + c.model; });
-      return [{ target: target, profile: profile ? profile.p : {}, name: target.model + '（第 ' + (i + 1) + ' 栏）' }];
+      list.push({ target: target, profile: profile ? profile.p : {}, name: target.model + '（第 ' + (i + 1) + ' 栏）' });
     });
+    return list;
   }
 
   function chooseTeamModel(models, capability, difficult) {
