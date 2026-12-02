@@ -131,6 +131,8 @@
                 border:1px solid var(--accent-line);padding:2px 7px;border-radius:5px}
   .rbody{padding:16px}
   #out{white-space:pre-wrap;word-break:break-word;font-size:14.5px;line-height:1.78;min-height:44px}
+  .outedit{width:100%;box-sizing:border-box;border:1px dashed transparent;border-radius:8px;background:transparent;color:inherit;font-family:inherit;font-size:14.5px;line-height:1.78;padding:6px 8px;margin:-6px -8px;resize:vertical;min-height:44px}
+  .outedit:focus{outline:none;border-color:var(--accent);background:var(--card)}
   #out .caret{display:inline-block;width:7px;height:15px;background:var(--accent);vertical-align:-2px;
               animation:blink 1s steps(2) infinite;border-radius:1px}
   @keyframes blink{50%{opacity:0}}
@@ -2346,6 +2348,24 @@
     });
   }
 
+  // 生成完毕后把结果区换成可编辑 textarea；改动实时同步进 state.lastPrompt，
+  // 复制 / 用这个方案 / 去比稿 / 接着改 拿到的都是手改后的版本
+  function renderOutFinal(text) {
+    var out = $('out');
+    if (!out) return;
+    out.innerHTML = '';
+    var ta = document.createElement('textarea');
+    ta.className = 'outedit';
+    ta.rows = Math.max(3, String(text).split('\n').length + 1);
+    ta.value = text;
+    out.appendChild(ta);
+    ta.addEventListener('input', function () {
+      state.lastPrompt = ta.value;
+      var rc = $('rcount');
+      if (rc) rc.textContent = ta.value.length + ' 字';
+    });
+  }
+
   function paint(full, done) {
     var out = $('out');
     if (!out) return;
@@ -2355,12 +2375,14 @@
       out.innerHTML = '<span class="caret"></span>';
       return;
     }
-    out.textContent = text;
-    if (!done) out.insertAdjacentHTML('beforeend', '<span class="caret"></span>');
+    if (done) { renderOutFinal(text); } else {
+      out.textContent = text;
+      out.insertAdjacentHTML('beforeend', '<span class="caret"></span>');
+    }
     $('rcount').textContent = text.length ? text.length + ' 字' : '';
     if (done) {
       state.lastPrompt = text;
-      $('rstat').textContent = '已生成';
+      $('rstat').textContent = '已生成 · 可直接改';
       if (parts.changes.length) {
         $('why').hidden = false;
         $('whylist').innerHTML = parts.changes.map(function (c) {
@@ -2644,8 +2666,8 @@
         if (!it) return;
         showResultShell(it.scene);
         state.lastPrompt = it.prompt;
-        $('out').textContent = it.prompt;
-        $('rstat').textContent = '历史记录';
+        renderOutFinal(it.prompt);
+        $('rstat').textContent = '历史记录 · 可直接改';
         $('rcount').textContent = it.prompt.length + ' 字';
         if (it.draft) $('draft').value = it.draft;
         $('drawer').classList.remove('on');
@@ -2690,8 +2712,8 @@
     window.__seedInText = $('draft').value.trim();
 
     showResultShell(title);
-    $('out').textContent = txt;
-    $('rstat').textContent = '竞技台带回来的';
+    renderOutFinal(txt);
+    $('rstat').textContent = '竞技台带回来的 · 可直接改';
     $('rcount').textContent = txt.length + ' 字';
     // 干活模式带回来的是成品，不是提示词：「复制提示词」这几个字这时候是错的
     if (pack.kind === 'do' && $('copyBtn')) {
