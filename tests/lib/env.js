@@ -60,12 +60,24 @@ function noteProc(p) {
   return '日志 ' + p.logFile + (p.tail ? '\n—— 末尾输出 ——\n' + p.tail() : '');
 }
 
+// 测试全是本地回路（127.0.0.1），代理变量只会添乱：
+// 父进程若带 HTTP(S)_PROXY（比如沙箱注入的），server.js 连本地假上游会被甩给代理，报 EACCES / fetch failed。
+// 所以给每个子进程剥掉代理变量，再补 NO_PROXY 双保险。
+function cleanEnv(extra) {
+  const env = Object.assign({}, extra || process.env);
+  delete env.HTTP_PROXY; delete env.HTTPS_PROXY; delete env.http_proxy; delete env.https_proxy;
+  env.NO_PROXY = '127.0.0.1,localhost'; env.no_proxy = '127.0.0.1,localhost';
+  return env;
+}
+
 // 起子进程，输出落 .work/logs/<name>.log，同时留末尾 4KB 在内存里供报错用
 function launch(procs, name, cmd, args, opts) {
   const file = path.join(LOGDIR, name + '.log');
   const out = fs.createWriteStream(file, { flags: 'a' });
   out.write('\n===== ' + new Date().toISOString() + '  ' + cmd + ' ' + args.join(' ') + '\n');
-  const p = spawn(cmd, args, Object.assign({ stdio: ['ignore', 'pipe', 'pipe'] }, opts || {}));
+  const spawnOpts = Object.assign({ stdio: ['ignore', 'pipe', 'pipe'] }, opts || {});
+  spawnOpts.env = cleanEnv(spawnOpts.env);
+  const p = spawn(cmd, args, spawnOpts);
   let tail = '';
   const keep = (b) => { tail = (tail + b.toString()).slice(-4000); out.write(b); };
   p.stdout.on('data', keep);
@@ -115,8 +127,15 @@ async function startFake(procs, absPath, port) {
 async function startEdge(procs, dp, profile, extraArgs) {
   const exe = findEdge();
   if (!exe) throw new Error('找不到 Edge：装一个，或用 PO_EDGE 指定 msedge.exe 的完整路径');
-  fs.rmSync(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 150 });
-  const args = ['--headless=new', '--remote-debugging-port=' + dp, '--user-data-dir=' + profile,
+  let dir = profile;
+  try {
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 8, retryDelay: 150 });
+  } catch (e) {
+    // 删不掉（文件锁 / 安全沙箱拦 trash）就换个全新目录，绝不去用旧 profile——
+    // 旧 profile 的磁盘缓存混搭正是「FA is not defined」一类怪错的来源。
+    dir = profile + '-' + Date.now();
+  }
+  const args = ['--headless=new', '--remote-debugging-port=' + dp, '--user-data-dir=' + dir,
     '--no-first-run'].concat(extraArgs || ['about:blank']);
   const p = launch(procs, 'edge-' + dp, exe, args);
   await waitHttp('http://127.0.0.1:' + dp + '/json/version', { label: '无头 Edge（CDP ' + dp + '）', proc: p });
