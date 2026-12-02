@@ -106,7 +106,7 @@ window.ModelPool = (function () {
     return '返回 ' + status + '：' + msg;
   }
 
-  function stream(cfgObj, model, messages, onDelta, signal, maxTokens) {
+  function stream(cfgObj, model, messages, onDelta, signal, maxTokens, temperature) {
     return fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -116,7 +116,7 @@ window.ModelPool = (function () {
         model: model,
         messages: messages,
         stream: true,
-        temperature: 0.7,
+        temperature: typeof temperature === 'number' ? temperature : 0.7,
         max_tokens: maxTokens
       }),
       signal: signal

@@ -29,10 +29,10 @@ function initTaskFlow(getModel, toast, clipboard, openModelModal) {
     }, { index: 0, score: -1 }).index;
   }
 
-  function teamRequest(model, system, input, limit) {
+  function teamRequest(model, system, input, limit, temperature) {
     return ModelPool.stream(model.target, model.target.model, [
       { role: 'system', content: system }, { role: 'user', content: input }
-    ], function () {}, teamController.signal, limit).then(function (text) {
+    ], function () {}, teamController.signal, limit, temperature).then(function (text) {
       if (!text.trim()) throw new Error('模型没有返回内容');
       return text.trim();
     });
@@ -310,8 +310,20 @@ function initTaskFlow(getModel, toast, clipboard, openModelModal) {
     if (action === 'edit' && (!$('flowDraft').value.trim() || !note)) return toast('先填草稿和修改要求');
     var models = teamModels();
     if (!models.length) return openModelModal();
+    // 每次点「给我几个点子」随机换一个切题角度，避免模型每次按同一路数出点子
+    var flavors = [
+      '三个点子分别走差异很大的路子：一个偏稳妥实用、一个偏创意反差、一个偏轻松好玩',
+      '三个点子分别覆盖不同门槛：一个几乎零成本零准备、一个需要动点手准备、一个适合多人热闹起来',
+      '三个点子分别适配不同人群：一个适合一个人玩、一个适合三五个人、一个适合全班或全场',
+      '三个点子分别走不同风格：一个温馨走心、一个搞笑整活、一个竞赛刺激'
+    ];
+    var flavor = flavors[Math.floor(Math.random() * flavors.length)];
+    var ideasPrompt = '按用户要求给三个不同且可执行的玩法。' + flavor
+      + '；禁止三个点子是同一种思路的变体。'
+      + (flowOptions.length ? '已经给过这些点子，新的三个要和它们明显不同（不重复、不换皮）：' + flowOptions.join('；') + '。' : '')
+      + '只返回由三个非空字符串组成的 JSON 数组，每个字符串用一句话说明怎么玩。不要输出任何解释、标题或 markdown 代码块标记，第一个字符是 [，最后一个字符是 ]。';
     var instructions = {
-      ideas:'按用户要求给三个不同且可执行的玩法。只返回由三个非空字符串组成的 JSON 数组，每个字符串用一句话说明怎么玩。不要输出任何解释、标题或 markdown 代码块标记，第一个字符是 [，最后一个字符是 ]。',
+      ideas: ideasPrompt,
       talk:'围绕选中的方案和已有讨论回应用户，给出具体建议，遵守任务要求。',
       edit:'根据用户最新要求修改当前草稿，保留其余内容和原有约束。只输出完整修改稿。'
     };
@@ -319,7 +331,7 @@ function initTaskFlow(getModel, toast, clipboard, openModelModal) {
     $('flowFields').disabled = true;
     $('flowStatus').textContent = '正在生成…';
     try {
-      var answer = await teamRequest(models[chooseTeamModel(models,'copy',false)],instructions[action],flowContext(),action === 'edit' ? 2400 : 800);
+      var answer = await teamRequest(models[chooseTeamModel(models,'copy',false)],instructions[action],flowContext(),action === 'edit' ? 2400 : 800, action === 'ideas' ? 1.0 : undefined);
       if (action === 'ideas') {
         flowOptions = parseIdeas(answer);
         $('flowMode').value = 'team';
