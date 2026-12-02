@@ -180,6 +180,16 @@
   .lmodel{flex:1;min-width:0;border:none;outline:none;background:transparent;font-size:12.5px;
           font-weight:600;letter-spacing:-.01em;padding:2px 0}
   .lmodel:focus{color:var(--accent)}
+  /* 模型名下拉面板：点 ▾ 或聚焦输入框，无条件列出这家全部型号 */
+  .lmwrap{position:relative;flex:1;min-width:0;display:flex}
+  .lmodels{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:60;
+           background:var(--card);border:1px solid var(--line);border-radius:8px;
+           box-shadow:var(--shadow);padding:4px;max-height:260px;overflow:auto}
+  .lmodels[hidden]{display:none}
+  .lmopt{display:block;width:100%;text-align:left;border:none;background:transparent;cursor:pointer;
+         font-size:12px;font-weight:500;color:var(--text);padding:6px 8px;border-radius:5px;
+         white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lmopt:hover{background:var(--accent-soft);color:var(--accent)}
   .lpick{width:18px;height:18px;flex:none;border:none;background:transparent;color:var(--dim);
          font-size:10px;line-height:1;cursor:pointer;border-radius:4px;display:flex;align-items:center;justify-content:center;
          opacity:.75}
@@ -1456,11 +1466,11 @@
       return '<div class="lane" data-i="' + i + '">' +
         '<div class="lhead">' +
           '<span class="lnum">' + (i + 1) + '</span>' +
-          '<input class="lmodel" list="lm-' + i + '" spellcheck="false" value="' + esc(p.model) + '" placeholder="' + esc(ph) + '">' +
-          '<datalist id="lm-' + i + '">' + prov.models.map(function (m) {
-            return '<option value="' + esc(m) + '"></option>';
-          }).join('') + '</datalist>' +
-          '<button class="lpick" data-pick title="选型号（也能直接手打）"' + (prov.models.length ? '' : ' hidden') + '>&#9662;</button>' +
+          '<span class="lmwrap">' +
+            '<input class="lmodel" spellcheck="false" value="' + esc(p.model) + '" placeholder="' + esc(ph) + '">' +
+            '<div class="lmodels" hidden></div>' +
+          '</span>' +
+          '<button class="lpick" data-pick title="列出这家全部型号（也能直接手打）"' + (prov.models.length ? '' : ' hidden') + '>&#9662;</button>' +
           '<button class="lcfg-btn" data-cfg title="服务商 / Key / 接口地址">&#9881;</button>' +
           '<span class="lstat" data-stat>待跑</span>' +
         '</div>' +
@@ -1522,24 +1532,51 @@
     var baseIn = lane.querySelector('[data-base]');
     var hint = lane.querySelector('[data-hint]');
     var modelIn = lane.querySelector('.lmodel');
-    var modelList = lane.querySelector('datalist');
+    var modelBox = lane.querySelector('.lmodels');
     var pickBtn = lane.querySelector('[data-pick]');
 
-    // 模型名既能下拉选，也能手打：datalist 给建议，不给限制
+    // 模型名：点 ▾ 或聚焦输入框，就无条件列出这家全部型号；也能直接手打任意名
     function paintModels() {
       var pv = provOf(p.provider);
-      modelList.innerHTML = pv.models.map(function (m) {
-        return '<option value="' + esc(m) + '"></option>';
+      var items = pv.models.map(function (m) {
+        return '<button type="button" class="lmopt" data-m="' + esc(m) + '">' + esc(m) + '</button>';
       }).join('');
+      modelBox.innerHTML = items;
       pickBtn.hidden = !pv.models.length;
       modelIn.placeholder = pv.models.length ? '选一个，或手打' : '填模型名';
     }
 
-    pickBtn.addEventListener('click', function () {
-      // showPicker 对 datalist 不一定支持，失败就退回普通聚焦
-      try { modelIn.showPicker(); } catch (e) { /* ignore */ }
+    function openModels() {
+      if (!provOf(p.provider).models.length) return;
+      modelBox.hidden = false;
+    }
+    function closeModels() {
+      modelBox.hidden = true;
+    }
+
+    pickBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (!modelBox.hidden) { closeModels(); return; }
+      openModels();
       modelIn.focus();
     });
+
+    modelIn.addEventListener('focus', openModels);
+    modelIn.addEventListener('click', function (e) { e.stopPropagation(); openModels(); });
+
+    // 点某个型号 → 填进去
+    modelBox.addEventListener('click', function (e) {
+      var b = e.target.closest('.lmopt');
+      if (!b) return;
+      modelIn.value = b.getAttribute('data-m');
+      players[i].model = modelIn.value;
+      savePlayers();
+      closeModels();
+      modelIn.focus();
+    });
+
+    // 点页面别处 → 收起
+    document.addEventListener('click', closeModels);
 
     function paintHint() {
       var prov = provOf(p.provider);
