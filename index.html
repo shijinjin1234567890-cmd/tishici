@@ -544,7 +544,7 @@
       </details>
       <div class="field">
         <label>选服务商</label>
-        <div class="hint" style="margin-bottom:2px">配过的服务商标「✓ 已接入」，各自记住自己的 Key，<b>不会互相顶掉</b>。想用哪家切到哪家就行。</div>
+        <div class="hint" style="margin-bottom:2px">配过的服务商标「✓ 已接入」，各自记住自己的 Key，<b>不会互相顶掉</b>，想用哪家切到哪家。<b>新填 Key 要先点「测试连接」，通过了才能保存</b>（已接入的 Key 留空沿用就不用重测）。</div>
         <select id="prov"></select>
       </div>
       <div id="provNote" class="note free"></div>
@@ -1004,6 +1004,18 @@
     return (v && v.apiKey) ? v : null;
   }
 
+  /* ---------- 保存闸门：新填的 Key 必须「测试连接」通过才能保存 ---------- */
+  var lastTest = null;  // { key, base, model, ok }
+  function updateSaveGate() {
+    var f;
+    try { f = readForm(); } catch (e) { return; }
+    // Key 留空 = 沿用已存的那个（不是新配置），放行
+    if (!f.key) { $('mSave').disabled = false; return; }
+    var pass = !!(lastTest && lastTest.ok &&
+      lastTest.key === f.key && lastTest.base === f.base && lastTest.model === f.model);
+    $('mSave').disabled = !pass;
+  }
+
   function discoverFromFull() {
     return idbGet('PromptOptimizerDB', 'storage', 'models').then(function (v) {
       var got = pickModel(v);
@@ -1354,6 +1366,7 @@
     }
     $('modelMask').classList.add('on');
     paintAsrField();
+    updateSaveGate();
     setTimeout(function () { $('key').focus(); }, 60);
   }
 
@@ -1499,9 +1512,13 @@
           k.innerHTML = '<b style="color:#0a7d4f">✓ 连接正常，可以点保存了</b>' +
             (said ? '<br>模型回了：' + esc(String(said).slice(0, 40)) : '');
         }
+        lastTest = { key: f.key, base: f.base, model: f.model, ok: true };
+        updateSaveGate();
         toast('连接正常');
       });
     }).catch(function (e) {
+      lastTest = { key: f.key, base: f.base, model: f.model, ok: false };
+      updateSaveGate();
       var k = $('keyHint');
       if (k) k.innerHTML = '<b style="color:#c02b2b">✗ 失败了</b><br>' + esc(e.message).replace(/\n/g, '<br>');
       toast('连接失败，看 Key 下面那行说明');
@@ -1512,6 +1529,7 @@
   }
 
   function saveModel() {
+    if ($('mSave').disabled) return toast('新填的 Key 要先点「测试连接」，通过了才能保存');
     var f = readForm();
     var p = f.p, key = f.key, base = f.base, model = f.model;
     var legacy = state.legacy;
@@ -3379,6 +3397,7 @@
     $('mdl').value = '';                 // 先清掉旧家模型名，让 syncProviderFields 回填这家已存的或默认
     if ($('alt')) $('alt').value = '';
     syncProviderFields();               // 若这家已接入，会自动带出模型/备用，Key 提示"已接入"
+    updateSaveGate();
   });
   // 模型名：有候选就点选下拉，点框展开全部型号
   $('mdl').addEventListener('click', function (e) {
@@ -3402,6 +3421,10 @@
   $('mCancel').addEventListener('click', function () { $('modelMask').classList.remove('on'); });
   $('mSave').addEventListener('click', saveModel);
   $('mTest').addEventListener('click', testConnection);
+  // 动了 Key / 模型名 / 接口地址，测试结果作废，得重新测才能保存
+  $('key').addEventListener('input', updateSaveGate);
+  $('mdl').addEventListener('input', updateSaveGate);
+  $('base').addEventListener('input', updateSaveGate);
   $('mImport').addEventListener('click', function () {
     location.href = OLD_APP + '/handoff?to=' + encodeURIComponent(location.origin);
   });
