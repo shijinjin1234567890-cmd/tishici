@@ -181,6 +181,20 @@ function initTaskFlow(getModel, toast, clipboard, openModelModal) {
       .map(function (pair) { return $(pair[1]).value.trim() ? pair[0] + '：' + $(pair[1]).value.trim() : ''; })
       .concat(flowHistory, $('flowNote').value.trim()).filter(Boolean).join('\n\n');
   }
+  // 讨论记录渲染成可编辑 textarea；手改实时写回 flowHistory，
+  // 后续「发送讨论 / 生成分工计划」拿到的都是改过的版本
+  function renderFlowHistory() {
+    var box = $('flowHistory');
+    var text = flowHistory.join('\n\n');   // input 监听已实时同步手改内容，以此为准
+    box.innerHTML = '';
+    if (!text.trim()) return;
+    var ta = document.createElement('textarea');
+    ta.className = 'outedit';
+    ta.rows = Math.max(4, text.split('\n').length + 1);
+    ta.value = text;
+    ta.addEventListener('input', function () { flowHistory = ta.value ? [ta.value] : []; });
+    box.appendChild(ta);
+  }
   function paintFlow() {
     var action = $('flowMode').value;
     $('flowSend').textContent = flowLabels[action];
@@ -188,7 +202,7 @@ function initTaskFlow(getModel, toast, clipboard, openModelModal) {
     $('teamCopy').hidden = !$('flowDraft').value;
     $('draftArea').hidden = !$('flowDraft').value && $('flowMode').value !== 'edit';
     $('noteArea').hidden = !['talk','edit'].includes($('flowMode').value) && !$('flowNote').value;
-    $('flowHistory').textContent = flowHistory.join('\n\n');
+    renderFlowHistory();
     $('flowOptions').replaceChildren();
     flowOptions.forEach(function (option) {
       var btn = document.createElement('button');
