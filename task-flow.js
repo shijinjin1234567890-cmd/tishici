@@ -167,11 +167,11 @@ function initTaskFlow(getModel, toast, clipboard, openModelModal) {
   }
 
   var flowKey = 'po:arena:conversation';
-  var flowHistory = [], flowOptions = [];
+  var flowHistory = [], flowOptions = [], flowAvoid = [];
   var flowIds = ['flowTask','flowChoice','flowDraft','flowNote','flowMode'];
   var flowLabels = { ideas:'给我几个点子', talk:'发送讨论', team:'生成分工计划', edit:'生成修改稿' };
   function saveFlow() {
-    var data = { history: flowHistory, options: flowOptions };
+    var data = { history: flowHistory, options: flowOptions, avoid: flowAvoid };
     flowIds.forEach(function (id) { data[id] = $(id).value; });
     try { sessionStorage.setItem(flowKey, JSON.stringify(data)); }
     catch (_) { $('flowStatus').textContent = '浏览器保存失败，请在离开前复制内容。'; }
@@ -208,11 +208,21 @@ function initTaskFlow(getModel, toast, clipboard, openModelModal) {
       lines.splice(idx, 1);                       // 已选中 → 取消，移除这一行
     } else {
       lines.push(option);                         // 未选中 → 追加一行（手动写的内容原样保留）
+      rememberIdeas([option]);                    // 选中的也记住，出题不再重复它
     }
     ta.value = lines.join('\n').replace(/^\n+/, '');
     $('flowMode').value = ta.value.trim() ? 'team' : 'ideas';
     paintFlow(); saveFlow();
   }
+  // 记住出过的点子和选中的点子，之后出题一律避开；换任务时清空
+  function rememberIdeas(list) {
+    (list || []).forEach(function (s) {
+      s = String(s).trim();
+      if (s && flowAvoid.indexOf(s) < 0) flowAvoid.push(s);
+    });
+    if (flowAvoid.length > 40) flowAvoid = flowAvoid.slice(-40);
+  }
+
   // 从模型回答里尽量掏出三个点子：优先按 JSON 数组解析（容忍前后多出的废话和代码块标记），
   // 不行再退到按行拆（编号列表 / 短横 / 圆点）。都失败才报错。
   function parseIdeas(answer) {
@@ -256,7 +266,7 @@ function initTaskFlow(getModel, toast, clipboard, openModelModal) {
   function usePlan(task, choice, draft) {
     if (teamController) return toast('等当前任务完成或先停下');
     if (task !== $('flowTask').value) {
-      flowHistory = []; flowOptions = []; $('flowDraft').value = ''; $('flowNote').value = '';
+      flowHistory = []; flowOptions = []; flowAvoid = []; $('flowDraft').value = ''; $('flowNote').value = '';
     }
     $('flowTask').value = task; $('flowChoice').value = choice;
     if (draft) $('flowDraft').value = draft;
@@ -268,10 +278,11 @@ function initTaskFlow(getModel, toast, clipboard, openModelModal) {
     var storedFlow = JSON.parse(sessionStorage.getItem(flowKey) || '{}');
     flowIds.forEach(function (id) { if (typeof storedFlow[id] === 'string') $(id).value = storedFlow[id]; });
     flowOptions = storedFlow.options || []; flowHistory = storedFlow.history || [];
+    flowAvoid = Array.isArray(storedFlow.avoid) ? storedFlow.avoid : [];
     var transfer = JSON.parse(sessionStorage.getItem('po:flow:incoming') || 'null');
     if (location.hash === '#conversation' && transfer) {
       if ($('flowTask').value !== transfer.task) {
-        $('flowNote').value = ''; $('flowDraft').value = ''; flowOptions = []; flowHistory = [];
+        $('flowNote').value = ''; $('flowDraft').value = ''; flowOptions = []; flowHistory = []; flowAvoid = [];
       }
       $('flowTask').value = transfer.task; $('flowChoice').value = transfer.choice;
       if (transfer.draft) $('flowDraft').value = transfer.draft;
@@ -320,7 +331,7 @@ function initTaskFlow(getModel, toast, clipboard, openModelModal) {
     var flavor = flavors[Math.floor(Math.random() * flavors.length)];
     var ideasPrompt = '按用户要求给三个不同且可执行的玩法。' + flavor
       + '；禁止三个点子是同一种思路的变体。'
-      + (flowOptions.length ? '已经给过这些点子，新的三个要和它们明显不同（不重复、不换皮）：' + flowOptions.join('；') + '。' : '')
+      + (flowAvoid.length ? '以下点子已经出过或被选中过，绝对不要再给（不重复、不换皮、不微调措辞重来）：' + flowAvoid.join('；') + '。' : '')
       + '只返回由三个非空字符串组成的 JSON 数组，每个字符串用一句话说明怎么玩。不要输出任何解释、标题或 markdown 代码块标记，第一个字符是 [，最后一个字符是 ]。';
     var instructions = {
       ideas: ideasPrompt,
@@ -334,6 +345,7 @@ function initTaskFlow(getModel, toast, clipboard, openModelModal) {
       var answer = await teamRequest(models[chooseTeamModel(models,'copy',false)],instructions[action],flowContext(),action === 'edit' ? 2400 : 800, action === 'ideas' ? 1.0 : undefined);
       if (action === 'ideas') {
         flowOptions = parseIdeas(answer);
+        rememberIdeas(flowOptions);   // 出过的记住，下次避开
         $('flowMode').value = 'team';
       } else if (action === 'edit') $('flowDraft').value = answer;
       else flowHistory.push((note ? '你：' + note + '\n' : '') + '讨论：' + answer);
