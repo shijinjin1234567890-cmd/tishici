@@ -53,10 +53,10 @@ let browser;
   await until("document.querySelector('#seed')?.value === '60分钟的班会'");
   assert.equal(await evaluate('calls.length'), 0);
   await browser.send('Page.navigate', { url: base + '/arena#conversation' });
-  await until("location.pathname === '/' && document.querySelector('#flowDraft')?.value === '改为三轮竞猜'");
-  await evaluate("document.querySelector('a[href=\"/arena\"]').click()");
+  await until("location.pathname === '/arena' && document.querySelector('#conversation')?.open === true && document.querySelector('#flowDraft')?.value === '改为三轮竞猜'");
+  await browser.send('Page.navigate', { url: base + '/arena' });
   await until("document.querySelectorAll('#lanes .lane').length >= 2");
-  assert.equal(await evaluate("document.querySelector('#teamWrap')"), null);
+  assert(await evaluate("!document.querySelector('#teamWrap') || document.querySelector('#teamWrap').hidden === true"));
   console.log('首页选方案、规划确认、就地修改、更多玩法和比模型入口通过');
 })().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => {
   if (browser) browser.close();

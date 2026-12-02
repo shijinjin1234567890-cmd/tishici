@@ -3023,18 +3023,30 @@
       .map(function (pair) { return $(pair[1]).value.trim() ? pair[0] + '：' + $(pair[1]).value.trim() : ''; })
       .concat(flowHistory, $('flowNote').value.trim()).filter(Boolean).join('\n\n');
   }
+  function flowPicked(option) {
+    return $('flowChoice').value.split('\n').some(function (l) { return l.trim() === option; });
+  }
+  function toggleOption(option) {
+    var ta = $('flowChoice');
+    var lines = ta.value ? ta.value.split('\n') : [];
+    var idx = lines.findIndex(function (l) { return l.trim() === option; });
+    if (idx >= 0) lines.splice(idx, 1);
+    else lines.push(option);
+    ta.value = lines.join('\n').replace(/^\n+/, '');
+    $('flowMode').value = ta.value.trim() ? 'team' : 'ideas';
+    paintFlow(); saveFlow();
+  }
   function paintFlow() {
     $('flowSend').textContent = flowLabels[$('flowMode').value];
     $('flowHistory').textContent = flowHistory.join('\n\n');
     $('flowOptions').replaceChildren();
     flowOptions.forEach(function (option) {
+      var picked = flowPicked(option);
       var btn = document.createElement('button');
-      btn.className = 'btn ghost sm'; btn.textContent = option;
-      btn.onclick = function () {
-        $('flowChoice').value = option;
-        $('flowMode').value = 'team';
-        paintFlow(); saveFlow();
-      };
+      btn.className = 'btn ghost sm'; btn.textContent = (picked ? '✓ ' : '') + option;
+      btn.title = picked ? '再点一下，从方案里去掉这条' : '点一下，把这条加进方案（可多选）';
+      btn.setAttribute('aria-pressed', String(picked));
+      btn.onclick = function () { toggleOption(option); };
       $('flowOptions').appendChild(btn);
     });
   }

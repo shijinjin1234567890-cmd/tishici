@@ -195,6 +195,24 @@ function initTaskFlow(getModel, toast, clipboard, openModelModal) {
     ta.addEventListener('input', function () { flowHistory = ta.value ? [ta.value] : []; });
     box.appendChild(ta);
   }
+  // 某条点子是否已在「你的方案」框里（按行判断，用户手写的内容不受影响）
+  function flowPicked(option) {
+    return $('flowChoice').value.split('\n').some(function (l) { return l.trim() === option; });
+  }
+  // 点子改成可多选：点一下加进方案框（一条一行），再点一下去掉；想要几条要几条
+  function toggleOption(option) {
+    var ta = $('flowChoice');
+    var lines = ta.value ? ta.value.split('\n') : [];
+    var idx = lines.findIndex(function (l) { return l.trim() === option; });
+    if (idx >= 0) {
+      lines.splice(idx, 1);                       // 已选中 → 取消，移除这一行
+    } else {
+      lines.push(option);                         // 未选中 → 追加一行（手动写的内容原样保留）
+    }
+    ta.value = lines.join('\n').replace(/^\n+/, '');
+    $('flowMode').value = ta.value.trim() ? 'team' : 'ideas';
+    paintFlow(); saveFlow();
+  }
   function paintFlow() {
     var action = $('flowMode').value;
     $('flowSend').textContent = flowLabels[action];
@@ -205,15 +223,12 @@ function initTaskFlow(getModel, toast, clipboard, openModelModal) {
     renderFlowHistory();
     $('flowOptions').replaceChildren();
     flowOptions.forEach(function (option) {
+      var picked = flowPicked(option);
       var btn = document.createElement('button');
-      btn.className = 'btn ghost option'; btn.textContent = option;
-      btn.title = '用这个方案';
-      btn.setAttribute('aria-pressed', String($('flowChoice').value === option));
-      btn.onclick = function () {
-        $('flowChoice').value = option;
-        $('flowMode').value = 'team';
-        paintFlow(); saveFlow();
-      };
+      btn.className = 'btn ghost option'; btn.textContent = (picked ? '✓ ' : '') + option;
+      btn.title = picked ? '再点一下，从方案里去掉这条' : '点一下，把这条加进方案（可多选）';
+      btn.setAttribute('aria-pressed', String(picked));
+      btn.onclick = function () { toggleOption(option); };
       $('flowOptions').appendChild(btn);
     });
   }
