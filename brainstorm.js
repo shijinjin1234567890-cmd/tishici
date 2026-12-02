@@ -200,7 +200,8 @@
 
   // 从粘贴的一整段文字里提取真正的 API Key（记事本复制常带上「XX的API：」之类前缀，剥掉只留 Key）
   function extractKey(text) {
-    var t = String(text || '').trim();
+    // 先去掉首尾的各种空白：半角/全角空格、换行、零宽字符（复制时最容易混入这些）
+    var t = String(text || '').replace(/^[\s​‌‍⁠﻿\u200b-\u200f\ufeff]+|[\s​‌‍⁠﻿\u200b-\u200f\ufeff]+$/g, '');
     if (!t) return t;
     // 本身就是干净的 Key（纯字母数字点线、无空格无中文）→ 原样用
     if (/^[A-Za-z0-9._\-]{10,}$/.test(t)) return t;
@@ -3197,14 +3198,14 @@
   // 阻止浏览器密码管理器把 Key 框当登录密码：默认 readonly，点进去才允许编辑
   $('key').addEventListener('focus', function () { this.removeAttribute('readonly'); });
   $('key').addEventListener('blur', function () { this.setAttribute('readonly', 'readonly'); });
-  // 粘贴时自动剥掉「XX的API：」之类的说明前缀，只留 Key 本体
+  // 粘贴时自动剥掉「XX的API：」之类的说明前缀和首尾空格，只留干净的 Key 本体
   $('key').addEventListener('paste', function (e) {
-    var raw = ((e.clipboardData || window.clipboardData).getData('text') || '').trim();
+    var raw = (e.clipboardData || window.clipboardData).getData('text') || '';
     var k = extractKey(raw);
     if (k && k !== raw) {
       e.preventDefault();
       this.value = k;
-      toast('已自动忽略前面的说明文字，只保留 Key');
+      toast('已自动忽略说明文字和空格，只保留 Key');
     }
   });
   $('mCancel').addEventListener('click', function () { $('modelMask').classList.remove('on'); });
