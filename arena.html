@@ -2792,7 +2792,11 @@
     var list = [];
     // 首页主力模型 + 备用模型也进候选（同一个 Key），不用为了分工专门去栏里配
     if (cfg && cfg.apiKey && cfg.baseURL && cfg.model) {
-      [cfg.model].concat(cfg.alts || []).forEach(function (m) {
+      // 首页这家服务商的全部型号都列出来：和首页主力模型同一个 Key，直接能调
+      var homeProv = provOf(cfg.provider);
+      var homeAll = [cfg.model].concat(cfg.alts || []);
+      (homeProv.models || []).forEach(function (m) { if (homeAll.indexOf(m) < 0) homeAll.push(m); });
+      homeAll.forEach(function (m) {
         var key = cfg.baseURL.replace(/\/+$/, '') + '|' + m;
         if (!m || seen.has(key)) return;
         seen.add(key);
