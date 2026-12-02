@@ -180,7 +180,8 @@
   .lmodel{flex:1;min-width:0;border:none;outline:none;background:transparent;font-size:12.5px;
           font-weight:600;letter-spacing:-.01em;padding:2px 0}
   .lmodel:focus{color:var(--accent)}
-  /* 模型名下拉面板：点 ▾ 或聚焦输入框，无条件列出这家全部型号 */
+  .lmodel[readonly]{color:var(--text)}  /* 只读选择框保持正常文字色，别发灰 */
+  /* 模型名下拉面板：点 ▾ 或点框，无条件列出这家全部型号 */
   .lmwrap{position:relative;flex:1;min-width:0;display:flex}
   .lmodels{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:60;
            background:var(--card);border:1px solid var(--line);border-radius:8px;
@@ -190,6 +191,7 @@
          font-size:12px;font-weight:500;color:var(--text);padding:6px 8px;border-radius:5px;
          white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .lmopt:hover{background:var(--accent-soft);color:var(--accent)}
+  .lmopt.on{background:var(--accent-soft);color:var(--accent);font-weight:650}
   .lpick{width:18px;height:18px;flex:none;border:none;background:transparent;color:var(--dim);
          font-size:10px;line-height:1;cursor:pointer;border-radius:4px;display:flex;align-items:center;justify-content:center;
          opacity:.75}
@@ -1467,10 +1469,11 @@
         '<div class="lhead">' +
           '<span class="lnum">' + (i + 1) + '</span>' +
           '<span class="lmwrap">' +
-            '<input class="lmodel" spellcheck="false" value="' + esc(p.model) + '" placeholder="' + esc(ph) + '">' +
+            '<input class="lmodel" spellcheck="false" value="' + esc(p.model) + '" placeholder="' + esc(ph) + '"' +
+              (prov.models.length ? ' readonly' : '') + '>' +
             '<div class="lmodels" hidden></div>' +
           '</span>' +
-          '<button class="lpick" data-pick title="列出这家全部型号（也能直接手打）"' + (prov.models.length ? '' : ' hidden') + '>&#9662;</button>' +
+          '<button class="lpick" data-pick title="列出这家全部型号"' + (prov.models.length ? '' : ' hidden') + '>&#9662;</button>' +
           '<button class="lcfg-btn" data-cfg title="服务商 / Key / 接口地址">&#9881;</button>' +
           '<span class="lstat" data-stat>待跑</span>' +
         '</div>' +
@@ -1535,19 +1538,24 @@
     var modelBox = lane.querySelector('.lmodels');
     var pickBtn = lane.querySelector('[data-pick]');
 
-    // 模型名：点 ▾ 或聚焦输入框，就无条件列出这家全部型号；也能直接手打任意名
+    // 模型名：有候选型号就「只能点选」，点 ▾ 或点框列出全部；没候选（火山/自定义）才允许手打
     function paintModels() {
       var pv = provOf(p.provider);
+      var has = pv.models.length > 0;
       var items = pv.models.map(function (m) {
-        return '<button type="button" class="lmopt" data-m="' + esc(m) + '">' + esc(m) + '</button>';
+        return '<button type="button" class="lmopt' + (m === players[i].model ? ' on' : '') +
+          '" data-m="' + esc(m) + '">' + esc(m) + '</button>';
       }).join('');
       modelBox.innerHTML = items;
-      pickBtn.hidden = !pv.models.length;
-      modelIn.placeholder = pv.models.length ? '选一个，或手打' : '填模型名';
+      pickBtn.hidden = !has;
+      modelIn.readOnly = has;                       // 有候选：只选不手打
+      modelIn.style.cursor = has ? 'pointer' : 'text';
+      modelIn.placeholder = has ? '点一下选模型' : '填模型名';
     }
 
     function openModels() {
       if (!provOf(p.provider).models.length) return;
+      paintModels();                               // 每次展开重画，勾出当前选中项
       modelBox.hidden = false;
     }
     function closeModels() {
@@ -1558,13 +1566,11 @@
       e.stopPropagation();
       if (!modelBox.hidden) { closeModels(); return; }
       openModels();
-      modelIn.focus();
     });
 
-    modelIn.addEventListener('focus', openModels);
     modelIn.addEventListener('click', function (e) { e.stopPropagation(); openModels(); });
 
-    // 点某个型号 → 填进去
+    // 点某个型号 → 选中
     modelBox.addEventListener('click', function (e) {
       var b = e.target.closest('.lmopt');
       if (!b) return;
@@ -1572,7 +1578,14 @@
       players[i].model = modelIn.value;
       savePlayers();
       closeModels();
-      modelIn.focus();
+    });
+
+    // 没候选（火山/自定义）时手打：同步保存
+    modelIn.addEventListener('input', function () {
+      if (!modelIn.readOnly) {
+        players[i].model = this.value.trim();
+        savePlayers();
+      }
     });
 
     // 点页面别处 → 收起
@@ -1710,6 +1723,7 @@
       }, 400);
     });
 
+    paintModels();
     paintHint();
   }
 
