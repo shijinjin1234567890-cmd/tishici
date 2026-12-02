@@ -2826,6 +2826,20 @@
     }, { index: 0, score: -1 }).index;
   }
 
+  // 规划（拆任务）用「综合最强」的模型：把各能力维度综合打分，不看便宜、不看速度。
+  // 总指挥的方向感比省钱重要，拆错一步，后面所有执行 AI 跟着跑偏。
+  function chooseBestPlanner(models) {
+    var DIMS = ['code', 'copy', 'cn', 'long', 'struct', 'reason'];
+    return models.reduce(function (best, model, index) {
+      var p = model.profile || {};
+      var sum = 0;
+      DIMS.forEach(function (d) { sum += (p[d] ?? .5); });
+      // 长文、结构化、推理这三项对「拆任务」最关键，加权更重
+      var score = sum + (p.struct ?? .5) * 1.2 + (p.reason ?? .5) * 1.2 + (p.long ?? .5) * 0.6;
+      return score > best.score ? { index: index, score: score } : best;
+    }, { index: 0, score: -1 }).index;
+  }
+
   function teamRequest(model, system, input, limit, temperature) {
     return stream(model.target, model.target.model, [
       { role: 'system', content: system }, { role: 'user', content: input }
@@ -2895,7 +2909,9 @@
     var models = teamModels();
     if (!models.length) return toast('先为至少一栏配置可用模型');
     var extra = inFlow ? '' : $('extra').value.trim();
-    var planner = chooseTeamModel(models, 'struct', false);
+    // 规划（拆任务）是整个分工的「总指挥」，方向一偏后面全跑偏，
+    // 所以用「综合最强」的模型，不看便宜；执行和整合再按各自维度挑。
+    var planner = chooseBestPlanner(models);
     team = { inFlow: inFlow, models: models, idea: idea, extra: extra, steps: [], result: '',
       status: models[planner].name + '正在拆分任务…' };
     $('teamWrap').hidden = false;
