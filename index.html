@@ -390,9 +390,13 @@
 <main>
   <section id="conversation" aria-labelledby="taskTitle">
     <h1 id="taskTitle">做任务</h1>
-    <fieldset id="flowFields">
+    <fieldset id="flowFields" style="position:relative">
       <label for="flowTask">你想完成什么？</label>
       <textarea id="flowTask" rows="3" placeholder="比如：做一份 60 分钟的班会方案，预算 200 元"></textarea>
+      <button class="mic" id="micTask" type="button" aria-label="语音输入" title="不想打字？点一下开始说，再点一下结束">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg>
+      </button>
+      <span class="micinfo" id="micTaskInfo" hidden></span>
       <div id="flowOptions" aria-label="点选一个方案"></div>
       <label for="flowChoice">你的方案（选填）</label>
       <textarea id="flowChoice" rows="2" placeholder="有想法就直接写；也可以点下方「给我几个点子」"></textarea>
@@ -3181,6 +3185,7 @@
   // 语音输入
   $('micDraft').addEventListener('click', function () { micToggle(this, $('micDraftInfo'), $('draft')); });
   $('micGen').addEventListener('click', function () { micToggle(this, $('micGenInfo'), $('gDraft')); });
+  $('micTask').addEventListener('click', function () { micToggle(this, $('micTaskInfo'), $('flowTask')); });
   $('gPlatform').addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('.gchip') : null;
     if (!b) return;
