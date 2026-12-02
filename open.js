@@ -115,6 +115,41 @@ function showError(err) {
   if (file && fs.existsSync(file)) launch(pathToFileURL(file).href);
 }
 
+// 首次启动在桌面放一个带图标的快捷方式（分享包 double click launch.vbs 也会走到这里）。
+// .lnk 是 Windows 专有格式，Node 写不了，借一条临时 VBS 建；中文名必须存 UTF-16LE，否则乱码。
+// 已经存在就跳过，所以只在第一次启动时生效。
+function ensureShortcut() {
+  if (process.platform !== 'win32') return;
+  if (process.env.PO_NO_LAUNCH === '1') return;   // 自动化测试别动真桌面
+  let vbs = '';
+  const cleanup = () => { try { if (vbs) fs.unlinkSync(vbs); } catch (e) { /* ignore */ } };
+  try {
+    vbs = path.join(os.tmpdir(), 'pfa-shortcut-' + process.pid + '.vbs');
+    const body = [
+      'Option Explicit',
+      'Dim shell, fso, base, lnkPath, sc',
+      'base = "' + BASE + '"',
+      'Set shell = CreateObject("WScript.Shell")',
+      'Set fso = CreateObject("Scripting.FileSystemObject")',
+      'lnkPath = shell.SpecialFolders("Desktop") & "\\提示词急救站.lnk"',
+      'If fso.FileExists(lnkPath) Then WScript.Quit 0',
+      'Set sc = shell.CreateShortcut(lnkPath)',
+      'sc.TargetPath = base & "\\launch.vbs"',
+      'sc.WorkingDirectory = base',
+      'sc.IconLocation = base & "\\icon.ico,0"',
+      'sc.Description = "提示词急救站"',
+      'sc.Save'
+    ].join('\r\n');
+    // 加 BOM：VBScript 引擎靠它认出这是 Unicode，少了会当 ANSI 读、中文全乱
+    fs.writeFileSync(vbs, '\uFEFF' + body, 'utf16le');
+    const child = spawn('cscript', ['//nologo', vbs], { stdio: 'ignore' });
+    child.on('exit', (code) => { log('desktop shortcut exit=' + code); cleanup(); });
+    child.on('error', (e) => { log('desktop shortcut failed: ' + e.message); cleanup(); });
+  } catch (e) { log('desktop shortcut failed: ' + e.message); cleanup(); }
+}
+
+ensureShortcut();
+
 probe((state) => {
   if (state === 'ours') {
     log('server already running');
