@@ -745,6 +745,15 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // 托盘「退出」用：回完响应就优雅关掉自己。server 绑在 127.0.0.1，只有本机能调到，
+  // 外部够不着。托盘 spawn 时带 PO_IDLE_MS=0，托盘活着期间不自退，退出全靠这里收尾。
+  if (pathname === '/api/tray-quit') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end('{"ok":true}');
+    setTimeout(() => { try { server.close(); } catch (e) { /* ignore */ } process.exit(0); }, 120);
+    return;
+  }
+
   if (pathname === '/api/chat') {
     if (req.method !== 'POST') return sendJson(res, 405, { error: '只支持 POST' });
     return handleChat(req, res);
