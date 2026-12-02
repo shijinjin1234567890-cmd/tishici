@@ -544,7 +544,7 @@
       </details>
       <div class="field">
         <label>选服务商</label>
-        <div class="hint" style="margin-bottom:2px">配过的服务商标「✓ 已接入」，各自记住自己的 Key，<b>不会互相顶掉</b>，想用哪家切到哪家。<b>新填 Key 要先点「测试连接」，通过了才能保存</b>（已接入的 Key 留空沿用就不用重测）。</div>
+        <div class="hint" style="margin-bottom:2px">配过的服务商标「✓ 已接入」，各自记住自己的 Key，<b>不会互相顶掉</b>，想用哪家切到哪家。新填 Key 点右下角「<b>测试并保存</b>」——会先测连接，通过才存；已接入的 Key 留空就不用重测。</div>
         <select id="prov"></select>
       </div>
       <div id="provNote" class="note free"></div>
@@ -582,10 +582,9 @@
       </div>
       <button class="link" id="mImport" style="align-self:flex-start;text-decoration:underline;text-underline-offset:3px">换过地址？一键把旧版存的 Key 和历史搬过来</button>
       <div class="mfoot">
-        <button class="btn ghost" id="mTest">测试连接</button>
         <span class="spacer" style="flex:1"></span>
         <button class="btn ghost" id="mCancel">取消</button>
-        <button class="btn primary" id="mSave">保存</button>
+        <button class="btn primary" id="mSave">测试并保存</button>
       </div>
     </div>
   </div>
@@ -1004,16 +1003,18 @@
     return (v && v.apiKey) ? v : null;
   }
 
-  /* ---------- 保存闸门：新填的 Key 必须「测试连接」通过才能保存 ---------- */
+  /* ---------- 合并按钮：一个按钮既是「测试」也是「保存」 ---------- */
   var lastTest = null;  // { key, base, model, ok }
-  function updateSaveGate() {
+  // 按钮文案随表单状态切换：填了 Key = 「测试并保存」，Key 留空（沿用已存）= 「保存」
+  function updateSaveBtn() {
     var f;
     try { f = readForm(); } catch (e) { return; }
-    // Key 留空 = 沿用已存的那个（不是新配置），放行
-    if (!f.key) { $('mSave').disabled = false; return; }
-    var pass = !!(lastTest && lastTest.ok &&
+    $('mSave').textContent = f.key ? '测试并保存' : '保存';
+  }
+  // 这次填的 Key 是否已测过且表单没动过 → 是就不用重复测试，直接存
+  function testFresh(f) {
+    return !!(lastTest && lastTest.ok &&
       lastTest.key === f.key && lastTest.base === f.base && lastTest.model === f.model);
-    $('mSave').disabled = !pass;
   }
 
   function discoverFromFull() {
@@ -1366,7 +1367,7 @@
     }
     $('modelMask').classList.add('on');
     paintAsrField();
-    updateSaveGate();
+    updateSaveBtn();
     setTimeout(function () { $('key').focus(); }, 60);
   }
 
@@ -1487,15 +1488,36 @@
     };
   }
 
-  function testConnection() {
-    var f = readForm();
-    if (!f.key) return toast('先填 API Key');
-    if (looksMasked(f.key)) return toast('这串是打码后的显示值，不是完整 Key，重新建一个再复制');
+  // 真正写入保存：state.model + 多家 Key 注册表 + 关弹窗
+  function doSave(f, key) {
+    var p = f.p, base = f.base, model = f.model;
+    state.model = {
+      baseURL: base, apiKey: key, model: model,
+      label: p.name.split('—')[0].trim(), provider: p.id,
+      alts: f.alts.filter(function (x) { return x !== model; }).slice(0, 3)
+    };
+    try { localStorage.setItem(LS_MODEL, JSON.stringify(state.model)); } catch (e) { /* ignore */ }
+    // 同时记进「多家 Key 注册表」，这样这家就一直是「已接入」状态，下次选它自动带出
+    var reg = readKeys();
+    reg[p.id] = {
+      baseURL: base, apiKey: key, model: model,
+      label: p.name.split('—')[0].trim(),
+      alts: f.alts.filter(function (x) { return x !== model; }).slice(0, 3)
+    };
+    writeKeys(reg);
+    $('modelMask').classList.remove('on');
+    paintModelPill();
+    toast('已保存，' + p.name.split('—')[0].trim() + ' 标记为已接入');
+    // 换了 Key 就顺手把余额查了，缓存里的旧数不能用
+    if (quotaProv()) setTimeout(function () { loadQuota(true); }, 120);
+  }
+
+  // 先测试，通过就自动保存；失败留在弹窗里显示原因
+  function testThenSave(f) {
     if (!f.model) return toast('先填模型名');
     if (!f.base) return toast('先填接口地址');
 
-    var btn = $('mTest');
-    var old = btn.textContent;
+    var btn = $('mSave');
     btn.disabled = true;
     btn.textContent = '测试中…';
 
@@ -1519,29 +1541,28 @@
           var j = JSON.parse(t);
           said = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
         } catch (e) { /* ignore */ }
+        lastTest = { key: f.key, base: f.base, model: f.model, ok: true };
         var k = $('keyHint');
         if (k) {
-          k.innerHTML = '<b style="color:#0a7d4f">✓ 连接正常，可以点保存了</b>' +
+          k.innerHTML = '<b style="color:#0a7d4f">✓ 连接正常，已自动保存</b>' +
             (said ? '<br>模型回了：' + esc(String(said).slice(0, 40)) : '');
         }
-        lastTest = { key: f.key, base: f.base, model: f.model, ok: true };
-        updateSaveGate();
-        toast('连接正常');
+        // 测试通过 → 自动保存、关弹窗
+        doSave(f, f.key);
       });
     }).catch(function (e) {
       lastTest = { key: f.key, base: f.base, model: f.model, ok: false };
-      updateSaveGate();
       var k = $('keyHint');
-      if (k) k.innerHTML = '<b style="color:#c02b2b">✗ 失败了</b><br>' + esc(e.message).replace(/\n/g, '<br>');
-      toast('连接失败，看 Key 下面那行说明');
+      if (k) k.innerHTML = '<b style="color:#c02b2b">✗ 连接失败，没有保存</b><br>' + esc(e.message).replace(/\n/g, '<br>');
+      toast('连接失败，没有保存——看 Key 下面那行原因');
     }).then(function () {
       btn.disabled = false;
-      btn.textContent = old;
+      updateSaveBtn();
     });
   }
 
+  // 合并按钮入口：一个按钮搞定测试+保存
   function saveModel() {
-    if ($('mSave').disabled) return toast('新填的 Key 要先点「测试连接」，通过了才能保存');
     var f = readForm();
     var p = f.p, key = f.key, base = f.base, model = f.model;
     var legacy = state.legacy;
@@ -1554,7 +1575,7 @@
       toast('已沿用完整版里的模型');
       return;
     }
-    // 这家已接入、Key 留空 → 沿用已存的 Key（注册表优先，其次当前 state.model 这家），不强制重填
+    // Key 留空 → 沿用这家已存的 Key（注册表优先，其次当前 state.model 这家），直接保存
     if (!key) {
       var prev = savedKeyFor(p.id);
       if (!prev && state.model && state.model.provider === p.id && state.model.apiKey) {
@@ -1562,7 +1583,8 @@
       }
       if (prev && prev.apiKey) {
         key = prev.apiKey;
-        base = base || prev.baseURL || p.base;
+        f.key = key;
+        f.base = base = base || prev.baseURL || p.base;
       } else {
         return toast('请先填 API Key');
       }
@@ -1575,25 +1597,10 @@
     if (!model) return toast('请填模型名');
     if (!base) return toast('请填接口地址');
 
-    state.model = {
-      baseURL: base, apiKey: key, model: model,
-      label: p.name.split('—')[0].trim(), provider: p.id,
-      alts: f.alts.filter(function (x) { return x !== model; }).slice(0, 3)
-    };
-    try { localStorage.setItem(LS_MODEL, JSON.stringify(state.model)); } catch (e) { /* ignore */ }
-    // 同时记进「多家 Key 注册表」，这样这家就一直是「已接入」状态，下次选它自动带出
-    var reg = readKeys();
-    reg[p.id] = {
-      baseURL: base, apiKey: key, model: model,
-      label: p.name.split('—')[0].trim(),
-      alts: f.alts.filter(function (x) { return x !== model; }).slice(0, 3)
-    };
-    writeKeys(reg);
-    $('modelMask').classList.remove('on');
-    paintModelPill();
-    toast('已保存，' + p.name.split('—')[0].trim() + ' 标记为已接入');
-    // 换了 Key 就顺手把余额查了，缓存里的旧数不能用
-    if (quotaProv()) setTimeout(function () { loadQuota(true); }, 120);
+    // 这次填的 Key 刚才已测通过、表单没动过 → 不重复测试，直接存
+    if (testFresh(f)) { doSave(f, key); return; }
+    // 没测过或改动过 → 先测试，通过了自动存
+    testThenSave(f);
   }
 
   /* ---------- prompt building ---------- */
@@ -3409,7 +3416,7 @@
     $('mdl').value = '';                 // 先清掉旧家模型名，让 syncProviderFields 回填这家已存的或默认
     if ($('alt')) $('alt').value = '';
     syncProviderFields();               // 若这家已接入，会自动带出模型/备用，Key 提示"已接入"
-    updateSaveGate();
+    updateSaveBtn();
   });
   // 模型名：有候选就点选下拉，点框展开全部型号
   $('mdl').addEventListener('click', function (e) {
@@ -3432,11 +3439,10 @@
   });
   $('mCancel').addEventListener('click', function () { $('modelMask').classList.remove('on'); });
   $('mSave').addEventListener('click', saveModel);
-  $('mTest').addEventListener('click', testConnection);
-  // 动了 Key / 模型名 / 接口地址，测试结果作废，得重新测才能保存
-  $('key').addEventListener('input', updateSaveGate);
-  $('mdl').addEventListener('input', updateSaveGate);
-  $('base').addEventListener('input', updateSaveGate);
+  // 动了 Key / 模型名 / 接口地址，按钮文案跟着变（填了 Key 就要"测试并保存"）
+  $('key').addEventListener('input', updateSaveBtn);
+  $('mdl').addEventListener('input', updateSaveBtn);
+  $('base').addEventListener('input', updateSaveBtn);
   // 粘贴时自动剥掉「XX的API：」之类的说明前缀和首尾空格，只留干净的 Key 本体
   $('key').addEventListener('paste', function (e) {
     var raw = (e.clipboardData || window.clipboardData).getData('text') || '';
