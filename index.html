@@ -537,18 +537,19 @@
       <div id="provNote" class="note free"></div>
       <div class="field">
         <label>API Key</label>
-        <input id="key" type="password" placeholder="sk-..." autocomplete="off">
+        <input id="key" type="password" placeholder="sk-..." autocomplete="new-password">
         <div class="hint" id="keyHint"></div>
       </div>
       <div class="field">
         <label>模型名</label>
-        <input id="mdl" list="mdlList" placeholder="deepseek-flash" autocomplete="off">
+        <select id="mdl" autocomplete="off"></select>
+        <input id="mdlFree" list="mdlList" placeholder="deepseek-flash" autocomplete="off" hidden>
         <datalist id="mdlList"></datalist>
-        <div class="hint" id="mdlHint">一般不用改。点输入框能挑型号，填错了会报「model not found」。</div>
+        <div class="hint" id="mdlHint">一般不用改。填错了会报「model not found」。</div>
       </div>
       <div class="field">
         <label>备用模型 <span style="font-weight:400;color:var(--dim)">（选填）</span></label>
-        <input id="alt" placeholder="deepseek-reasoner">
+        <input id="alt" placeholder="deepseek-reasoner" autocomplete="off">
         <div class="hint">上面那个连不上、或者答得不成样子，就按顺序换这里的。用同一个 Key，只换模型名；多个用逗号隔开。留空就只试一个。</div>
       </div>
       <div class="field" id="baseField" hidden>
@@ -1305,7 +1306,7 @@
     syncProviderFields();
     // 已经配过就回填他自己的型号，别一开弹窗就被默认值冲掉
     if (state.model && state.model.model && state.model.provider === sel.value) {
-      $('mdl').value = state.model.model;
+      setMdlValue(state.model.model);
     }
     $('alt').value = (state.model && state.model.provider === sel.value && state.model.alts)
       ? state.model.alts.join(', ') : '';
@@ -1324,14 +1325,39 @@
     setTimeout(function () { $('key').focus(); }, 60);
   }
 
+  // 回填型号：下拉框里没有这个值就补一个选项（比如用户以前手填的 deepseek-chat），不能丢
+  function setMdlValue(v) {
+    if ($('mdl').hidden) { $('mdlFree').value = v; return; }
+    var sel = $('mdl');
+    if (v && ![].some.call(sel.options, function (o) { return o.value === v; })) {
+      sel.insertAdjacentHTML('afterbegin', '<option value="' + esc(v) + '">' + esc(v) + '（当前）</option>');
+    }
+    sel.value = v;
+  }
+
+  // 当前实际选中的型号：有候选看下拉框，没候选看手填框
+  function mdlValue() {
+    return ($('mdl').hidden ? $('mdlFree').value : $('mdl').value).trim();
+  }
+
+  // 有候选型号就用真下拉框（新手直接点选）；没有候选（火山/自定义）退回手填输入框
   function syncProviderFields() {
     var p = PROVIDERS.filter(function (x) { return x.id === $('prov').value; })[0];
     if (!p) return;
     $('baseField').hidden = p.id !== 'custom';
     if (p.id !== 'custom') $('base').value = p.base;
-    $('mdl').value = p.model;
-    $('mdl').placeholder = p.model || 'model-name';
-    $('mdlList').innerHTML = (p.models || []).map(function (m) {
+    var cands = p.models || [];
+    var hasCand = cands.length > 0;
+    $('mdl').hidden = !hasCand;        // 下拉框
+    $('mdlFree').hidden = hasCand;     // 手填框
+    if (hasCand) {
+      $('mdl').innerHTML = cands.map(function (m) {
+        return '<option value="' + esc(m) + '">' + esc(m) + '</option>';
+      }).join('');
+    }
+    $('mdlFree').value = p.model || '';
+    $('mdlFree').placeholder = p.model || 'model-name';
+    $('mdlList').innerHTML = cands.map(function (m) {
       return '<option value="' + esc(m) + '"></option>';
     }).join('');
     $('mdlHint').textContent = p.modelsTip || '一般不用改。填错了会报「model not found」。';
@@ -1365,7 +1391,7 @@
       p: p,
       key: cleanKey($('key').value),
       base: $('base').value.trim().replace(/\/+$/, '') || (p && p.base) || '',
-      model: $('mdl').value.trim(),
+      model: mdlValue(),
       alts: ($('alt') ? $('alt').value : '').split(/[,，、\s]+/).filter(function (x) { return !!x; })
     };
   }
