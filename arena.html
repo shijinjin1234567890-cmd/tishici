@@ -653,6 +653,17 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+
+  // 从粘贴的一整段文字里提取真正的 API Key（记事本复制常带上「XX的API：」之类前缀，剥掉只留 Key）
+  function extractKey(text) {
+    var t = String(text || '').trim();
+    if (!t) return t;
+    // 本身就是干净的 Key（纯字母数字点线、无空格无中文）→ 原样用
+    if (/^[A-Za-z0-9._\-]{10,}$/.test(t)) return t;
+    // 常见 Key 特征：sk-/pk- 开头、火山 AKLT、JWT 风格、智谱「ID.密钥」
+    var m = t.match(/sk-[A-Za-z0-9]{8,}|pk-[A-Za-z0-9]{8,}|AKLT[A-Za-z0-9]{6,}|eyJ[A-Za-z0-9_\-]{10,}|[A-Za-z0-9]{10,}\.[A-Za-z0-9]{10,}/);
+    return m ? m[0] : t;
+  }
   function toast(msg) {
     var t = $('toast');
     t.textContent = msg;
@@ -1662,6 +1673,17 @@
     keyIn.addEventListener('input', function () {
       players[i].apiKey = this.value.trim();
       savePlayers();
+    });
+    // 粘贴时自动剥掉「XX的API：」之类的说明前缀，只留 Key 本体
+    keyIn.addEventListener('paste', function (e) {
+      var raw = ((e.clipboardData || window.clipboardData).getData('text') || '').trim();
+      var k = extractKey(raw);
+      if (k && k !== raw) {
+        e.preventDefault();
+        this.value = k;
+        this.dispatchEvent(new Event('input', { bubbles: true }));
+        toast('已自动忽略前面的说明文字，只保留 Key');
+      }
     });
     baseIn.addEventListener('input', function () {
       players[i].baseURL = this.value.trim();

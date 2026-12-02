@@ -197,6 +197,17 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+
+  // 从粘贴的一整段文字里提取真正的 API Key（记事本复制常带上「XX的API：」之类前缀，剥掉只留 Key）
+  function extractKey(text) {
+    var t = String(text || '').trim();
+    if (!t) return t;
+    // 本身就是干净的 Key（纯字母数字点线、无空格无中文）→ 原样用
+    if (/^[A-Za-z0-9._\-]{10,}$/.test(t)) return t;
+    // 常见 Key 特征：sk-/pk- 开头、火山 AKLT、JWT 风格、智谱「ID.密钥」
+    var m = t.match(/sk-[A-Za-z0-9]{8,}|pk-[A-Za-z0-9]{8,}|AKLT[A-Za-z0-9]{6,}|eyJ[A-Za-z0-9_\-]{10,}|[A-Za-z0-9]{10,}\.[A-Za-z0-9]{10,}/);
+    return m ? m[0] : t;
+  }
   function clipboard(text) {
     if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
     return new Promise(function (resolve, reject) {
@@ -3186,6 +3197,16 @@
   // 阻止浏览器密码管理器把 Key 框当登录密码：默认 readonly，点进去才允许编辑
   $('key').addEventListener('focus', function () { this.removeAttribute('readonly'); });
   $('key').addEventListener('blur', function () { this.setAttribute('readonly', 'readonly'); });
+  // 粘贴时自动剥掉「XX的API：」之类的说明前缀，只留 Key 本体
+  $('key').addEventListener('paste', function (e) {
+    var raw = ((e.clipboardData || window.clipboardData).getData('text') || '').trim();
+    var k = extractKey(raw);
+    if (k && k !== raw) {
+      e.preventDefault();
+      this.value = k;
+      toast('已自动忽略前面的说明文字，只保留 Key');
+    }
+  });
   $('mCancel').addEventListener('click', function () { $('modelMask').classList.remove('on'); });
   $('mSave').addEventListener('click', saveModel);
   $('mTest').addEventListener('click', testConnection);
