@@ -90,6 +90,14 @@
       {
         "from": "icon.png",
         "to": "app-server/icon.png"
+      },
+      {
+        "from": "desktop/tray-icon.ico",
+        "to": "tray-icon.ico"
+      },
+      {
+        "from": "desktop/tray-icon.png",
+        "to": "tray-icon.png"
       }
     ],
     "win": {
