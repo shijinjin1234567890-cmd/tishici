@@ -130,10 +130,10 @@ function handleChat(req, res) {
     //    所以用 socket.setTimeout 的「空闲超时」——只要上游还在持续吐数据，计时就被重置；
     //    一旦卡住超过 90 秒（连接建立后却一个字都不来），才判它死了。
     if (p.stream) {
-      upstream.setTimeout(90000, () => upstream.destroy(new Error('流式请求空闲超时（90 秒没新数据）')));
+      upstream.setTimeout(90000, () => upstream.destroy(new Error('流式空闲超时（90 秒没新数据）')));
     } else {
       const hard = setTimeout(function () {
-        upstream.destroy(new Error('请求超时（30 秒没返回）'));
+        upstream.destroy(new Error('非流式超时（30 秒没返回）'));
         if (!res.headersSent) sendJson(res, 504, { error: '模型服务响应超时（30 秒）' });
       }, 30000);
       upstream.on('close', function () { clearTimeout(hard); });
