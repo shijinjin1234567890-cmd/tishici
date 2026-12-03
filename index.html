@@ -1590,8 +1590,11 @@
       }
     }
     if (looksMasked(key)) {
-      toast('这串中间有「...」，是打码后的样子，不是完整 Key');
+      var k = $('keyHint');
+      if (k) k.innerHTML = '<b style="color:#c02b2b">✗ 这串是打码/回填的假 Key，不是完整的</b><br>' +
+        '中间带「...」或「…」的是平台打码值，粘了必然连不上。请回到服务商后台<b>重新复制完整 Key</b>，回到这里清空再粘贴。';
       $('key').focus();
+      $('key').select();
       return;
     }
     if (!model) return toast('请填模型名');
@@ -3441,6 +3444,17 @@
   $('mSave').addEventListener('click', saveModel);
   // 动了 Key / 模型名 / 接口地址，按钮文案跟着变（填了 Key 就要"测试并保存"）
   $('key').addEventListener('input', updateSaveBtn);
+  // 聚焦时若框里是密码管理器回填的遮罩值（一堆圆点/打码），清空并提示重粘真 Key
+  $('key').addEventListener('focus', function () {
+    var v = this.value || '';
+    if (v && (looksMasked(v) || /^[•●\u2022]+$/.test(v))) {
+      this.value = '';
+      var k = $('keyHint');
+      if (k) k.innerHTML = '<b style="color:#c02b2b">✗ 检测到浏览器自动回填的假 Key，已清空</b><br>' +
+        '请回到服务商后台复制<b>完整 Key</b>（不是列表里那种打码的），回到这里粘贴。';
+      updateSaveBtn();
+    }
+  });
   $('mdl').addEventListener('input', updateSaveBtn);
   $('base').addEventListener('input', updateSaveBtn);
   // 粘贴时自动剥掉「XX的API：」之类的说明前缀和首尾空格，只留干净的 Key 本体
