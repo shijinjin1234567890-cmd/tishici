@@ -30,3 +30,6 @@ preview-*.png
 # 验收脚本的运行时产物（浏览器 profile、日志、截图）
 tests/.work/
 tests/legacy/.work/
+dist-desktop/
+build-resources/icon.ico
+build-resources/icon.png

@@ -14,11 +14,114 @@
   "engines": {
     "node": ">=18"
   },
+  "main": "desktop/main.js",
   "scripts": {
     "start": "node open.js",
     "serve": "node server.js",
-    "test": "node tests/run.js"
+    "test": "node tests/run.js",
+    "desktop": "electron .",
+    "dist": "electron-builder"
   },
-  "dependencies": {},
-  "devDependencies": {}
+  "devDependencies": {
+    "electron": "^37.10.3",
+    "electron-builder": "^26.18.0",
+    "jimp": "^2.2.2"
+  },
+  "build": {
+    "appId": "com.promptfirstaid.app",
+    "productName": "提示词急救站",
+    "directories": {
+      "output": "dist-desktop",
+      "buildResources": "build-resources"
+    },
+    "files": [
+      "desktop/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "index.html",
+        "to": "app-server/index.html"
+      },
+      {
+        "from": "arena.html",
+        "to": "app-server/arena.html"
+      },
+      {
+        "from": "brainstorm.html",
+        "to": "app-server/brainstorm.html"
+      },
+      {
+        "from": "brainstorm.js",
+        "to": "app-server/brainstorm.js"
+      },
+      {
+        "from": "theme.css",
+        "to": "app-server/theme.css"
+      },
+      {
+        "from": "theme.js",
+        "to": "app-server/theme.js"
+      },
+      {
+        "from": "export.js",
+        "to": "app-server/export.js"
+      },
+      {
+        "from": "fallback.js",
+        "to": "app-server/fallback.js"
+      },
+      {
+        "from": "guard.js",
+        "to": "app-server/guard.js"
+      },
+      {
+        "from": "model-pool.js",
+        "to": "app-server/model-pool.js"
+      },
+      {
+        "from": "task-flow.js",
+        "to": "app-server/task-flow.js"
+      },
+      {
+        "from": "server.js",
+        "to": "app-server/server.js"
+      },
+      {
+        "from": "icon.png",
+        "to": "app-server/icon.png"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build-resources/icon.ico"
+    },
+    "portable": {
+      "artifactName": "提示词急救站-${version}-便携版.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "提示词急救站",
+      "artifactName": "提示词急救站-${version}-安装版.${ext}"
+    }
+  },
+  "allowScripts": {
+    "electron@37.10.3": true,
+    "electron-winstaller@5.4.0": true
+  }
 }
