@@ -374,6 +374,29 @@
   #teamWrap,.taskTools{border-top:1px solid var(--line);margin-top:18px;padding-top:10px}
   #teamWrap .teamsteps{padding-left:1.5em} #teamWrap li{margin:10px 0;overflow-wrap:anywhere}
   #teamWrap select{margin-left:6px} #teamBudget{margin-left:10px}
+  /* 分工执行视图：每个被派活的模型一栏，最后加一个「最终成品」栏 —— 视觉对齐竞技台 */
+  .teamlanes{display:grid;grid-template-columns:repeat(var(--tcols,2),minmax(0,1fr));gap:12px;align-items:stretch;margin-top:12px}
+  @media(max-width:900px){.teamlanes{grid-template-columns:1fr !important}}
+  .tlane{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;
+         display:flex;flex-direction:column;box-shadow:var(--shadow)}
+  .tlane.done{border-color:var(--accent);box-shadow:0 0 0 1.5px var(--accent),var(--shadow)}
+  .tlane.running{border-color:var(--accent)}
+  .tlane.final{border-color:color-mix(in srgb,var(--accent) 60%,var(--line))}
+  .thead{display:flex;align-items:center;gap:6px;padding:9px 11px;border-bottom:1px solid var(--line);background:var(--card2)}
+  .thead .tnum{font-size:11px;font-weight:700;color:var(--dim);width:14px;flex:none}
+  .thead .tmodel{flex:1;min-width:0;font-size:12.5px;font-weight:600;letter-spacing:-.01em;
+                 overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .thead .tmodel b{color:var(--accent)}
+  .thead .tstat{font-size:11px;color:var(--dim);white-space:nowrap;flex:none}
+  .thead .tstat.run{color:var(--accent)}
+  .thead .tstat.ok{color:var(--ok)}
+  .ttask{padding:8px 11px;font-size:12px;color:var(--dim);border-bottom:1px solid var(--line);background:var(--card2)}
+  .ttask b{color:var(--text);font-weight:600}
+  .tout{flex:1;min-height:180px;padding:12px;font-size:13px;line-height:1.72;white-space:pre-wrap;overflow-wrap:anywhere}
+  .tout.empty{color:var(--dim);font-style:italic}
+  .tfoot{display:flex;align-items:center;gap:6px;padding:7px 11px;border-top:1px solid var(--line);font-size:11.5px;color:var(--dim);flex-wrap:wrap}
+  .tbar{height:4px;background:var(--card2);border-radius:2px;overflow:hidden;margin:0}
+  .tbar i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
   .taskTools summary{display:list-item;cursor:pointer}
 </style>
 <link rel="stylesheet" href="/theme.css">
@@ -436,6 +459,7 @@
         </select>
         <button class="btn primary" id="flowSend">生成分工计划</button>
         <button class="btn ghost" id="ideasBtn">给我几个点子</button>
+        <button class="btn ghost" id="flowStop" type="button" hidden>停下</button>
       </div>
     </fieldset>
     <span class="tiny" id="flowStatus" role="status"></span>
@@ -443,6 +467,7 @@
       <div class="phead"><b id="teamTitle">分工完成</b><span id="teamBudget" class="tiny"></span></div>
       <p id="teamStatus" class="tiny" role="status"></p>
       <ol id="teamSteps" class="teamsteps" hidden></ol>
+      <div class="teamlanes" id="teamLanes" hidden></div>
       <div class="pfoot">
         <button class="btn primary sm" id="teamRun" type="button" hidden>开始执行</button>
         <button class="btn ghost sm" id="teamStop" type="button" hidden>停下</button>
