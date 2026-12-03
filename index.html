@@ -3455,7 +3455,21 @@
     }
   });
   $('mImport').addEventListener('click', function () {
-    location.href = OLD_APP + '/handoff?to=' + encodeURIComponent(location.origin);
+    var btn = this;
+    // 先探活再跳转：旧服务（3999）没开的话直接跳过去就是白屏报错页
+    toast('正在连接旧版服务…');
+    btn.disabled = true;
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 2500);
+    fetch(OLD_APP + '/', { mode: 'no-cors', signal: ctl.signal }).then(function () {
+      clearTimeout(timer);
+      btn.disabled = false;
+      location.href = OLD_APP + '/handoff?to=' + encodeURIComponent(location.origin);
+    }).catch(function () {
+      clearTimeout(timer);
+      btn.disabled = false;
+      toast('连不上旧版服务（127.0.0.1:3999）。先在旧地址把服务跑起来，再来点这个按钮');
+    });
   });
   $('modelMask').addEventListener('click', function (e) {
     if (e.target === $('modelMask')) $('modelMask').classList.remove('on');
