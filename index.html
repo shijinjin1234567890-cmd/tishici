@@ -197,7 +197,8 @@
   .field input:focus,.field select:focus{border-color:var(--accent)}
   /* 模型名：纯点选下拉，点框展开全部型号 */
   .mdlwrap{position:relative}
-  .mdlwrap #mdl{cursor:pointer}
+  .mdlwrap #mdl,.mdlwrap #alt{cursor:pointer}
+  .mdlopt.checked::before{content:"✓ ";font-weight:700}
   .mdlmenu{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:60;
            background:var(--card);border:1px solid var(--line);border-radius:9px;
            box-shadow:var(--shadow);padding:4px;max-height:260px;overflow:auto}
@@ -563,8 +564,11 @@
       </div>
       <div class="field">
         <label>备用模型 <span style="font-weight:400;color:var(--dim)">（选填）</span></label>
-        <input id="alt" placeholder="留空就只用一个模型" autocomplete="off">
-        <div class="hint">上面那个连不上、或者答得不成样子，就按顺序换这里的。用同一个 Key，只换模型名；多个用逗号隔开。留空就只试一个。</div>
+        <div class="mdlwrap">
+          <input id="alt" placeholder="留空就只用一个模型（点一下选）" autocomplete="off" readonly>
+          <div class="mdlmenu" id="altMenu" hidden></div>
+        </div>
+        <div class="hint" id="altHint">上面那个连不上、或者答得不成样子，就按顺序换这里的。用同一个 Key，只换模型名；点开勾选，可多选，留空就只试一个。</div>
       </div>
       <div class="field" id="baseField" hidden>
         <label>接口地址</label>
@@ -1408,6 +1412,38 @@
     $('mdlMenu').hidden = true;
   }
 
+  /* ---------- 备用模型：多选点选下拉（点开勾选，可多选，逗号隔开） ---------- */
+  // 当前已勾选的备用模型列表
+  function altList() {
+    return ($('alt').value || '').split(/[,，、\s]+/).filter(function (x) { return !!x; });
+  }
+  function paintAltMenu() {
+    var p = PROVIDERS.filter(function (x) { return x.id === $('prov').value; })[0];
+    if (!p) return;
+    var sel = altList();
+    $('altMenu').innerHTML = (p.models || []).map(function (m) {
+      var on = sel.indexOf(m) >= 0;
+      return '<button type="button" class="mdlopt' + (on ? ' on checked' : '') +
+        '" data-m="' + esc(m) + '">' + esc(m) + '</button>';
+    }).join('');
+  }
+  function openAltMenu() {
+    if (!currentMdlHasCand()) return;
+    paintAltMenu();
+    $('altMenu').hidden = false;
+  }
+  function closeAltMenu() {
+    $('altMenu').hidden = true;
+  }
+  function toggleAlt(m) {
+    var list = altList();
+    var i = list.indexOf(m);
+    if (i >= 0) list.splice(i, 1); else list.push(m);
+    $('alt').value = list.join(', ');
+    paintAltMenu();
+    updateSaveBtn();
+  }
+
   // 型号框统一：有候选就「纯点选」下拉，点开列全部；没候选（火山/自定义）才能手打
   function syncProviderFields() {
     var p = PROVIDERS.filter(function (x) { return x.id === $('prov').value; })[0];
@@ -1418,6 +1454,10 @@
     $('mdl').readOnly = hasCand;                       // 有候选：只选不手打
     $('mdl').style.cursor = hasCand ? 'pointer' : 'text';
     $('mdl').placeholder = hasCand ? '点一下选模型' : (p.model || 'model-name');
+    // 备用模型：有候选 → 点选（可多选）；没候选 → 手打逗号隔开
+    $('alt').readOnly = hasCand;
+    $('alt').style.cursor = hasCand ? 'pointer' : 'text';
+    $('alt').placeholder = hasCand ? '点一下勾选（可多选）' : '逗号隔开，留空只用一个';
 
     // 这家之前配过（注册表里有 Key，或当前 state.model 就是这家）→ 自动带出模型/备用
     var saved = savedKeyFor(p.id);
@@ -1430,6 +1470,7 @@
       $('key').value = '';
       $('key').placeholder = '已接入，留空沿用已存的 Key（要换就重填）';
       paintMdlMenu();
+      paintAltMenu();
       $('mdlHint').textContent = '这家已接入 ✓，模型可以换。' + (hasCand ? '' : '模型名照对方给的写。');
     } else {
       // 没配过：取这家默认模型
@@ -1437,6 +1478,7 @@
       if (!cur) $('mdl').value = p.model || '';
       $('key').placeholder = 'sk-...';
       paintMdlMenu();
+      paintAltMenu();
       $('mdlHint').textContent = hasCand
         ? (p.modelsTip || '点一下列出这家全部模型，选一个就行。')
         : '这家没有固定名单，模型名照对方给的写。';
@@ -3442,8 +3484,18 @@
     $('mdl').value = b.getAttribute('data-m');
     closeMdlMenu();
   });
+  // 备用模型：点框展开多选下拉，点某一项勾选/取消
+  $('alt').addEventListener('click', function (e) {
+    e.stopPropagation();
+    if ($('altMenu').hidden) openAltMenu(); else closeAltMenu();
+  });
+  $('altMenu').addEventListener('click', function (e) {
+    var b = e.target.closest('.mdlopt');
+    if (!b) return;
+    toggleAlt(b.getAttribute('data-m'));
+  });
   document.addEventListener('click', function (e) {
-    if (!e.target.closest('.mdlwrap')) closeMdlMenu();
+    if (!e.target.closest('.mdlwrap')) { closeMdlMenu(); closeAltMenu(); }
   });
   $('asrEngine').addEventListener('change', function () {
     setAsrEngine(this.value);
@@ -3466,6 +3518,7 @@
     }
   });
   $('mdl').addEventListener('input', updateSaveBtn);
+  $('alt').addEventListener('input', updateSaveBtn);
   $('base').addEventListener('input', updateSaveBtn);
   // 粘贴时自动剥掉「XX的API：」之类的说明前缀和首尾空格，只留干净的 Key 本体
   $('key').addEventListener('paste', function (e) {
