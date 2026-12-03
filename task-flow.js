@@ -34,10 +34,12 @@ function initTaskFlow(getModel, toast, clipboard, openModelModal) {
   }
 
   function chooseTeamModel(models, capability, difficult) {
+    // 拆分/规划这类动脑子的活要用「能力最强」的旗舰，不是最便宜的 Flash。
+    // difficult=true：几乎全看能力；difficult=false：能力仍占主导，便宜只做轻微加权，避免为省几毛钱选了个不会干活的。
     return models.reduce(function (best, model, index) {
       var quality = model.profile[capability] ?? .55;
       var cheap = model.profile.cheap ?? .5;
-      var score = difficult ? quality * .9 + cheap * .1 : quality * .45 + cheap * .55;
+      var score = difficult ? quality * .92 + cheap * .08 : quality * .8 + cheap * .2;
       return score > best.score ? { index: index, score: score } : best;
     }, { index: 0, score: -1 }).index;
   }
@@ -104,7 +106,7 @@ function initTaskFlow(getModel, toast, clipboard, openModelModal) {
     var idea = flowContext();
     var models = teamModels();
     if (!models.length) return openModelModal();
-    var planner = chooseTeamModel(models, 'struct', false);
+    var planner = chooseTeamModel(models, 'struct', true);
     team = { models: models, idea: idea, steps: [], result: '',
       status: models[planner].name + '正在拆分任务…' };
     $('teamWrap').hidden = false;
@@ -354,6 +356,8 @@ function initTaskFlow(getModel, toast, clipboard, openModelModal) {
     teamController = new AbortController();
     $('flowFields').disabled = true;
     $('flowStatus').textContent = '正在生成…';
+    $('flowStop').hidden = false;          // 生成期间亮出「停下」，点它就能打断
+    $('flowStop').disabled = false;
     try {
       var answer = await teamRequest(models[chooseTeamModel(models,'copy',false)],instructions[action],flowContext(),action === 'edit' ? 2400 : 800, action === 'ideas' ? 1.0 : undefined);
       if (action === 'ideas') {
@@ -364,14 +368,26 @@ function initTaskFlow(getModel, toast, clipboard, openModelModal) {
       else flowHistory.push((note ? '你：' + note + '\n' : '') + '讨论：' + answer);
       if (action !== 'talk' && note) flowHistory.push('你：' + note);
       $('flowNote').value = ''; paintFlow(); $('flowStatus').textContent = ''; saveFlow();
-    } catch (err) { $('flowStatus').textContent = '生成失败：' + err.message; }
-    finally { teamController = null; $('flowFields').disabled = false; }
+    } catch (err) {
+      $('flowStatus').textContent = (err && err.name === 'AbortError')
+        ? '已停止'
+        : '生成失败：' + (err && err.message || err);
+    }
+    finally { teamController = null; $('flowFields').disabled = false; $('flowStop').hidden = true; }
   };
   $('teamRun').addEventListener('click', runTeam);
   $('teamStop').addEventListener('click', function () {
     if (!teamController) return;
     teamController.abort();
     $('teamStop').disabled = true;
+  });
+  // 通用的「停下」：给头脑风暴/讨论/修改稿这些 flow 动作也用上（跟分工的 teamStop 同一个中断控制器）
+  $('flowStop').addEventListener('click', function () {
+    if (!teamController) return;
+    teamController.abort();
+    $('flowStop').disabled = true;
+    $('flowStop').textContent = '已停下';
+    $('flowStatus').textContent = '已停止';
   });
   $('teamCopy').addEventListener('click', function () {
     clipboard($('flowDraft').value).then(function () { toast('已复制成品'); }, function () { toast('复制失败，请手动选中成品'); });
