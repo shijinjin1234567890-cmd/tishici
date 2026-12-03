@@ -44,6 +44,17 @@ function initTaskFlow(getModel, toast, clipboard, openModelModal) {
     }, { index: 0, score: -1 }).index;
   }
 
+  // 生成点子、快速头脑风暴这类「要快」的活，专门挑速度最快的 Flash 模型（speed 高 + cheap 高），
+  // 不套用分工那套能力优先的选型。
+  function chooseFastModel(models) {
+    return models.reduce(function (best, model, index) {
+      var speed = model.profile.speed ?? .5;
+      var cheap = model.profile.cheap ?? .5;
+      var score = speed * .7 + cheap * .3;   // 快为主，兼顾别挑到又慢又贵的
+      return score > best.score ? { index: index, score: score } : best;
+    }, { index: 0, score: -1 }).index;
+  }
+
   function teamRequest(model, system, input, limit, temperature) {
     return ModelPool.stream(model.target, model.target.model, [
       { role: 'system', content: system }, { role: 'user', content: input }
@@ -359,7 +370,7 @@ function initTaskFlow(getModel, toast, clipboard, openModelModal) {
     $('flowStop').hidden = false;          // 生成期间亮出「停下」，点它就能打断
     $('flowStop').disabled = false;
     try {
-      var answer = await teamRequest(models[chooseTeamModel(models,'copy',false)],instructions[action],flowContext(),action === 'edit' ? 2400 : 800, action === 'ideas' ? 1.0 : undefined);
+      var answer = await teamRequest(models[action === 'ideas' ? chooseFastModel(models) : chooseTeamModel(models, 'copy', false)], instructions[action], flowContext(), action === 'edit' ? 2400 : 800, action === 'ideas' ? 1.0 : undefined);
       if (action === 'ideas') {
         flowOptions = parseIdeas(answer);
         rememberIdeas(flowOptions);   // 出过的记住，下次避开
