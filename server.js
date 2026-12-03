@@ -124,14 +124,20 @@ function handleChat(req, res) {
       if (!res.headersSent) sendJson(res, 502, { error: '连不上模型服务：' + err.message + '（检查网络/代理，或接口地址是否写错）' });
       else res.destroy();
     });
-    // 总耗时兜底：从发请求起 30 秒内上游还没给完，就断掉。
-    // 用 setTimeout 而不是 socket.setTimeout——后者只在「空闲无数据」时触发，
-    // 上游一旦吐了点头就重置，慢吞吞的 SSE 会卡到天荒地老。
-    const hard = setTimeout(function () {
-      upstream.destroy(new Error('请求超时（30 秒没返回完）'));
-      if (!res.headersSent) sendJson(res, 504, { error: '模型服务响应超时（30 秒）' });
-    }, 30000);
-    upstream.on('close', function () { clearTimeout(hard); });
+    // 超时分两种场景，不能一刀切：
+    // 1) 非流式（测试 ping、一次性请求）：要的是「快」，30 秒内头都没回就当失败，好让按钮尽早恢复。
+    // 2) 流式（正经生成）：要的是「完整」，思考久、吐字慢都正常，只有「完全没动静」才该断。
+    //    所以用 socket.setTimeout 的「空闲超时」——只要上游还在持续吐数据，计时就被重置；
+    //    一旦卡住超过 90 秒（连接建立后却一个字都不来），才判它死了。
+    if (p.stream) {
+      upstream.setTimeout(90000, () => upstream.destroy(new Error('流式请求空闲超时（90 秒没新数据）')));
+    } else {
+      const hard = setTimeout(function () {
+        upstream.destroy(new Error('请求超时（30 秒没返回）'));
+        if (!res.headersSent) sendJson(res, 504, { error: '模型服务响应超时（30 秒）' });
+      }, 30000);
+      upstream.on('close', function () { clearTimeout(hard); });
+    }
     upstream.end(data);
   });
 }
