@@ -124,7 +124,14 @@ function handleChat(req, res) {
       if (!res.headersSent) sendJson(res, 502, { error: '连不上模型服务：' + err.message + '（检查网络/代理，或接口地址是否写错）' });
       else res.destroy();
     });
-    upstream.setTimeout(180000, () => upstream.destroy(new Error('请求超时')));
+    // 总耗时兜底：从发请求起 30 秒内上游还没给完，就断掉。
+    // 用 setTimeout 而不是 socket.setTimeout——后者只在「空闲无数据」时触发，
+    // 上游一旦吐了点头就重置，慢吞吞的 SSE 会卡到天荒地老。
+    const hard = setTimeout(function () {
+      upstream.destroy(new Error('请求超时（30 秒没返回完）'));
+      if (!res.headersSent) sendJson(res, 504, { error: '模型服务响应超时（30 秒）' });
+    }, 30000);
+    upstream.on('close', function () { clearTimeout(hard); });
     upstream.end(data);
   });
 }

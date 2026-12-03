@@ -1521,8 +1521,13 @@
     btn.disabled = true;
     btn.textContent = '测试中…';
 
+    // 15 秒没回就判超时，别让按钮卡死永远「测试中」
+    var ctl = new AbortController();
+    var timer = setTimeout(function () { ctl.abort(); }, 15000);
+
     fetch('/api/chat', {
       method: 'POST',
+      signal: ctl.signal,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         baseURL: f.base,
@@ -1534,6 +1539,7 @@
         temperature: 0
       })
     }).then(function (res) {
+      clearTimeout(timer);
       return res.text().then(function (t) {
         if (!res.ok) throw new Error(upstreamMsg(res.status, t, { provider: f.p && f.p.id, baseURL: f.base }));
         var said = '';
@@ -1551,9 +1557,13 @@
         doSave(f, f.key);
       });
     }).catch(function (e) {
+      clearTimeout(timer);
       lastTest = { key: f.key, base: f.base, model: f.model, ok: false };
       var k = $('keyHint');
-      if (k) k.innerHTML = '<b style="color:#c02b2b">✗ 连接失败，没有保存</b><br>' + esc(e.message).replace(/\n/g, '<br>');
+      var msg = (e && e.name === 'AbortError')
+        ? '连接超时（15 秒没响应）。检查网络/代理，或这家服务商当前连不上'
+        : (e && e.message) || String(e);
+      if (k) k.innerHTML = '<b style="color:#c02b2b">✗ 连接失败，没有保存</b><br>' + esc(msg).replace(/\n/g, '<br>');
       toast('连接失败，没有保存——看 Key 下面那行原因');
     }).then(function () {
       btn.disabled = false;
