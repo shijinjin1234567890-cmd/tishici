@@ -1,6 +1,6 @@
 {
   "name": "prompt-first-aid",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "先问，再写 —— 在生成提示词之前，先用结构化提问把需求补全",
   "keywords": [
