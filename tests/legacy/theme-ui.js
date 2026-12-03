@@ -34,7 +34,7 @@ const cdp = require('../lib/cdp');
   ok('切换按钮已挂到顶栏', await ev(`!!document.querySelector('.bar-in #themeBtn')`));
   ok('按钮在 bar 内且是最后一个', await ev(`document.querySelector('.bar-in').lastElementChild.id === 'themeBtn'`)
     || await ev(`document.querySelector('.bar-in').lastElementChild.querySelector('#themeBtn') !== null`));
-  ok('默认主题是纸感', await ev(`document.documentElement.getAttribute('data-theme')`) === 'paper');
+  ok('默认主题是云白', await ev(`document.documentElement.getAttribute('data-theme')`) === 'cloud');
   ok('默认明暗跟随系统（light）', await ev(`document.documentElement.getAttribute('data-scheme')`) === 'light');
 
   await ev("document.querySelector('#promptTools summary').click()");
@@ -44,39 +44,39 @@ const cdp = require('../lib/cdp');
   ok('面板展开', await ev(`!document.querySelector('#themePop').hidden`));
   ok('aria-expanded 变 true', await ev(`document.querySelector('#themeBtn').getAttribute('aria-expanded')`) === 'true');
   ok('面板里有 5 套配色', await ev(`document.querySelectorAll('#themePop .thitem').length`) === 5);
-  ok('当前项被标记', await ev(`document.querySelector('#themePop [aria-checked="true"]').getAttribute('data-th')`) === 'paper');
+  ok('当前项被标记', await ev(`document.querySelector('#themePop [aria-checked="true"]').getAttribute('data-th')`) === 'cloud');
   await shot('theme-pop');
 
-  console.log('选糖果');
-  await ev(`document.querySelector('#themePop [data-th="candy"]').click()`);
+  console.log('选微信绿');
+  await ev(`document.querySelector('#themePop [data-th="wechat"]').click()`);
   await sleep(700);
-  ok('data-theme 切到 candy', await ev(`document.documentElement.getAttribute('data-theme')`) === 'candy');
+  ok('data-theme 切到 wechat', await ev(`document.documentElement.getAttribute('data-theme')`) === 'wechat');
   ok('面板自动收起', await ev(`document.querySelector('#themePop').hidden`) === true);
-  ok('写进 localStorage', await ev(`localStorage.getItem('po:theme')`) === 'candy');
+  ok('写进 localStorage', await ev(`localStorage.getItem('po:theme')`) === 'wechat');
   ok('卡片圆角真的变大了', await ev(`parseFloat(getComputedStyle(document.querySelector('.scene')).borderRadius) >= 12`));
   ok('主按钮变成胶囊', await ev(`parseFloat(getComputedStyle(document.querySelector('.primary')).borderRadius) >= 100`));
-  await shot('theme-candy-applied');
+  await shot('theme-wechat-applied');
 
   console.log('跨页保持一致');
   await c.send('Page.navigate', { url: BASE + '/brainstorm' });
   await sleep(2400);
-  ok('脑洞页也是糖果', await ev(`document.documentElement.getAttribute('data-theme')`) === 'candy');
+  ok('脑洞页也是微信绿', await ev(`document.documentElement.getAttribute('data-theme')`) === 'wechat');
   await c.send('Page.navigate', { url: BASE + '/arena' });
   await sleep(2400);
-  ok('竞技台也是糖果', await ev(`document.documentElement.getAttribute('data-theme')`) === 'candy');
+  ok('竞技台也是微信绿', await ev(`document.documentElement.getAttribute('data-theme')`) === 'wechat');
   ok('竞技台模式卡没被做成怪胶囊', await ev(`parseFloat(getComputedStyle(document.querySelector('.modes button[data-m]')).borderRadius) < 20`));
-  await shot('theme-arena-candy');
+  await shot('theme-arena-wechat');
 
   console.log('墨夜强制深色');
-  await ev(`window.POTheme.set('mocha')`);
+  await ev(`window.POTheme.set('graphite')`);
   await sleep(500);
   ok('墨夜下发 dark', await ev(`document.documentElement.getAttribute('data-scheme')`) === 'dark');
   ok('底色确实变深', await ev(`(function(){var c=getComputedStyle(document.body).backgroundColor.match(/\\d+/g);return (+c[0]+ +c[1]+ +c[2])/3 < 60})()`));
 
-  console.log('切回纸感');
-  await ev(`window.POTheme.set('paper')`);
+  console.log('切回云白');
+  await ev(`window.POTheme.set('cloud')`);
   await sleep(500);
-  ok('回到纸感', await ev(`document.documentElement.getAttribute('data-theme')`) === 'paper');
+  ok('回到云白', await ev(`document.documentElement.getAttribute('data-theme')`) === 'cloud');
   ok('跟随系统 → 又变回 light', await ev(`document.documentElement.getAttribute('data-scheme')`) === 'light');
   ok('卡片圆角回到 7px', await ev(`parseFloat(getComputedStyle(document.querySelector('.lane')).borderRadius) <= 12`));
 

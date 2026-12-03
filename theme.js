@@ -4,11 +4,13 @@
 (function () {
   var KEY = 'po:theme';
   var LIST = [
-    { id: 'paper', name: '纸感', note: '暖白纸 · 宋体 · 朱红', force: '', sw: ['#f6f3ec', '#a83a2b', '#34615a'] },
-    { id: 'candy', name: '糖果', note: '奶粉 · 胶囊 · 圆体', force: '', sw: ['#fff6fa', '#cc2f68', '#1f96bb'] },
-    { id: 'jade', name: '青瓷', note: '青灰 · 墨绿 · 护眼', force: '', sw: ['#f4f7f4', '#2f6f5b', '#c6dccd'] },
-    { id: 'latte', name: '拿铁', note: 'Catppuccin Latte', force: '', sw: ['#eff1f5', '#8839ef', '#1e66f5'] },
-    { id: 'mocha', name: '墨夜', note: 'Catppuccin Mocha · 恒深', force: 'dark', sw: ['#1e1e2e', '#cba6f7', '#89b4fa'] }
+    { id: 'cloud', name: '云白', note: '纯白 · 蓝色按钮 · 跟随系统', force: '', sw: ['#ffffff', '#2383e2', '#d9d8d5'] },
+    { id: 'wechat', name: '微信绿', note: '浅灰 · 白卡片 · 跟随系统', force: '', sw: ['#ededed', '#07c160', '#ffffff'] },
+    { id: 'ios', name: '苹果蓝', note: '淡灰 · 系统蓝 · 圆角柔和', force: '', sw: ['#f2f2f7', '#007aff', '#d1d1d8'] },
+    { id: 'cream', name: '米白暖橘', note: '暖米白 · 赭橘 · 看着不累', force: '', sw: ['#f5f4ef', '#d97757', '#d5d2c6'] },
+    { id: 'cyanotype', name: '蓝晒', note: '冷白 · 普鲁士蓝 · 理性', force: '', sw: ['#f3f5f8', '#1f4e9c', '#c9d2df'] },
+    { id: 'mint', name: '薄荷苏打', note: '淡薄荷 · 藏青 · 胶囊圆角', force: '', sw: ['#eef8f4', '#123f5a', '#49c5b1'] },
+    { id: 'graphite', name: '石墨', note: '中性深灰 · 恒深', force: 'dark', sw: ['#212121', '#10a37f', '#4d4d4d'] }
   ];
 
   var html = document.documentElement;

@@ -4,19 +4,19 @@
 
    文件分三层，从上到下依次覆盖：
      0. 基线手感     所有主题共用的形状、字号、间距、层级（见「0. 基线手感」）
-     1-5. 变量块     每套主题一组 --bg/--accent/... 颜色（见「1. 纸感」起）
+     1-5. 变量块     每套主题一组 --bg/--accent/... 颜色（见「1. 云白」起）
      6. 气质补丁     想改手感的主题在这里加覆盖，不必重写组件（见「气质补丁」）
 
    加一套新主题：只写一个变量块（15 个变量）就够——形状来自第 0 节，
    不要再逐个组件抄一遍圆角。要不一样的手感，再补一小段补丁。
 
    依赖 theme.js 下发、页面静态写好的三个属性：
-     <html data-theme="paper|candy|jade|latte|mocha">   theme.js
+     <html data-theme="cloud|wechat|ios|cream|graphite">   theme.js
      <html data-scheme="light|dark">                    theme.js
      <html data-page="index|brain|arena">               写在页面里（第 0 节靠它分页）
 
    为什么不用 @media (prefers-color-scheme:dark)：那样「深色」只有一个来源，
-   主题就没法自己决定恒深（墨夜）还是跟随系统（其余四套）。
+   主题就没法自己决定恒深（石墨）还是跟随系统（其余四套）。
    =========================================================================== */
 
 /* ===========================================================================
@@ -358,64 +358,7 @@ html[data-scheme="dark"] .primary,html[data-scheme="dark"] .btn.primary{backgrou
 :where(html[data-page="brain"]) .field label{letter-spacing:.04em}
 :where(html[data-page="brain"]) details.kb{border-radius:5px}
 :where(html[data-page="brain"]) .toast{border-radius:5px;box-shadow:0 10px 30px rgba(20,18,15,.22)}
-/* 暗色：机箱不能是一整块亮白，压成暗房里的牛皮纸 */
-:where(html[data-page="brain"][data-scheme="dark"]) .slot{background:#1e1b17;border-color:#0b0907;box-shadow:inset 0 0 0 3px #3a3227,0 5px 0 #0b0907}
-:where(html[data-page="brain"][data-scheme="dark"]) .slot:after{background:repeating-linear-gradient(0deg,rgba(255,255,255,.02) 0 2px,transparent 2px 4px)}
-:where(html[data-page="brain"][data-scheme="dark"]) .reel{background:#262119;border-color:#3d3529}
-:where(html[data-page="brain"][data-scheme="dark"]) .reel[data-lock="1"]{background:#1e2a20;border-color:#3f6b4a;box-shadow:0 0 0 2px #0b0907}
-:where(html[data-page="brain"][data-scheme="dark"]) .rtop{background:#2b2620;border-bottom-color:#3d3529}
-:where(html[data-page="brain"][data-scheme="dark"]) .rtop b{color:#eae4d9}
-:where(html[data-page="brain"][data-scheme="dark"]) .rtop .rln{color:#a29a8d}
-:where(html[data-page="brain"][data-scheme="dark"]) .rtop .lk{background:#262119;border-color:#3d3529;color:#c9c0b1}
-:where(html[data-page="brain"][data-scheme="dark"]) .rtop .lk.one{background:#1e2a20;border-color:#3f6b4a;color:#8fc39c}
-:where(html[data-page="brain"][data-scheme="dark"]) .rwin{background:#191613}
-:where(html[data-page="brain"][data-scheme="dark"]) .ritem{color:#eae4d9}
-:where(html[data-page="brain"][data-scheme="dark"]) .sline{background:#2a2416;border-color:#4a3f26;color:#f0e2bd}
-:where(html[data-page="brain"][data-scheme="dark"]) .sline.empty{background:#191613;border-color:#3d3529;color:#a29a8d}
-:where(html[data-page="brain"][data-scheme="dark"]) .wheelstat{background:#1b2422;border-color:#2f4a45;color:#b7d3cc}
-:where(html[data-page="brain"][data-scheme="dark"]) .marquee{background-color:#2b2620}
-:where(html[data-page="brain"][data-scheme="dark"]) .modes button{background:#262119;border-color:#0b0907;color:#c9c0b1;box-shadow:0 2px 0 #0b0907}
-:where(html[data-page="brain"][data-scheme="dark"]) .modes button b{color:#eae4d9}
-:where(html[data-page="brain"][data-scheme="dark"]) .modes button i{color:#a29a8d}
-:where(html[data-page="brain"][data-scheme="dark"]) .modes button[aria-pressed="true"]{background:#2b2620;box-shadow:inset 0 0 0 2px #c0442e,0 2px 0 #0b0907}
-:where(html[data-page="brain"][data-scheme="dark"]) .modes button[aria-pressed="true"] b{color:#e6a08c}
-:where(html[data-page="brain"][data-scheme="dark"]) .modes button[aria-pressed="true"] i{color:#a29a8d}
-:where(html[data-page="brain"][data-scheme="dark"]) .modes button:hover:not([aria-pressed="true"]){background:#2e2820}
-:where(html[data-page="brain"][data-scheme="dark"]) .briefbar{background:#221d18;border-color:#3d3529}
-:where(html[data-page="brain"][data-scheme="dark"]) .briefbar .bv{color:#d9d2c5}
-:where(html[data-page="brain"][data-scheme="dark"]) .briefbar .bv em{color:#e6a08c}
-:where(html[data-page="brain"][data-scheme="dark"]) .briefbar .bw{color:#a29a8d}
-:where(html[data-page="brain"][data-scheme="dark"]) .briefbar .bk,
-:where(html[data-page="brain"][data-scheme="dark"]) .briefbar .bx{color:#a29a8d}
-:where(html[data-page="brain"][data-scheme="dark"]) .briefbar .bl{color:#b7d3cc}
-:where(html[data-page="brain"][data-scheme="dark"]) .briefbar input{background:#191613;border-color:#0b0907;color:#eae4d9}
-:where(html[data-page="brain"][data-scheme="dark"]) .briefbar .bs{background:#eae4d9;color:#1c1917}
-:where(html[data-page="brain"][data-scheme="dark"]) .briefbar .bc{background:#262119;border-color:#3d3529;color:#c9c0b1}
-:where(html[data-page="brain"][data-scheme="dark"]) .briefbar.warn{background:#2e1e18;border-color:#6b3a2c}
-:where(html[data-page="brain"][data-scheme="dark"]) .briefbar.warn .bv{color:#f0bfae}
-:where(html[data-page="brain"][data-scheme="dark"]) .lot{background:#262119;border-color:#3d3529}
-:where(html[data-page="brain"][data-scheme="dark"]) .lot .ltxt{color:#eae4d9}
-:where(html[data-page="brain"][data-scheme="dark"]) .lot .ltag{background:#3a2f16;border-color:#0b0907;color:#f0e2bd;box-shadow:0 2px 0 #584a25}
-:where(html[data-page="brain"][data-scheme="dark"]) .lot .lpass{background:#262119;border-color:#3d3529;color:#c9c0b1}
-:where(html[data-page="brain"][data-scheme="dark"]) .aucmsg{background:#191613;color:#a29a8d}
-:where(html[data-page="brain"][data-scheme="dark"]) .ppart{background:#262119;border-color:#3d3529}
-:where(html[data-page="brain"][data-scheme="dark"]) .ppart .ptx{color:#eae4d9}
-:where(html[data-page="brain"][data-scheme="dark"]) .ppart .pnum{background:#332c22;border-color:#0b0907;color:#eae4d9}
-:where(html[data-page="brain"][data-scheme="dark"]) .ppart .pst{background:#262119;border-color:#0b0907;color:#c9c0b1}
-:where(html[data-page="brain"][data-scheme="dark"]) .ppart[data-drop="1"]{background:#241a16;border-color:#4a2f26}
-:where(html[data-page="brain"][data-scheme="dark"]) .pparts.empty{background:#191613;color:#a29a8d}
-:where(html[data-page="brain"][data-scheme="dark"]) .part .pintro{color:#b8b0a2}
-:where(html[data-page="brain"][data-scheme="dark"]) .part .pintro b{color:#eae4d9}
-:where(html[data-page="brain"][data-scheme="dark"]) .slot .sbt,
-:where(html[data-page="brain"][data-scheme="dark"]) .part .sbt,
-:where(html[data-page="brain"][data-scheme="dark"]) .aucfoot .sbt{background:#262119;border-color:#3d3529;color:#c9c0b1}
-:where(html[data-page="brain"][data-scheme="dark"]) .slot .hint,
-:where(html[data-page="brain"][data-scheme="dark"]) .auct .hint,
-:where(html[data-page="brain"][data-scheme="dark"]) .part .hint{color:#a29a8d}
-:where(html[data-page="brain"][data-scheme="dark"]) .shd .sseed{color:#b8b0a2}
-:where(html[data-page="brain"][data-scheme="dark"]) .shd .sleft{color:#a29a8d}
-:where(html[data-page="brain"][data-scheme="dark"]) .aucfoot .hint{color:#a29a8d}
-:where(html[data-page="brain"][data-scheme="dark"]) .rnum{background:var(--accent-solid)}
+/* 暗色机箱配色：已并入下方「脑洞页的老虎机机箱」变量版，明暗自动配套 */
 /* 深色下金属要收成枪灰，否则亮奶油色在暗底上像块塑料；标签也得翻成浅色 */
 :where(html[data-page="brain"][data-scheme="dark"]) .lever::before{
   background:radial-gradient(ellipse at 58% 50%,rgba(0,0,0,.55),rgba(0,0,0,0) 72%);
@@ -548,335 +491,328 @@ html[data-scheme="dark"] .primary,html[data-scheme="dark"] .btn.primary{backgrou
 :where(html[data-page="arena"]) #toast{background:var(--text);color:var(--bg);border-radius:5px}
 :where(html[data-page="arena"][data-scheme="dark"]) .num{background:var(--accent-solid);border-color:var(--accent-solid)}
 
-/* ---------- 1. 纸感：暖白纸 + 宋体 + 朱红（默认） ---------- */
-html[data-theme="paper"]{
-  --bg:#f6f3ec; --card:#fffdf7; --card2:#faf7ee; --text:#1c1917; --dim:#5f594f;
-  --line:#e4ddcf; --line2:#cec5b3;
-  --accent:#a83a2b; --accent-solid:#a83a2b; --accent-soft:#f8ece7; --accent-line:#e6cfc6;
-  --accent2:#34615a;
-  --ok:#3f6b4a; --oktx:#2f5a3b; --warn:#9c6318;
-  --spark-bg:#fdf4dc; --spark-line:#e4d3a6; --spark-text:#5b4712;
-  --serif:"Source Han Serif SC","Noto Serif SC","Songti SC",STSong,"SimSun",Georgia,serif;
-  --grad:linear-gradient(100deg,#a83a2b,#8e2f22); --btn:var(--accent-solid);
-  --shadow:0 1px 2px rgba(28,25,23,.05),0 10px 28px rgba(28,25,23,.07);
+/* ---------- 1. 云白：纯白底 + 蓝色按钮（默认，最不出错） ---------- */
+html[data-theme="cloud"]{
+  --bg:#ffffff; --card:#f7f7f5; --card2:#f1f1ef; --text:#37352f; --dim:#787774;
+  --line:#e9e9e7; --line2:#d9d8d5;
+  --accent:#2383e2; --accent-solid:#2383e2; --accent-soft:#e8f1fc; --accent-line:#b5d4f5;
+  --accent2:#5b7a9d;
+  --ok:#2f9e60; --oktx:#237a49; --warn:#c77d0a;
+  --spark-bg:#fff8e1; --spark-line:#f0df9c; --spark-text:#6b4f0f;
+  --serif:var(--sans);
+  --grad:linear-gradient(100deg,#2383e2,#3b96ec); --btn:var(--accent-solid);
+  --shadow:0 1px 2px rgba(55,53,47,.06),0 10px 28px rgba(55,53,47,.06);
 }
-html[data-theme="paper"][data-scheme="dark"]{
-  --bg:#131110; --card:#1d1a16; --card2:#232019; --text:#eae4d9; --dim:#a29a8d;
-  --line:#322d26; --line2:#443c32;
-  --accent:#cf6b52; --accent-solid:#b8543c; --accent-soft:#2c1e18; --accent-line:#4a2f26;
-  --accent2:#7fae9f;
-  --ok:#7fb08c; --oktx:#8fc39c; --warn:#d1a05f;
-  --spark-bg:#2a2416; --spark-line:#4a3f26; --spark-text:#f0e2bd;
-  --grad:linear-gradient(100deg,#cf6b52,#a8543e);
-  --shadow:0 1px 2px rgba(0,0,0,.5),0 12px 30px rgba(0,0,0,.4);
-}
-
-/* ---------- 2. 糖果：奶粉底 + 胶囊圆角 + 圆体（可爱） ---------- */
-html[data-theme="candy"]{
-  --bg:#fff3f9; --card:#ffffff; --card2:#ffeaf3; --text:#3d2b35; --dim:#7d6672;
-  --line:#f9dcea; --line2:#f2bed6;
-  --accent:#cc2f68; --accent-solid:#c22b62; --accent-soft:#ffe2ee; --accent-line:#f9aecf;
-  --accent2:#1f96bb;
-  --ok:#1d8f5f; --oktx:#157a50; --warn:#c9740a;
-  --spark-bg:#fff8e3; --spark-line:#f7dda0; --spark-text:#6b4a12;
-  --serif:"LXGW WenKai Screen","霞鹜文楷","LXGW WenKai","Yuanti SC","YouYuan","Segoe UI Rounded","PingFang SC","Microsoft YaHei",sans-serif;
-  --grad:linear-gradient(100deg,#ff8ab8,#8ad4ef); --btn:var(--accent-solid);
-  --shadow:0 3px 10px rgba(204,47,104,.08),0 1px 2px rgba(204,47,104,.06);
-}
-html[data-theme="candy"][data-scheme="dark"]{
-  --bg:#2a1f26; --card:#342730; --card2:#3d2e37; --text:#ffeaf3; --dim:#c8a9b8;
-  --line:#4d3843; --line2:#5f4552;
-  --accent:#ff8fbc; --accent-solid:#c22b62; --accent-soft:#4a2b3a; --accent-line:#6e3f53;
-  --accent2:#7fd3f0;
-  --ok:#6ed3a2; --oktx:#8ee0b7; --warn:#f0b866;
-  --spark-bg:#3d3320; --spark-line:#5a4a26; --spark-text:#ffe9b8;
-  --grad:linear-gradient(100deg,#ff8ab8,#7fd3f0);
-  --shadow:0 2px 4px rgba(0,0,0,.3),0 12px 26px rgba(0,0,0,.35);
+html[data-theme="cloud"][data-scheme="dark"]{
+  --bg:#191919; --card:#242424; --card2:#2c2c2c; --text:#ececec; --dim:#a8a8a8;
+  --line:#333333; --line2:#474747;
+  --accent:#5aa9f0; --accent-solid:#2383e2; --accent-soft:#1c2b3d; --accent-line:#2f4b6b;
+  --accent2:#8ab4d8;
+  --ok:#4fc08a; --oktx:#6fd2a2; --warn:#e0a83a;
+  --spark-bg:#2d2716; --spark-line:#574a22; --spark-text:#f3df9a;
+  --grad:linear-gradient(100deg,#2383e2,#3b96ec);
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 30px rgba(0,0,0,.35);
 }
 
-/* ---------- 3. 青瓷：青灰底 + 墨绿，看着不累 ---------- */
-html[data-theme="jade"]{
-  --bg:#f4f7f4; --card:#fdfefd; --card2:#eef5f0; --text:#1f2e29; --dim:#5c7268;
-  --line:#dfe9e1; --line2:#c6dccd;
-  --accent:#2f6f5b; --accent-solid:#2f6f5b; --accent-soft:#e4f0ea; --accent-line:#b6d4c3;
-  --accent2:#3d6d8a;
-  --ok:#2f7d52; --oktx:#256743; --warn:#a5680f;
-  --spark-bg:#f7f6e2; --spark-line:#e2ddb0; --spark-text:#4f4a17;
-  --serif:"Source Han Serif SC","Noto Serif SC","Songti SC",STSong,"SimSun",Georgia,serif;
-  --grad:linear-gradient(100deg,#2f6f5b,#3d6d8a); --btn:var(--accent-solid);
-  --shadow:0 1px 2px rgba(31,46,41,.05),0 10px 28px rgba(31,46,41,.07);
+/* ---------- 2. 微信绿：浅灰底 + 白卡片 ---------- */
+html[data-theme="wechat"]{
+  --bg:#ededed; --card:#ffffff; --card2:#f2f2f2; --text:#1a1a1a; --dim:#888888;
+  --line:#e2e2e2; --line2:#d0d0d0;
+  --accent:#06a854; --accent-solid:#07b95c; --accent-soft:#e3f8ec; --accent-line:#a8e6c4;
+  --accent2:#576b95;
+  --ok:#06a854; --oktx:#059a4c; --warn:#d9820f;
+  --spark-bg:#fff6e0; --spark-line:#f2d79a; --spark-text:#7a5210;
+  --serif:var(--sans);
+  --grad:linear-gradient(100deg,#07c160,#2fd67f); --btn:var(--accent-solid);
+  --shadow:0 1px 2px rgba(26,26,26,.05),0 8px 24px rgba(26,26,26,.06);
 }
-html[data-theme="jade"][data-scheme="dark"]{
-  --bg:#0f1614; --card:#17201d; --card2:#1c2723; --text:#e4efe9; --dim:#93a89f;
-  --line:#26332e; --line2:#33443d;
-  --accent:#6fbb9c; --accent-solid:#37705d; --accent-soft:#16241f; --accent-line:#2c443a;
-  --accent2:#7fb0c9;
-  --ok:#6ec191; --oktx:#8bd3a8; --warn:#d1a05f;
-  --spark-bg:#1f2418; --spark-line:#39432a; --spark-text:#e6e6bd;
-  --grad:linear-gradient(100deg,#37705d,#3d6d8a);
-  --shadow:0 1px 2px rgba(0,0,0,.5),0 12px 30px rgba(0,0,0,.4);
-}
-
-/* ---------- 4. 拿铁：Catppuccin Latte（MIT），暗色自动转 Mocha ---------- */
-html[data-theme="latte"]{
-  --bg:#e6e9ef; --card:#eff1f5; --card2:#dce0e8; --text:#4c4f69; --dim:#6c6f85;
-  --line:#dce0e8; --line2:#ccd0da;
-  --accent:#8839ef; --accent-solid:#7c2ee0; --accent-soft:#e9defc; --accent-line:#d3c0f7;
-  --accent2:#1e66f5;
-  --ok:#40a02b; --oktx:#327f22; --warn:#df8e1d;
-  --spark-bg:#fdf4dc; --spark-line:#f0e0b0; --spark-text:#5a4710;
-  --serif:"Source Han Serif SC","Noto Serif SC","Songti SC",STSong,"SimSun",Georgia,serif;
-  --grad:linear-gradient(100deg,#8839ef,#1e66f5); --btn:var(--accent-solid);
-  --shadow:0 1px 2px rgba(76,79,105,.06),0 10px 26px rgba(76,79,105,.09);
-}
-html[data-theme="latte"][data-scheme="dark"]{
-  --bg:#11111b; --card:#1e1e2e; --card2:#181825; --text:#cdd6f4; --dim:#a6adc8;
-  --line:#313244; --line2:#45475a;
-  --accent:#cba6f7; --accent-solid:#6d4aa8; --accent-soft:#2a2140; --accent-line:#4a3a68;
-  --accent2:#89b4fa;
-  --ok:#a6e3a1; --oktx:#b6e8b2; --warn:#f9e2af;
-  --spark-bg:#2a2416; --spark-line:#4a3f26; --spark-text:#f9e2af;
-  --grad:linear-gradient(100deg,#cba6f7,#89b4fa);
-  --shadow:0 1px 2px rgba(0,0,0,.45),0 12px 30px rgba(0,0,0,.35);
+html[data-theme="wechat"][data-scheme="dark"]{
+  --bg:#111111; --card:#1e1e1e; --card2:#262626; --text:#d5d5d5; --dim:#8c8c8c;
+  --line:#2c2c2c; --line2:#3d3d3d;
+  --accent:#3fd57c; --accent-solid:#07ae57; --accent-soft:#1b3a2a; --accent-line:#2c5a40;
+  --accent2:#7d95c0;
+  --ok:#3fd57c; --oktx:#5fe394; --warn:#f0a94a;
+  --spark-bg:#2d2716; --spark-line:#574a22; --spark-text:#f3df9a;
+  --grad:linear-gradient(100deg,#07c160,#2fd67f);
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 30px rgba(0,0,0,.35);
 }
 
-/* ---------- 5. 墨夜：Catppuccin Mocha 恒定深色（不管系统是亮是暗） ---------- */
-html[data-theme="mocha"][data-scheme="dark"],
-html[data-theme="mocha"][data-scheme="light"]{
-  --bg:#181825; --card:#1e1e2e; --card2:#24273a; --text:#cdd6f4; --dim:#a6adc8;
-  --line:#313244; --line2:#45475a;
-  --accent:#cba6f7; --accent-solid:#6d4aa8; --accent-soft:#2a2140; --accent-line:#4a3a68;
-  --accent2:#89b4fa;
-  --ok:#a6e3a1; --oktx:#b6e8b2; --warn:#f9e2af;
-  --spark-bg:#2a2416; --spark-line:#4a3f26; --spark-text:#f9e2af;
-  --serif:"Source Han Serif SC","Noto Serif SC","Songti SC",STSong,"SimSun",Georgia,serif;
-  --grad:linear-gradient(100deg,#cba6f7,#89b4fa); --btn:var(--accent-solid);
-  --shadow:0 1px 2px rgba(0,0,0,.45),0 12px 30px rgba(0,0,0,.35);
+/* ---------- 3. 苹果蓝：淡灰底 + 系统蓝，圆角柔和 ---------- */
+html[data-theme="ios"]{
+  --bg:#f2f2f7; --card:#ffffff; --card2:#e9e9ef; --text:#1c1c1e; --dim:#8a8a8e;
+  --line:#e3e3e8; --line2:#d1d1d8;
+  --accent:#007aff; --accent-solid:#007aff; --accent-soft:#e5f1ff; --accent-line:#b3d6ff;
+  --accent2:#5e5ce6;
+  --ok:#248a3d; --oktx:#1f7a34; --warn:#b86a00;
+  --spark-bg:#fff8e6; --spark-line:#f0dfb0; --spark-text:#6b4f0f;
+  --serif:var(--sans);
+  --grad:linear-gradient(100deg,#0a84ff,#5e5ce6); --btn:var(--accent-solid);
+  --shadow:0 1px 2px rgba(28,28,30,.05),0 10px 28px rgba(28,28,30,.07);
 }
+html[data-theme="ios"][data-scheme="dark"]{
+  --bg:#000000; --card:#1c1c1e; --card2:#2c2c2e; --text:#f2f2f7; --dim:#98989f;
+  --line:#2c2c2e; --line2:#3a3a3c;
+  --accent:#0a84ff; --accent-solid:#0a84ff; --accent-soft:#0f2642; --accent-line:#1f4a7d;
+  --accent2:#7d7aff;
+  --ok:#30d158; --oktx:#5ae07a; --warn:#ffb340;
+  --spark-bg:#2d2716; --spark-line:#574a22; --spark-text:#f3df9a;
+  --grad:linear-gradient(100deg,#0a84ff,#5e5ce6);
+  --shadow:0 1px 2px rgba(0,0,0,.5),0 12px 30px rgba(0,0,0,.45);
+}
+
+/* ---------- 4. 米白暖橘：暖米白 + 赭橘，比纯白柔和不刺眼 ---------- */
+html[data-theme="cream"]{
+  --bg:#f5f4ef; --card:#ffffff; --card2:#ecebe4; --text:#2d2d2a; --dim:#8a877c;
+  --line:#e5e3da; --line2:#d5d2c6;
+  --accent:#c96442; --accent-solid:#cf6b4a; --accent-soft:#fbeee6; --accent-line:#f0cbb8;
+  --accent2:#6b7f8e;
+  --ok:#3f8f5a; --oktx:#2f7446; --warn:#b06f12;
+  --spark-bg:#fdf4dc; --spark-line:#ead9a6; --spark-text:#6b4f0f;
+  --serif:var(--sans);
+  --grad:linear-gradient(100deg,#d97757,#c0553a); --btn:var(--accent-solid);
+  --shadow:0 1px 2px rgba(45,45,42,.05),0 10px 28px rgba(45,45,42,.07);
+}
+html[data-theme="cream"][data-scheme="dark"]{
+  --bg:#1f1e1b; --card:#292824; --card2:#32302b; --text:#efece6; --dim:#a19d93;
+  --line:#383630; --line2:#4a473f;
+  --accent:#e89574; --accent-solid:#c96442; --accent-soft:#3a2620; --accent-line:#5c3a2e;
+  --accent2:#93b0c2;
+  --ok:#6fc48c; --oktx:#8fd6a6; --warn:#e0a83a;
+  --spark-bg:#2d2716; --spark-line:#574a22; --spark-text:#f3df9a;
+  --grad:linear-gradient(100deg,#d97757,#c0553a);
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 30px rgba(0,0,0,.35);
+}
+
+/* ---------- 5. 蓝晒：冷白底 + 普鲁士蓝，理性、可信 ---------- */
+html[data-theme="cyanotype"]{
+  --bg:#f3f5f8; --card:#ffffff; --card2:#e9edf3; --text:#1c2430; --dim:#5f6b7a;
+  --line:#dbe1ea; --line2:#c9d2df;
+  --accent:#1f4e9c; --accent-solid:#1f4e9c; --accent-soft:#e6edf9; --accent-line:#b3c5e6;
+  --accent2:#6c8fc7;
+  --ok:#2f7d5b; --oktx:#26684a; --warn:#a96a0e;
+  --spark-bg:#fff8e1; --spark-line:#f0df9c; --spark-text:#6b4f0f;
+  --serif:var(--sans);
+  --grad:linear-gradient(100deg,#1f4e9c,#3a6fc4); --btn:var(--accent-solid);
+  --shadow:0 1px 2px rgba(28,36,48,.05),0 10px 28px rgba(28,36,48,.07);
+}
+html[data-theme="cyanotype"][data-scheme="dark"]{
+  --bg:#0f1319; --card:#171d26; --card2:#1f2732; --text:#e6eaf0; --dim:#9aa6b5;
+  --line:#262f3b; --line2:#35414f;
+  --accent:#7ea6e8; --accent-solid:#2b62b8; --accent-soft:#182a45; --accent-line:#2c4a78;
+  --accent2:#8fb3e0;
+  --ok:#4fc08a; --oktx:#6fd2a2; --warn:#e0a83a;
+  --spark-bg:#2d2716; --spark-line:#574a22; --spark-text:#f3df9a;
+  --grad:linear-gradient(100deg,#2b62b8,#3a6fc4);
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 30px rgba(0,0,0,.35);
+}
+
+/* ---------- 6. 薄荷苏打：淡薄荷底 + 藏青 + 胶囊圆角 ---------- */
+html[data-theme="mint"]{
+  --bg:#eef8f4; --card:#ffffff; --card2:#e2f1ec; --text:#15302b; --dim:#5d7a72;
+  --line:#d3e8e0; --line2:#bfe0d5;
+  --accent:#123f5a; --accent-solid:#123f5a; --accent-soft:#dcefe9; --accent-line:#a8d8c9;
+  --accent2:#149a86;
+  --ok:#1a8f6a; --oktx:#157a59; --warn:#b4720d;
+  --spark-bg:#fff6df; --spark-line:#f2d79a; --spark-text:#7a5210;
+  --serif:var(--sans);
+  --grad:linear-gradient(100deg,#123f5a,#1f7f78); --btn:var(--accent-solid);
+  --shadow:0 1px 2px rgba(21,48,43,.05),0 10px 28px rgba(21,48,43,.07);
+}
+html[data-theme="mint"][data-scheme="dark"]{
+  --bg:#0e1715; --card:#15211e; --card2:#1c2b27; --text:#e3f1ec; --dim:#93aaa3;
+  --line:#243430; --line2:#33473f;
+  --accent:#5fd6c0; --accent-solid:#1c7a6c; --accent-soft:#17302c; --accent-line:#2a544b;
+  --accent2:#49c5b1;
+  --ok:#4fc08a; --oktx:#6fd2a2; --warn:#e0a83a;
+  --spark-bg:#2d2716; --spark-line:#574a22; --spark-text:#f3df9a;
+  --grad:linear-gradient(100deg,#1c7a6c,#1f7f78);
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 30px rgba(0,0,0,.35);
+}
+
+/* ---------- 7. 石墨：中性深灰，恒定深色（不管系统是亮是暗） ---------- */
+html[data-theme="graphite"][data-scheme="dark"],
+html[data-theme="graphite"][data-scheme="light"]{
+  --bg:#212121; --card:#2f2f2f; --card2:#383838; --text:#ececec; --dim:#b4b4b4;
+  --line:#3d3d3d; --line2:#4d4d4d;
+  --accent:#19b783; --accent-solid:#10a37f; --accent-soft:#16352d; --accent-line:#255c4b;
+  --accent2:#7ab8f5;
+  --ok:#10a37f; --oktx:#3fd1a5; --warn:#e0a545;
+  --spark-bg:#2d2716; --spark-line:#574a22; --spark-text:#f3df9a;
+  --serif:var(--sans);
+  --grad:linear-gradient(100deg,#10a37f,#19b783); --btn:var(--accent-solid);
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 30px rgba(0,0,0,.35);
+}
+/* 标题字体：主流软件都是无衬线，统一给个名字方便换 */
+html[data-theme]{--sans:"PingFang SC","Microsoft YaHei","Hiragino Sans GB","Segoe UI",system-ui,-apple-system,sans-serif}
 
 
 /* ===========================================================================
    气质补丁：颜色之外，让每套主题的手感真的不一样
    =========================================================================== */
 
-/* ---------- 糖果：圆角放大、按钮做成软糖、卡片浮起来一点 ---------- */
-html[data-theme="candy"] body{
-  /* 只在这台机器装了霞鹜文楷时才生效；没装就安静回落到雅黑，不至于变细变糊 */
-  font-family:"LXGW WenKai Screen","霞鹜文楷","LXGW WenKai","PingFang SC","Microsoft YaHei",sans-serif;
-  font-size:15px;
-}
-html[data-theme="candy"] .scene,
-html[data-theme="candy"] .panel,
-html[data-theme="candy"] .clarify .q,
-html[data-theme="candy"] .pblock,
-html[data-theme="candy"] .gsyntax,
-html[data-theme="candy"] .wall,
-html[data-theme="candy"] .lane,
-html[data-theme="candy"] .rankbox,
-html[data-theme="candy"] .hitem,
-html[data-theme="candy"] .hempty,
-html[data-theme="candy"] .modal,
-html[data-theme="candy"] .pickwrap,
-html[data-theme="candy"] .qcell,
-html[data-theme="candy"] .qpkg,
-html[data-theme="candy"] .briefbar,
-html[data-theme="candy"] .lot,
-html[data-theme="candy"] .ppart{border-radius:14px}
+/* ---------- 苹果蓝 / 米白暖橘 / 石墨：圆角与阴影跟一层，偏柔和 ---------- */
+html[data-theme="ios"] .scene,
+html[data-theme="cream"] .scene,
+html[data-theme="graphite"] .scene,
+html[data-theme="ios"] .panel,
+html[data-theme="cream"] .panel,
+html[data-theme="graphite"] .panel,
+html[data-theme="ios"] .wall,
+html[data-theme="cream"] .wall,
+html[data-theme="graphite"] .wall,
+html[data-theme="ios"] .lane,
+html[data-theme="cream"] .lane,
+html[data-theme="graphite"] .lane,
+html[data-theme="ios"] .rankbox,
+html[data-theme="cream"] .rankbox,
+html[data-theme="graphite"] .rankbox,
+html[data-theme="ios"] .hitem,
+html[data-theme="cream"] .hitem,
+html[data-theme="graphite"] .hitem{border-radius:10px}
 
-html[data-theme="candy"] .scene{
-  padding:15px 14px 14px;
-  box-shadow:0 2px 8px rgba(204,47,104,.05);
-}
-html[data-theme="candy"] .scene:hover{
-  box-shadow:0 4px 14px rgba(204,47,104,.13);
-  transform:translateY(-1px);
-}
-html[data-theme="candy"] .scene[aria-pressed="true"]{
-  box-shadow:inset 0 0 0 2px var(--accent-line),0 4px 14px rgba(204,47,104,.13);
-}
-html[data-theme="candy"] .scene .t{font-size:13.5px}
-/* 幼圆只有常规字重，600 合成不出实感，小标题会发虚；顶到 700 再收一点行距 */
-html[data-theme="candy"] .hero h1{font-weight:700;letter-spacing:0;line-height:1.3}
-html[data-theme="candy"] .brand,
-html[data-theme="candy"] .mhead h3,
-html[data-theme="candy"] .dhead{font-weight:700;letter-spacing:0}
-
-/* 按钮：胶囊 + 底边厚度，像一颗按得下去的软糖 */
-html[data-theme="candy"] .btn,
-html[data-theme="candy"] .primary,
-html[data-theme="candy"] .ghost,
-html[data-theme="candy"] .opt,
-html[data-theme="candy"] .chip,
-html[data-theme="candy"] .link,
-html[data-theme="candy"] .pill,
-html[data-theme="candy"] .modes,
-html[data-theme="candy"] .usecase,
-html[data-theme="candy"] .usecase button,
-html[data-theme="candy"] .seg,
-html[data-theme="candy"] .seg button,
-html[data-theme="candy"] .refinebox input,
-html[data-theme="candy"] .field input,
-html[data-theme="candy"] .field select{border-radius:999px}
-
-/* 短标签的切换器做成胶囊；竞技台那种带说明文字的模式卡不能跟着圆，会变成怪胶囊 */
-html[data-theme="candy"] .modes button{border-radius:999px}
-html[data-theme="candy"] .machbar .modes,
-html[data-theme="candy"] .modes button[data-m]{border-radius:12px}
-
-html[data-theme="candy"] .btn{padding:10px 22px}
-html[data-theme="candy"] .primary,
-html[data-theme="candy"] .btn.primary{
-  background:var(--accent-solid);
-  box-shadow:0 3px 0 #9c2150,0 6px 14px rgba(204,47,104,.22);
-}
-html[data-theme="candy"] .primary:hover,
-html[data-theme="candy"] .btn.primary:hover{filter:brightness(1.06);transform:translateY(-1px)}
-html[data-theme="candy"] .primary:active,
-html[data-theme="candy"] .btn.primary:active{transform:translateY(2px);box-shadow:0 1px 0 #9c2150}
-
-html[data-theme="candy"] .num,
-html[data-theme="candy"] .qnum,
-html[data-theme="candy"] .tag,
-html[data-theme="candy"] .rhead .badge,
-html[data-theme="candy"] .pbadge,
-html[data-theme="candy"] .ptags span{border-radius:999px}
-html[data-theme="candy"] .brand .mark{border-radius:999px}
-
-/* 机箱：也做成糖果贩卖机，别留纸感的墨棕 */
-html[data-theme="candy"][data-scheme="light"] .slot{
-  border:3px solid #f0b9d2;
-  box-shadow:inset 0 0 0 3px #fff2f8,0 5px 0 #efc9db;
-  background:#fff8fb;
-}
-html[data-theme="candy"][data-scheme="light"] .reel{border-color:#f4c3d9;background:#fff0f7}
-html[data-theme="candy"][data-scheme="light"] .rtop{background:#ffe4f0;border-bottom-color:#f4c3d9}
-html[data-theme="candy"][data-scheme="light"] .rwin{background:#fffafd}
-html[data-theme="candy"][data-scheme="light"] .sline{background:#fff4dd;border-color:#f7dda0;color:#6b4a12}
-html[data-theme="candy"][data-scheme="light"] .wheelstat{background:#e8f8fd;border-color:#b9e6f5;color:#1f6f86}
-html[data-theme="candy"][data-scheme="light"] .marquee{background-color:#ffe4f0}
-html[data-theme="candy"][data-scheme="light"] .machbar .modes button{
-  background:#fff;border-color:#f4c3d9;box-shadow:0 2px 0 #efc9db;
-}
-html[data-theme="candy"][data-scheme="light"] .machbar .modes button[aria-pressed="true"]{
-  background:#ffe7f1;box-shadow:inset 0 0 0 2px #f58ab4,0 2px 0 #efc9db;
-}
-html[data-theme="candy"][data-scheme="light"] .briefbar{background:#fff7fb;border-color:#f4c3d9}
-html[data-theme="candy"][data-scheme="light"] .psplit{box-shadow:0 3px 0 #b02255,0 0 0 2px #f4c3d9}
-
-/* ---------- 拿铁 / 墨夜：Catppuccin 手感偏柔和，圆角与阴影跟一层 ---------- */
-html[data-theme="latte"] .scene,
-html[data-theme="mocha"] .scene,
-html[data-theme="latte"] .panel,
-html[data-theme="mocha"] .panel,
-html[data-theme="latte"] .wall,
-html[data-theme="mocha"] .wall,
-html[data-theme="latte"] .lane,
-html[data-theme="mocha"] .lane,
-html[data-theme="latte"] .rankbox,
-html[data-theme="mocha"] .rankbox,
-html[data-theme="latte"] .hitem,
-html[data-theme="mocha"] .hitem{border-radius:10px}
-
-html[data-theme="latte"] .primary,
-html[data-theme="mocha"] .primary,
-html[data-theme="latte"] .btn.primary,
-html[data-theme="mocha"] .btn.primary{
+html[data-theme="ios"] .primary,
+html[data-theme="cream"] .primary,
+html[data-theme="graphite"] .primary,
+html[data-theme="ios"] .btn.primary,
+html[data-theme="cream"] .btn.primary,
+html[data-theme="graphite"] .btn.primary{
   background:var(--accent-solid);
   box-shadow:0 1px 2px rgba(0,0,0,.12);
 }
-html[data-theme="latte"] .num,
-html[data-theme="mocha"] .num{background:var(--accent-solid);border-color:var(--accent-solid)}
+html[data-theme="ios"] .num,
+html[data-theme="cream"] .num,
+html[data-theme="graphite"] .num{background:var(--accent-solid);border-color:var(--accent-solid)}
 
-/* ---------- 青瓷：直角收一点点，安静 ---------- */
-html[data-theme="jade"] .scene,
-html[data-theme="jade"] .panel,
-html[data-theme="jade"] .wall{border-radius:6px}
-html[data-theme="jade"] .primary,
-html[data-theme="jade"] .btn.primary{background:var(--accent-solid);box-shadow:none}
+/* ---------- 薄荷苏打：卡片更圆、按钮和输入框做成胶囊 ---------- */
+html[data-theme="mint"] .scene,
+html[data-theme="mint"] .panel,
+html[data-theme="mint"] .clarify .q,
+html[data-theme="mint"] .pblock,
+html[data-theme="mint"] .wall,
+html[data-theme="mint"] .lane,
+html[data-theme="mint"] .rankbox,
+html[data-theme="mint"] .hitem,
+html[data-theme="mint"] .modal,
+html[data-theme="mint"] .pickwrap,
+html[data-theme="mint"] .qcell,
+html[data-theme="mint"] .qpkg,
+html[data-theme="mint"] .briefbar,
+html[data-theme="mint"] .lot,
+html[data-theme="mint"] .ppart{border-radius:14px}
 
-/* ---------- 拿铁 / 墨夜：机箱的暖棕要换成冷灰，否则像贴错图 ---------- */
-/* 浅色（拿铁）：冷灰机箱，白机身 */
-html[data-theme="latte"]:not([data-scheme="dark"]) .slot{
-  background:#ffffff;border-color:#bcc0cc;
-  box-shadow:inset 0 0 0 3px #eef0f4,0 5px 0 #bcc0cc;
-}
-html[data-theme="latte"]:not([data-scheme="dark"]) .slot:after{
-  background:repeating-linear-gradient(0deg,rgba(76,79,105,.02) 0 2px,transparent 2px 4px);
-}
-html[data-theme="latte"]:not([data-scheme="dark"]) .reel{background:#f7f8fb;border-color:#dce0e8}
-html[data-theme="latte"]:not([data-scheme="dark"]) .rtop{background:#e9ecf3;border-bottom-color:#dce0e8}
-html[data-theme="latte"]:not([data-scheme="dark"]) .rwin{background:#ffffff}
-html[data-theme="latte"]:not([data-scheme="dark"]) .sline{background:#fdf6e3;border-color:#e8dcb8;color:#5a4710}
-html[data-theme="latte"]:not([data-scheme="dark"]) .sline.empty{background:#f7f8fb;border-color:#dce0e8;color:#8c8fa1}
-html[data-theme="latte"]:not([data-scheme="dark"]) .wheelstat{background:#e8f4f8;border-color:#c2e2ec;color:#20707f}
-html[data-theme="latte"]:not([data-scheme="dark"]) .marquee{background-color:#e9ecf3}
-html[data-theme="latte"]:not([data-scheme="dark"]) .machbar .modes button{
-  background:#fff;border-color:#ccd0da;box-shadow:0 2px 0 #ccd0da;
-}
-html[data-theme="latte"]:not([data-scheme="dark"]) .machbar .modes button[aria-pressed="true"]{
-  background:#e9defc;box-shadow:inset 0 0 0 2px #a06cf0,0 2px 0 #ccd0da;
-}
-html[data-theme="latte"]:not([data-scheme="dark"]) .briefbar{background:#f7f8fb;border-color:#dce0e8}
+/* 短标签做成胶囊；竞技台那种带说明文字的模式卡不能跟着圆，会变成怪胶囊 */
+html[data-theme="mint"] .btn,
+html[data-theme="mint"] .primary,
+html[data-theme="mint"] .ghost,
+html[data-theme="mint"] .opt,
+html[data-theme="mint"] .chip,
+html[data-theme="mint"] .link,
+html[data-theme="mint"] .pill,
+html[data-theme="mint"] .usecase,
+html[data-theme="mint"] .usecase button,
+html[data-theme="mint"] .seg,
+html[data-theme="mint"] .seg button,
+html[data-theme="mint"] .refinebox input,
+html[data-theme="mint"] .field input,
+html[data-theme="mint"] .field select,
+html[data-theme="mint"] .modes button{border-radius:999px}
+html[data-theme="mint"] .machbar .modes,
+html[data-theme="mint"] .modes button[data-m]{border-radius:12px}
+html[data-theme="mint"] .num,
+html[data-theme="mint"] .qnum,
+html[data-theme="mint"] .tag,
+html[data-theme="mint"] .rhead .badge,
+html[data-theme="mint"] .pbadge,
+html[data-theme="mint"] .ptags span{border-radius:999px}
+/* 机箱上的胶囊按钮底边要藏掉，否则胶囊下面挂一条方边 */
+html[data-theme="mint"][data-scheme] .machbar .modes button{box-shadow:none}
 
-/* 深色（拿铁夜间 + 墨夜）：蓝紫灰机箱 */
-html[data-theme="latte"][data-scheme="dark"] .slot,
-html[data-theme="mocha"] .slot{
-  background:#181825;border-color:#11111b;
-  box-shadow:inset 0 0 0 3px #313244,0 5px 0 #11111b;
+/* ---------- 脑洞页的老虎机机箱：全部走变量，任何主题 / 明暗都自动配套 ----------
+   以前每套主题各抄一遍写死的机箱色，换主题就「像贴错图」。这里统一按变量画，
+   以后加主题只写变量块，机箱自动跟上。 */
+html[data-theme][data-scheme] .slot{
+  background:var(--card);border-color:var(--line2);
+  box-shadow:inset 0 0 0 3px var(--bg),0 5px 0 var(--line2);
 }
-html[data-theme="latte"][data-scheme="dark"] .slot:after,
-html[data-theme="mocha"] .slot:after{
-  background:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 2px,transparent 2px 4px);
+html[data-theme][data-scheme] .slot:after{
+  background:repeating-linear-gradient(0deg,color-mix(in srgb,var(--text) 3%,transparent) 0 2px,transparent 2px 4px);
 }
-html[data-theme="latte"][data-scheme="dark"] .reel,
-html[data-theme="mocha"] .reel{background:#1e1e2e;border-color:#45475a}
-html[data-theme="latte"][data-scheme="dark"] .reel[data-lock="1"],
-html[data-theme="mocha"] .reel[data-lock="1"]{background:#24273a;border-color:#cba6f7;box-shadow:0 0 0 2px #11111b}
-html[data-theme="latte"][data-scheme="dark"] .rtop,
-html[data-theme="mocha"] .rtop{background:#24273a;border-bottom-color:#45475a}
-html[data-theme="latte"][data-scheme="dark"] .rtop b,
-html[data-theme="mocha"] .rtop b{color:#cdd6f4}
-html[data-theme="latte"][data-scheme="dark"] .rtop .rln,
-html[data-theme="mocha"] .rtop .rln{color:#a6adc8}
-html[data-theme="latte"][data-scheme="dark"] .rtop .lk,
-html[data-theme="mocha"] .rtop .lk{background:#313244;border-color:#45475a;color:#cdd6f4}
-html[data-theme="latte"][data-scheme="dark"] .rtop .lk.one,
-html[data-theme="mocha"] .rtop .lk.one{background:#3a2f56;border-color:#cba6f7;color:#e5d4ff}
-html[data-theme="latte"][data-scheme="dark"] .rwin,
-html[data-theme="mocha"] .rwin{background:#11111b}
-html[data-theme="latte"][data-scheme="dark"] .ritem,
-html[data-theme="mocha"] .ritem{color:#cdd6f4}
-html[data-theme="latte"][data-scheme="dark"] .sline,
-html[data-theme="mocha"] .sline{background:#3a3320;border-color:#5c4f2a;color:#f9e2af}
-html[data-theme="latte"][data-scheme="dark"] .sline.empty,
-html[data-theme="mocha"] .sline.empty{background:#11111b;border-color:#45475a;color:#a6adc8}
-html[data-theme="latte"][data-scheme="dark"] .wheelstat,
-html[data-theme="mocha"] .wheelstat{background:#1b2838;border-color:#2f4a5c;color:#89dceb}
-html[data-theme="latte"][data-scheme="dark"] .marquee,
-html[data-theme="mocha"] .marquee{background-color:#24273a}
-html[data-theme="latte"][data-scheme="dark"] .machbar .modes button,
-html[data-theme="mocha"] .machbar .modes button{
-  background:#24273a;border-color:#11111b;color:#cdd6f4;box-shadow:0 2px 0 #11111b;
+html[data-theme][data-scheme] .reel{background:var(--bg);border-color:var(--line2)}
+html[data-theme][data-scheme] .reel[data-lock="1"]{background:var(--accent-soft);border-color:var(--accent);box-shadow:0 0 0 2px var(--bg)}
+html[data-theme][data-scheme] .rtop{background:var(--card2);border-bottom-color:var(--line2)}
+html[data-theme][data-scheme] .rtop b{color:var(--text)}
+html[data-theme][data-scheme] .rtop .rln{color:var(--dim)}
+html[data-theme][data-scheme] .rtop .lk{background:var(--card);border-color:var(--line2);color:var(--text)}
+html[data-theme][data-scheme] .rtop .lk:hover{border-color:var(--accent);color:var(--accent)}
+html[data-theme][data-scheme] .rtop .lk[aria-pressed="true"],
+html[data-theme][data-scheme] .rtop .lk[aria-pressed="true"]:hover{
+  background:var(--accent-solid);border-color:var(--accent-solid);color:#ffffff;
 }
-html[data-theme="latte"][data-scheme="dark"] .machbar .modes button b,
-html[data-theme="mocha"] .machbar .modes button b{color:#cdd6f4}
-html[data-theme="latte"][data-scheme="dark"] .machbar .modes button i,
-html[data-theme="mocha"] .machbar .modes button i{color:#a6adc8}
-html[data-theme="latte"][data-scheme="dark"] .machbar .modes button[aria-pressed="true"],
-html[data-theme="mocha"] .machbar .modes button[aria-pressed="true"]{
-  background:#2a2140;box-shadow:inset 0 0 0 2px #cba6f7,0 2px 0 #11111b;
+html[data-theme][data-scheme] .rtop .lk.one{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+html[data-theme][data-scheme] .rtop .lk.one:hover{background:var(--accent-solid);border-color:var(--accent-solid);color:#ffffff}
+html[data-theme][data-scheme] .rwin{background:var(--bg)}
+html[data-theme][data-scheme] .ritem{color:var(--text)}
+html[data-theme][data-scheme] .sline{background:var(--spark-bg);border-color:var(--spark-line);color:var(--spark-text)}
+html[data-theme][data-scheme] .sline.empty{background:var(--card2);border-color:var(--line2);color:var(--dim)}
+html[data-theme][data-scheme] .sline.spinning{color:var(--accent2)}
+html[data-theme][data-scheme] .sline[contenteditable="true"]:hover{border-color:var(--warn);box-shadow:0 0 0 2px color-mix(in srgb,var(--warn) 18%,transparent)}
+html[data-theme][data-scheme] .sline[contenteditable="true"]:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+html[data-theme][data-scheme] .wheelstat{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent)}
+html[data-theme][data-scheme] .marquee{background-color:var(--card2)}
+html[data-theme][data-scheme] .modes button,
+html[data-theme][data-scheme] .machbar .modes button{
+  background:var(--card);border-color:var(--line2);color:var(--text);box-shadow:0 2px 0 var(--line2);
 }
-html[data-theme="latte"][data-scheme="dark"] .machbar .modes button[aria-pressed="true"] b,
-html[data-theme="mocha"] .machbar .modes button[aria-pressed="true"] b{color:#e5d4ff}
-html[data-theme="latte"][data-scheme="dark"] .briefbar,
-html[data-theme="mocha"] .briefbar{background:#1e1e2e;border-color:#45475a}
-html[data-theme="latte"][data-scheme="dark"] .briefbar .bv,
-html[data-theme="mocha"] .briefbar .bv{color:#cdd6f4}
-html[data-theme="latte"][data-scheme="dark"] .briefbar .bl,
-html[data-theme="mocha"] .briefbar .bl{color:#89b4fa}
-html[data-theme="latte"][data-scheme="dark"] .briefbar input,
-html[data-theme="mocha"] .briefbar input{background:#11111b;border-color:#313244;color:#cdd6f4}
-
+html[data-theme][data-scheme] .modes button b,
+html[data-theme][data-scheme] .machbar .modes button b{color:var(--text)}
+html[data-theme][data-scheme] .modes button i,
+html[data-theme][data-scheme] .machbar .modes button i{color:var(--dim)}
+html[data-theme][data-scheme] .modes button[aria-pressed="true"],
+html[data-theme][data-scheme] .machbar .modes button[aria-pressed="true"]{
+  background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent),0 2px 0 var(--line2);
+}
+html[data-theme][data-scheme] .modes button[aria-pressed="true"] b,
+html[data-theme][data-scheme] .machbar .modes button[aria-pressed="true"] b{color:var(--accent)}
+html[data-theme][data-scheme] .modes button:hover:not([aria-pressed="true"]),
+html[data-theme][data-scheme] .machbar .modes button:hover:not([aria-pressed="true"]){background:var(--card2)}
+html[data-theme][data-scheme] .briefbar{background:var(--card);border-color:var(--line2)}
+html[data-theme][data-scheme] .briefbar .bv{color:var(--text)}
+html[data-theme][data-scheme] .briefbar .bv em{color:var(--accent)}
+html[data-theme][data-scheme] .briefbar .bw,
+html[data-theme][data-scheme] .briefbar .bk,
+html[data-theme][data-scheme] .briefbar .bx{color:var(--dim)}
+html[data-theme][data-scheme] .briefbar .bl{color:var(--accent2)}
+html[data-theme][data-scheme] .briefbar input{background:var(--bg);border-color:var(--line2);color:var(--text)}
+html[data-theme][data-scheme] .briefbar .bs{background:var(--text);color:var(--bg)}
+html[data-theme][data-scheme] .briefbar .bc{background:var(--card);border-color:var(--line2);color:var(--text)}
+html[data-theme][data-scheme] .briefbar.warn{background:color-mix(in srgb,var(--warn) 14%,var(--card));border-color:var(--warn)}
+html[data-theme][data-scheme] .briefbar.warn .bv{color:var(--text)}
+html[data-theme][data-scheme] .lot{background:var(--card);border-color:var(--line2)}
+html[data-theme][data-scheme] .lot .ltxt{color:var(--text)}
+html[data-theme][data-scheme] .lot .ltag{background:var(--spark-bg);border-color:var(--line2);color:var(--spark-text);box-shadow:0 2px 0 var(--spark-line)}
+html[data-theme][data-scheme] .lot .lpass{background:var(--card);border-color:var(--line2);color:var(--dim)}
+html[data-theme][data-scheme] .aucmsg{background:var(--bg);color:var(--dim)}
+html[data-theme][data-scheme] .ppart{background:var(--card);border-color:var(--line2)}
+html[data-theme][data-scheme] .ppart .ptx{color:var(--text)}
+html[data-theme][data-scheme] .ppart .pnum{background:var(--card2);border-color:var(--line2);color:var(--text)}
+html[data-theme][data-scheme] .ppart .pst{background:var(--card);border-color:var(--line2);color:var(--dim)}
+html[data-theme][data-scheme] .ppart[data-drop="1"]{background:var(--accent-soft);border-color:var(--accent-line)}
+html[data-theme][data-scheme] .pparts.empty{background:var(--bg);color:var(--dim)}
+html[data-theme][data-scheme] .part .pintro{color:var(--dim)}
+html[data-theme][data-scheme] .part .pintro b{color:var(--text)}
+html[data-theme][data-scheme] .slot .sbt,
+html[data-theme][data-scheme] .part .sbt,
+html[data-theme][data-scheme] .aucfoot .sbt{background:var(--card);border-color:var(--line2);color:var(--text)}
+html[data-theme][data-scheme] .slot .sbt:hover,
+html[data-theme][data-scheme] .part .sbt:hover,
+html[data-theme][data-scheme] .aucfoot .sbt:hover{border-color:var(--accent);color:var(--accent)}
+html[data-theme][data-scheme] .slot .hint,
+html[data-theme][data-scheme] .auct .hint,
+html[data-theme][data-scheme] .part .hint,
+html[data-theme][data-scheme] .aucfoot .hint,
+html[data-theme][data-scheme] .shd .sleft{color:var(--dim)}
+html[data-theme][data-scheme] .shd .sseed{color:var(--text)}
+html[data-theme][data-scheme] .rnum{background:var(--accent-solid)}
 
 /* ===========================================================================
    配色切换器（由 theme.js 挂进顶栏）
