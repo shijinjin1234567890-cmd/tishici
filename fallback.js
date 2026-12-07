@@ -47,6 +47,7 @@
   function classify(err) {
     if (!err) return 'retry';
     var k = err.kind;
+    if (k === 'abort') return 'fatal';                  // 用户主动停止：立刻停，绝不再换家重试
     if (k === 'shape') return 'retry';                  // 200 回来了但内容不成形 —— 小模型最典型的毛病
     if (k === 'net' || k === 'timeout') return 'retry';
     if (k === 'cut') return 'fatal';                    // 半截话已经给用户了，重来只会更乱
@@ -101,6 +102,7 @@
     opt = opt || {};
     var ms = opt.timeout == null ? 45000 : opt.timeout;
     var ctrl = null, timer = null;
+    var ext = opt.signal || null;   // 外部打断信号：调用方想中途停掉这个请求就 abort 它
 
     var init = {
       method: 'POST',
@@ -110,6 +112,11 @@
     if (ms > 0 && typeof AbortController !== 'undefined') {
       ctrl = new AbortController();
       init.signal = ctrl.signal;
+      // 外部一 abort，把本地超时 controller 也带断，让 fetch 立刻终止
+      if (ext) {
+        if (ext.aborted) ctrl.abort();
+        else ext.addEventListener('abort', function () { try { ctrl.abort(); } catch (e) { /* ignore */ } });
+      }
     }
     function stopClock() { if (timer) { clearTimeout(timer); timer = null; } }
 
@@ -124,6 +131,8 @@
       return res;
     }, function (e) {
       stopClock();
+      // 用户主动打断：报一个明确的「被停止」错误，而不是笼统的 network error
+      if (ext && ext.aborted) { var ab = fail('abort', 0, '已停止'); ab.cause = e; throw ab; }
       throw netFail(e);
     });
   }
@@ -242,6 +251,9 @@
         }
         if (chunk.done) {
           if (event() || finished) return full;
+          // 连接结束了但没收到 [DONE]/finish_reason：只要已经吐出了内容，就按「完整」收下，
+          // 别再判失败——不少国产模型流式结尾不发 [DONE]，硬判错会让「内容已出、状态卡住/报错」。
+          if (full) return full;
           throw new Error('回答传输中断，内容可能不完整，请重试');
         }
       }

@@ -16,6 +16,16 @@ dist/
 Thumbs.db
 desktop.ini
 
+# 密钥与敏感配置（严禁提交）
+config.json
+config.local.json
+.env
+.env.*
+*.key
+*.pem
+credentials*.json
+secret*
+
 # 本地测试脚本与截图
 _test*/
 _*.js

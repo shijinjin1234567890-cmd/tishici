@@ -654,8 +654,27 @@
     };
   }
 
+  /* ---------- 全局打断：点「停止」立刻掐断所有在途的模型请求 ---------- */
+  var activeAbort = null;   // 当前这一批请求共用的 AbortController
+  function beginRun() {
+    if (activeAbort) { try { activeAbort.abort(); } catch (e) { /* ignore */ } }
+    activeAbort = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    return activeAbort;
+  }
+  function stopRun() {
+    if (activeAbort) { try { activeAbort.abort(); } catch (e) { /* ignore */ } }
+    activeAbort = null;
+  }
+  function endRun(ac) {
+    if (activeAbort === ac) activeAbort = null;
+  }
+  function isStopped(ac) {
+    return !!(ac && ac.signal && ac.signal.aborted);
+  }
+
   function once(messages, opt) {
     opt = opt || {};
+    var ac = opt._ac || beginRun();
     return FA.run(FA.chain(state.model), function (t) {
       return FA.post({
         baseURL: t.baseURL,
@@ -665,7 +684,7 @@
         stream: false,
         temperature: typeof opt.t === 'number' ? opt.t : 0.9,
         max_tokens: opt.max_tokens || 1800
-      }).then(function (res) {
+      }, { timeout: opt.timeout, signal: ac && ac.signal }).then(function (res) {
         return FA.readText(res, 60000);
       }).then(function (txt) {
         var j = JSON.parse(txt);
@@ -676,11 +695,14 @@
         else if (e && e.name === 'SyntaxError') throw FA.shapeFail('返回的不是 JSON');
         throw e;
       });
-    }, { ok: opt.ok, onSwitch: opt.onSwitch || noteSwitch });
+    }, { ok: opt.ok, onSwitch: opt.onSwitch || noteSwitch }).finally(function () {
+      endRun(ac);
+    });
   }
 
   function stream(messages, onDelta, opt) {
     opt = opt || {};
+    var ac = opt._ac || beginRun();
     var spoke = false;   // 已经吐出去半个字了，就不能再换家，否则用户会看见重复的两段
     function delta(full) { spoke = true; onDelta(full); }
     return FA.run(FA.chain(state.model), function (t) {
@@ -692,14 +714,17 @@
         stream: true,
         temperature: typeof opt.t === 'number' ? opt.t : 0.8,
         max_tokens: opt.max_tokens || 1400
-      }, { timeout: 30000 }).then(function (res) {
+      }, { timeout: opt.timeout, signal: ac && ac.signal }).then(function (res) {
         return FA.readStream(res, delta);
       }).catch(function (e) {
+        if (e && e.kind === 'abort') throw e;   // 用户停止：原样上抛，别包成「传输中断」
         if (e && e.status) e.message = upstreamMsg(e.status, e.raw != null ? e.raw : e.message, t);
         if (spoke && e.kind !== 'cut') throw FA.cutFail(e && e.message);
         throw e;
       });
-    }, { onSwitch: opt.onSwitch || noteSwitch });
+    }, { onSwitch: opt.onSwitch || noteSwitch }).finally(function () {
+      endRun(ac);
+    });
   }
 
   /* ---------- 三个轮子 ---------- */

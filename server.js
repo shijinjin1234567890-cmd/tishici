@@ -118,6 +118,16 @@ function handleChat(req, res) {
       });
       up.pipe(res);
       up.on('error', () => res.destroy());
+      // 上游流结束（无论正常 end 还是 close），都确保把前端响应收口，
+      // 别让前端 fetch 的 body 一直挂着等，导致「内容出完了状态还卡在生成中」。
+      var ended = false;
+      function finish() {
+        if (ended) return;
+        ended = true;
+        try { res.end(); } catch (e) { /* 已经 end 过了 */ }
+      }
+      up.on('end', finish);
+      up.on('close', finish);
     });
     upstream.on('error', (err) => {
       log('chat proxy error: ' + err.message);
