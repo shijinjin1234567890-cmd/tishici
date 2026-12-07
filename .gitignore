@@ -26,6 +26,14 @@ config.local.json
 credentials*.json
 secret*
 
+# 内部协作文档（不含在公开仓库中）
+体检报告.md
+全面体检任务书.md
+协作说明.md
+给协作电脑的任务.md
+问题修改-验收脚本整理.md
+验证报告-主电脑实测.md
+
 # 本地测试脚本与截图
 _test*/
 _*.js
